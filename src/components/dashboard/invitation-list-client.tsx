@@ -10,6 +10,7 @@ import {
   ExternalLink,
   Globe,
   Loader2,
+  Lock,
   Search,
   Sparkles,
   Trash2,
@@ -21,10 +22,12 @@ import { StatusBadge } from "./dashboard-shell";
 
 interface InvitationListClientProps {
   initialInvitations: CustomerInvitationSummary[];
+  isAdmin?: boolean;
 }
 
 export function InvitationListClient({
   initialInvitations,
+  isAdmin = false,
 }: InvitationListClientProps) {
   const [invitations, setInvitations] =
     useState<CustomerInvitationSummary[]>(initialInvitations);
@@ -33,7 +36,10 @@ export function InvitationListClient({
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [publishingId, setPublishingId] = useState<string | null>(null);
-  const [feedback, setFeedback] = useState<string | null>(null);
+  const [feedback, setFeedback] = useState<{
+    message: string;
+    checkoutUrl?: string;
+  } | null>(null);
 
   const filtered = useMemo(() => {
     return invitations.filter((inv) => {
@@ -71,10 +77,14 @@ export function InvitationListClient({
       const data = (await res.json().catch(() => ({}))) as {
         error?: string;
         message?: string;
+        checkoutUrl?: string;
         invitation?: { status: CustomerInvitationSummary["status"] };
       };
       if (!res.ok || !data.invitation) {
-        setFeedback(data.error ?? "Gagal mengubah status publikasi.");
+        setFeedback({
+          message: data.error ?? "Gagal mengubah status publikasi.",
+          checkoutUrl: data.checkoutUrl,
+        });
       } else {
         setInvitations((prev) =>
           prev.map((item) =>
@@ -83,10 +93,12 @@ export function InvitationListClient({
               : item
           )
         );
-        setFeedback(data.message ?? "Status publikasi diperbarui.");
+        setFeedback({
+          message: data.message ?? "Status publikasi diperbarui.",
+        });
       }
     } catch {
-      setFeedback("Koneksi gagal saat mengubah status publikasi.");
+      setFeedback({ message: "Koneksi gagal saat mengubah status publikasi." });
     } finally {
       setPublishingId(null);
     }
@@ -108,13 +120,15 @@ export function InvitationListClient({
         message?: string;
       };
       if (!res.ok) {
-        setFeedback(data.error ?? "Gagal menghapus draft.");
+        setFeedback({ message: data.error ?? "Gagal menghapus draft." });
       } else {
         setInvitations((prev) => prev.filter((item) => item.id !== inv.id));
-        setFeedback(data.message ?? "Draft undangan berhasil dihapus.");
+        setFeedback({
+          message: data.message ?? "Draft undangan berhasil dihapus.",
+        });
       }
     } catch {
-      setFeedback("Koneksi gagal saat menghapus draft.");
+      setFeedback({ message: "Koneksi gagal saat menghapus draft." });
     } finally {
       setDeletingId(null);
     }
@@ -159,8 +173,24 @@ export function InvitationListClient({
       </div>
 
       {feedback && (
-        <div className="rounded-xl border border-stone-200 bg-white px-4 py-3 text-xs font-medium text-stone-700">
-          {feedback}
+        <div
+          className={cn(
+            "flex flex-wrap items-center justify-between gap-3 rounded-xl border px-4 py-3 text-xs font-medium",
+            feedback.checkoutUrl
+              ? "border-amber-300 bg-amber-50 text-amber-900"
+              : "border-stone-200 bg-white text-stone-700"
+          )}
+        >
+          <span>{feedback.message}</span>
+          {feedback.checkoutUrl && (
+            <Link
+              href={feedback.checkoutUrl}
+              className="inline-flex items-center gap-1.5 rounded-lg bg-stone-900 px-3 py-1.5 text-[11px] font-semibold text-amber-100 hover:bg-stone-800"
+            >
+              <CreditCard className="h-3 w-3" />
+              Pilih Paket &amp; Bayar
+            </Link>
+          )}
         </div>
       )}
 
@@ -194,6 +224,19 @@ export function InvitationListClient({
               <div className="space-y-1.5">
                 <div className="flex flex-wrap items-center gap-2">
                   <StatusBadge status={inv.status} />
+                  {inv.isPaidActive && inv.activePackageName ? (
+                    <span className="rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-800">
+                      Paket {inv.activePackageName}
+                    </span>
+                  ) : inv.hasPendingOrder ? (
+                    <span className="rounded-full border border-sky-200 bg-sky-50 px-2.5 py-0.5 text-[11px] font-semibold text-sky-800">
+                      Menunggu Verifikasi Admin
+                    </span>
+                  ) : (
+                    <span className="rounded-full border border-stone-200 bg-stone-100 px-2.5 py-0.5 text-[11px] font-medium text-stone-600">
+                      Belum Ada Paket
+                    </span>
+                  )}
                   <span className="rounded-full bg-amber-50 px-2.5 py-0.5 text-[11px] font-medium text-amber-900">
                     {inv.categoryName}
                   </span>
@@ -233,31 +276,48 @@ export function InvitationListClient({
                   Edit di Studio
                 </Link>
 
-                <button
-                  type="button"
-                  disabled={publishingId === inv.id}
-                  onClick={() => handleTogglePublish(inv)}
-                  className={cn(
-                    "inline-flex items-center gap-1.5 rounded-lg border px-3 py-2 text-xs font-semibold transition disabled:opacity-50",
-                    inv.status === "PUBLISHED"
-                      ? "border-amber-300 bg-amber-50 text-amber-900 hover:bg-amber-100"
-                      : "border-emerald-300 bg-emerald-50 text-emerald-800 hover:bg-emerald-100"
-                  )}
-                >
-                  {publishingId === inv.id ? (
-                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                  ) : (
-                    <Globe className="h-3.5 w-3.5" />
-                  )}
-                  {inv.status === "PUBLISHED" ? "Nonaktifkan" : "Terbitkan"}
-                </button>
+                {inv.status === "PUBLISHED" || inv.isPaidActive || isAdmin ? (
+                  <button
+                    type="button"
+                    disabled={publishingId === inv.id}
+                    onClick={() => handleTogglePublish(inv)}
+                    className={cn(
+                      "inline-flex items-center gap-1.5 rounded-lg border px-3 py-2 text-xs font-semibold transition disabled:opacity-50",
+                      inv.status === "PUBLISHED"
+                        ? "border-amber-300 bg-amber-50 text-amber-900 hover:bg-amber-100"
+                        : "border-emerald-300 bg-emerald-50 text-emerald-800 hover:bg-emerald-100"
+                    )}
+                  >
+                    {publishingId === inv.id ? (
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    ) : (
+                      <Globe className="h-3.5 w-3.5" />
+                    )}
+                    {inv.status === "PUBLISHED" ? "Nonaktifkan" : "Terbitkan"}
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    disabled={publishingId === inv.id}
+                    onClick={() => handleTogglePublish(inv)}
+                    title="Pilih dan bayar paket terlebih dahulu untuk menerbitkan"
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-stone-300 bg-stone-100 px-3 py-2 text-xs font-semibold text-stone-700 transition hover:bg-amber-50 hover:text-amber-900"
+                  >
+                    {publishingId === inv.id ? (
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    ) : (
+                      <Lock className="h-3.5 w-3.5 text-amber-700" />
+                    )}
+                    {inv.hasPendingOrder ? "Menunggu Verifikasi" : "Terbitkan (Berbayar)"}
+                  </button>
+                )}
 
                 <Link
                   href={`/dashboard/checkout?invitationId=${inv.id}`}
                   className="inline-flex items-center gap-1.5 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-900 hover:bg-amber-100"
                 >
                   <CreditCard className="h-3.5 w-3.5" />
-                  Pilih Paket
+                  {inv.isPaidActive ? "Upgrade / Perpanjang" : "Pilih Paket"}
                 </Link>
 
                 <Link

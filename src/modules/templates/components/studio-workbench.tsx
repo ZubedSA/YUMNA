@@ -337,7 +337,26 @@ export function StudioWorkbench({
   }
 
   function handleFieldChange(fieldKey: string, value: FieldValue) {
-    setData((prev) => ({ ...prev, [fieldKey]: value }));
+    setData((prev) => {
+      const next: InvitationDataMap = { ...prev, [fieldKey]: value };
+      // Keep universal section background keys synchronized when editing cover/closing directly
+      if (fieldKey === "cover_photo_url") {
+        const coverSection = activeSchema.sections.find(
+          (s) => s.componentKey === "cover"
+        );
+        if (coverSection) {
+          next[`__sec_bg_${coverSection.sectionKey}`] = "";
+        }
+      } else if (fieldKey === "closing_photo_url") {
+        const closingSection = activeSchema.sections.find(
+          (s) => s.componentKey === "closing"
+        );
+        if (closingSection) {
+          next[`__sec_bg_${closingSection.sectionKey}`] = "";
+        }
+      }
+      return next;
+    });
   }
 
   function handleToggleSection(sectionKey: string) {
@@ -775,7 +794,7 @@ export function StudioWorkbench({
                   <input
                     ref={ogInputRef}
                     type="file"
-                    accept="image/jpeg,image/png,image/webp"
+                    accept="image/jpeg,image/png,image/webp,image/gif,.jpg,.jpeg,.jfif,.png,.webp,.gif"
                     className="hidden"
                     onChange={handleOgUpload}
                   />

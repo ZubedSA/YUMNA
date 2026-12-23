@@ -2,8 +2,9 @@
 
 import { useRef, useState } from "react";
 import Link from "next/link";
-import { ImagePlus, Loader2, Plus, Trash2, X } from "lucide-react";
+import { ImagePlus, Link2, Loader2, Plus, Ruler, Trash2, X } from "lucide-react";
 import { isValidMediaSource } from "../schema";
+import { getPhotoGuideline } from "../photo-guidelines";
 import { uploadImageToNeon } from "../upload-client";
 import type { FieldValue, TemplateFieldDefinition } from "../types";
 
@@ -11,6 +12,7 @@ interface DynamicFieldInputProps {
   field: TemplateFieldDefinition;
   value: FieldValue;
   error?: string;
+  showTechnicalMeta?: boolean;
   onChange: (nextValue: FieldValue) => void;
 }
 
@@ -37,7 +39,11 @@ function ImageUploadControl({
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [isUploading, setIsUploading] = useState(false);
   const [uploadError, setUploadError] = useState<string | null>(null);
+  const [previewFailed, setPreviewFailed] = useState(false);
+  const [showUrlInput, setShowUrlInput] = useState(false);
   const [needsAuth, setNeedsAuth] = useState(false);
+
+  const guideline = getPhotoGuideline(purpose);
 
   async function handleFileSelect(event: React.ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
@@ -45,6 +51,7 @@ function ImageUploadControl({
     if (!file) return;
 
     setUploadError(null);
+    setPreviewFailed(false);
     setNeedsAuth(false);
     setIsUploading(true);
 
@@ -64,83 +71,157 @@ function ImageUploadControl({
   }
 
   const hasValidPreview = Boolean(value && isValidMediaSource(value));
+  const loginHref =
+    typeof window !== "undefined"
+      ? `/login?callbackUrl=${encodeURIComponent(window.location.pathname + window.location.search)}`
+      : "/login?callbackUrl=/studio";
 
   return (
-    <div className="space-y-2">
+    <div className="space-y-2.5 rounded-xl border border-stone-200 bg-stone-50/60 p-3">
       <input
         ref={fileInputRef}
         type="file"
-        accept="image/jpeg,image/png,image/webp"
+        accept="image/jpeg,image/png,image/webp,image/gif,.jpg,.jpeg,.jfif,.png,.webp,.gif"
         className="hidden"
         onChange={handleFileSelect}
       />
 
-      <div className="flex flex-wrap items-center gap-2">
-        <button
-          type="button"
-          disabled={isUploading}
-          onClick={() => fileInputRef.current?.click()}
-          className="inline-flex items-center gap-1.5 rounded-lg border border-stone-300 bg-stone-50 px-3 py-1.5 text-xs font-semibold text-stone-800 transition hover:bg-stone-100 disabled:opacity-60"
-        >
-          {isUploading ? (
-            <Loader2 className="h-3.5 w-3.5 animate-spin" />
-          ) : (
-            <ImagePlus className="h-3.5 w-3.5 text-amber-700" />
-          )}
-          {isUploading ? "Mengunggah..." : "Upload Foto (Neon)"}
-        </button>
-
-        {value && (
+      <div className={compact ? "flex items-start gap-2.5" : "flex flex-col gap-3 sm:flex-row sm:items-center"}>
+        {/* Preview Thumbnail */}
+        {hasValidPreview ? (
+          <div
+            className={
+              compact
+                ? "h-16 w-14 shrink-0 overflow-hidden rounded-lg border border-stone-200 bg-stone-200"
+                : "h-24 w-20 shrink-0 overflow-hidden rounded-xl border border-stone-200 bg-stone-200 shadow-xs"
+            }
+          >
+            {previewFailed ? (
+              <div className="flex h-full items-center justify-center px-1 text-center text-[10px] text-red-700">
+                Gagal muat
+              </div>
+            ) : (
+              /* eslint-disable-next-line @next/next/no-img-element */
+              <img
+                src={value.trim()}
+                alt="Preview media"
+                onError={() => setPreviewFailed(true)}
+                className="h-full w-full object-cover object-top"
+              />
+            )}
+          </div>
+        ) : (
           <button
             type="button"
-            onClick={() => {
-              setUploadError(null);
-              setNeedsAuth(false);
-              onChange("");
-            }}
-            className="inline-flex items-center gap-1 rounded-lg border border-stone-200 bg-white px-2.5 py-1.5 text-xs font-medium text-stone-600 hover:bg-red-50 hover:text-red-700"
+            disabled={isUploading}
+            onClick={() => fileInputRef.current?.click()}
+            className={
+              compact
+                ? "flex h-16 w-14 shrink-0 flex-col items-center justify-center rounded-lg border border-dashed border-stone-300 bg-white text-[9px] font-medium text-stone-500 hover:border-stone-500"
+                : "flex h-24 w-20 shrink-0 flex-col items-center justify-center rounded-xl border border-dashed border-stone-300 bg-white text-[10px] font-medium text-stone-500 hover:border-stone-500"
+            }
           >
-            <X className="h-3.5 w-3.5" />
-            Hapus Foto
+            <ImagePlus className="mb-1 h-4 w-4 text-amber-700" />
+            Pilih
           </button>
         )}
+
+        <div className="min-w-0 flex-1 space-y-2">
+          <div className="flex flex-wrap items-center gap-1.5">
+            <button
+              type="button"
+              disabled={isUploading}
+              onClick={() => fileInputRef.current?.click()}
+              className="inline-flex items-center gap-1.5 rounded-lg bg-stone-900 px-3 py-1.5 text-xs font-semibold text-amber-100 transition hover:bg-stone-800 disabled:opacity-60"
+            >
+              {isUploading ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              ) : (
+                <ImagePlus className="h-3.5 w-3.5" />
+              )}
+              {isUploading
+                ? "Mengunggah..."
+                : value
+                  ? "Ganti Foto"
+                  : "Upload Foto"}
+            </button>
+
+            {value && (
+              <button
+                type="button"
+                onClick={() => {
+                  setUploadError(null);
+                  setPreviewFailed(false);
+                  setNeedsAuth(false);
+                  onChange("");
+                }}
+                className="inline-flex items-center gap-1 rounded-lg border border-stone-200 bg-white px-2.5 py-1.5 text-xs font-medium text-stone-600 hover:bg-red-50 hover:text-red-700"
+              >
+                <X className="h-3.5 w-3.5" />
+                Hapus
+              </button>
+            )}
+
+            <button
+              type="button"
+              onClick={() => setShowUrlInput((prev) => !prev)}
+              className="inline-flex items-center gap-1 rounded-lg px-2 py-1.5 text-[11px] font-medium text-stone-500 hover:bg-stone-200/60 hover:text-stone-800"
+            >
+              <Link2 className="h-3 w-3" />
+              {showUrlInput ? "Sembunyikan URL" : "Pakai URL"}
+            </button>
+          </div>
+
+          {/* Photo Size & Aspect Ratio Guideline */}
+          <div className="rounded-lg border border-amber-200/80 bg-amber-50/70 px-2.5 py-1.5 text-[11px] text-amber-950">
+            <p className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 font-semibold">
+              <Ruler className="h-3 w-3 shrink-0 text-amber-700" />
+              <span>Rek. {guideline.recommendedSize}</span>
+              <span className="rounded bg-amber-200/70 px-1.5 py-0.5 text-[10px] font-bold">
+                Rasio {guideline.ratio}
+              </span>
+              <span className="font-normal text-amber-900/80">
+                &middot; {guideline.orientation}
+              </span>
+            </p>
+            {!compact && (
+              <p className="mt-0.5 leading-snug text-amber-900/80">
+                {guideline.tip}
+              </p>
+            )}
+          </div>
+        </div>
       </div>
 
-      <input
-        id={inputId}
-        type="text"
-        value={value}
-        placeholder={placeholder ?? "/images/templates/... atau /api/media/..."}
-        onChange={(e) => onChange(e.target.value)}
-        className={
-          compact
-            ? "w-full rounded-md border border-stone-300 bg-white px-2.5 py-1.5 text-xs text-stone-900 focus:border-stone-900 focus:outline-none"
-            : inputBaseClass
-        }
-      />
+      {showUrlInput && (
+        <input
+          id={inputId}
+          type="text"
+          value={value}
+          placeholder={placeholder ?? "https://... atau /api/media/..."}
+          onChange={(e) => {
+            setPreviewFailed(false);
+            onChange(e.target.value);
+          }}
+          className={
+            compact
+              ? "w-full rounded-md border border-stone-300 bg-white px-2.5 py-1.5 text-xs text-stone-900 focus:border-stone-900 focus:outline-none"
+              : inputBaseClass
+          }
+        />
+      )}
 
       {uploadError && (
-        <div className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-[11px] text-amber-900">
+        <div className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-[11px] text-red-800">
           <p>{uploadError}</p>
           {needsAuth && (
             <Link
-              href="/login?callbackUrl=/studio"
+              href={loginHref}
               className="mt-1 inline-block font-semibold underline hover:text-stone-950"
             >
               Masuk ke Akun Sekarang &rarr;
             </Link>
           )}
-        </div>
-      )}
-
-      {hasValidPreview && (
-        <div className="overflow-hidden rounded-lg border border-stone-200 bg-stone-100">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src={value.trim()}
-            alt="Preview media"
-            className={compact ? "h-24 w-full object-cover" : "h-32 w-full object-cover"}
-          />
         </div>
       )}
     </div>
@@ -151,6 +232,7 @@ export function DynamicFieldInput({
   field,
   value,
   error,
+  showTechnicalMeta = false,
   onChange,
 }: DynamicFieldInputProps) {
   const inputId = `field-${field.fieldKey}`;
@@ -498,16 +580,18 @@ export function DynamicFieldInput({
   return (
     <div>
       <label
-        htmlFor={inputId}
-        className="mb-1.5 flex items-center justify-between text-xs font-semibold text-stone-700"
+        htmlFor={field.type === "IMAGE" ? undefined : inputId}
+        className="mb-1.5 flex items-center justify-between text-xs font-semibold text-stone-800"
       >
         <span>
           {field.label}
           {field.isRequired && <span className="ml-1 text-red-600">*</span>}
         </span>
-        <span className="text-[10px] font-normal uppercase tracking-wide text-stone-400">
-          {field.type}
-        </span>
+        {showTechnicalMeta && (
+          <span className="text-[10px] font-normal uppercase tracking-wide text-stone-400">
+            {field.type}
+          </span>
+        )}
       </label>
       {renderControl()}
       {field.helpText && !error && (

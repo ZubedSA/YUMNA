@@ -1,13 +1,16 @@
 "use client";
 
 import { useRef, useState } from "react";
+import Link from "next/link";
 import {
   Ban,
   ImageIcon,
   ImagePlus,
   Loader2,
   RotateCcw,
+  Ruler,
 } from "lucide-react";
+import { getPhotoGuideline } from "../photo-guidelines";
 import { uploadImageToNeon } from "../upload-client";
 import {
   LEGACY_BG_FIELD_BY_COMPONENT,
@@ -38,10 +41,18 @@ export function SectionBackgroundControl({
   const fileRef = useRef<HTMLInputElement | null>(null);
   const [uploading, setUploading] = useState(false);
   const [uploadError, setUploadError] = useState<string | null>(null);
+  const [needsAuth, setNeedsAuth] = useState(false);
 
   const bgKey = getSectionBgUrlKey(section.sectionKey);
   const opacityKey = getSectionBgOpacityKey(section.sectionKey);
   const resolved = resolveSectionBackground(section, data, categorySlug);
+  const guideline = getPhotoGuideline(
+    section.componentKey === "cover"
+      ? "cover_photo_url"
+      : section.componentKey === "closing"
+        ? "closing_photo_url"
+        : `bg_${section.sectionKey}`
+  );
 
   const sourceBadge =
     resolved.source === "user"
@@ -70,6 +81,7 @@ export function SectionBackgroundControl({
     if (!file) return;
     setUploading(true);
     setUploadError(null);
+    setNeedsAuth(false);
     try {
       const res = await uploadImageToNeon(file, `bg_${section.sectionKey}`);
       if (res.asset) {
@@ -77,6 +89,7 @@ export function SectionBackgroundControl({
         syncLegacyIfNeeded(res.asset.url);
       } else {
         setUploadError(res.error ?? "Gagal mengunggah foto background.");
+        setNeedsAuth(Boolean(res.requiresAuth));
       }
     } finally {
       setUploading(false);
@@ -132,7 +145,7 @@ export function SectionBackgroundControl({
           <input
             ref={fileRef}
             type="file"
-            accept="image/jpeg,image/png,image/webp"
+            accept="image/jpeg,image/png,image/webp,image/gif,.jpg,.jpeg,.jfif,.png,.webp,.gif"
             onChange={handleUpload}
             className="hidden"
           />
@@ -179,7 +192,7 @@ export function SectionBackgroundControl({
       {resolved.imageUrl && (
         <div className="mt-2.5 flex items-center justify-between gap-3 border-t border-stone-200/80 pt-2">
           <span className="text-[11px] font-medium text-stone-600">
-            Lapisan Overlay (Kontras Teks):{" "}
+            Gelap Overlay (Kontras Teks):{" "}
             <strong className="text-stone-900">
               {resolved.overlayOpacity}%
             </strong>
@@ -198,8 +211,30 @@ export function SectionBackgroundControl({
         </div>
       )}
 
+      <p className="mt-2 flex flex-wrap items-center gap-1 rounded-lg bg-amber-50/80 px-2 py-1 text-[10px] text-amber-900">
+        <Ruler className="h-3 w-3 shrink-0 text-amber-700" />
+        <span className="font-semibold">
+          Rek. {guideline.recommendedSize} (Rasio {guideline.ratio})
+        </span>
+        <span className="text-amber-800/80">&middot; {guideline.tip}</span>
+      </p>
+
       {uploadError && (
-        <p className="mt-1.5 text-[11px] text-red-600">{uploadError}</p>
+        <div className="mt-1.5 rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-1.5 text-[11px] text-amber-900">
+          <p>{uploadError}</p>
+          {needsAuth && (
+            <Link
+              href={
+                typeof window !== "undefined"
+                  ? `/login?callbackUrl=${encodeURIComponent(window.location.pathname + window.location.search)}`
+                  : "/login?callbackUrl=/studio"
+              }
+              className="mt-1 inline-block font-semibold underline hover:text-stone-950"
+            >
+              Masuk ke Akun Sekarang &rarr;
+            </Link>
+          )}
+        </div>
       )}
     </div>
   );

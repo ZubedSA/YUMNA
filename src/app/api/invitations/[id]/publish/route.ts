@@ -3,6 +3,10 @@ import { z } from "zod";
 import { auth } from "@/lib/auth";
 import { isOwnerOrAdmin } from "@/lib/auth-helpers";
 import { db } from "@/lib/db";
+import {
+  evaluatePublishPermission,
+  getInvitationEntitlements,
+} from "@/modules/commerce/entitlements";
 
 const publishSchema = z.object({
   action: z.enum(["publish", "unpublish"]).default("publish"),
@@ -57,7 +61,32 @@ export async function POST(
     const action = parsed.success ? parsed.data.action : "publish";
 
     const now = new Date();
-    const defaultExpiry = new Date(now.getTime() + 90 * 24 * 60 * 60 * 1000);
+    let targetExpiresAt: Date | null = existing.expiresAt;
+
+    if (action === "publish") {
+      const pkgInfo = await getInvitationEntitlements(existing.id, now);
+      const permission = evaluatePublishPermission({
+        role: session.user.role,
+        hasPaidOrder: pkgInfo.hasPaidOrder,
+        isPaidActive: pkgInfo.isPaidActive,
+        hasPendingOrder: pkgInfo.hasPendingOrder,
+        computedExpiresAt: pkgInfo.expiresAt ? new Date(pkgInfo.expiresAt) : null,
+        now,
+      });
+
+      if (!permission.allowed) {
+        return NextResponse.json(
+          {
+            error: permission.error,
+            code: permission.code,
+            checkoutUrl: `/dashboard/checkout?invitationId=${existing.id}`,
+          },
+          { status: 402 }
+        );
+      }
+
+      targetExpiresAt = permission.expiresAt;
+    }
 
     const updated = await db.invitation.update({
       where: { id: existing.id },
@@ -66,7 +95,7 @@ export async function POST(
           ? {
               status: "PUBLISHED",
               publishedAt: existing.publishedAt ?? now,
-              expiresAt: existing.expiresAt ?? defaultExpiry,
+              expiresAt: targetExpiresAt,
             }
           : {
               status: "DRAFT",

@@ -3,26 +3,85 @@ import { randomUUID } from "crypto";
 import { auth } from "@/lib/auth";
 import { db } from "@/lib/db";
 
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
+
 const ALLOWED_MIME_TYPES = new Set([
   "image/jpeg",
-  "image/jpg",
   "image/png",
   "image/webp",
+  "image/gif",
   "audio/mpeg",
   "audio/mp4",
   "audio/ogg",
   "video/mp4",
 ]);
 
+const EXTENSION_MIME_MAP: Record<string, string> = {
+  jpg: "image/jpeg",
+  jpeg: "image/jpeg",
+  jfif: "image/jpeg",
+  png: "image/png",
+  webp: "image/webp",
+  gif: "image/gif",
+  mp3: "audio/mpeg",
+  m4a: "audio/mp4",
+  ogg: "audio/ogg",
+  mp4: "video/mp4",
+};
+
 const MAX_FILE_SIZE_BYTES = 4 * 1024 * 1024; // 4 MB limit for Neon PostgreSQL storage
 
 function sanitizeFileName(name: string): string {
-  return name
-    .trim()
-    .toLowerCase()
-    .replace(/[^a-z0-9._-]+/g, "-")
-    .replace(/^-+|-+$/g, "")
-    .slice(0, 80) || "file";
+  return (
+    name
+      .trim()
+      .toLowerCase()
+      .replace(/[^a-z0-9._-]+/g, "-")
+      .replace(/^-+|-+$/g, "")
+      .slice(0, 80) || "file"
+  );
+}
+
+function resolveNormalizedMimeType(file: File): string {
+  const raw = (file.type || "").toLowerCase().trim();
+  if (raw === "image/jpg" || raw === "image/pjpeg") return "image/jpeg";
+  if (raw === "image/x-png") return "image/png";
+  if (ALLOWED_MIME_TYPES.has(raw)) return raw;
+
+  if (!raw || raw === "application/octet-stream") {
+    const ext = file.name.split(".").pop()?.toLowerCase() ?? "";
+    if (ext && EXTENSION_MIME_MAP[ext]) {
+      return EXTENSION_MIME_MAP[ext];
+    }
+  }
+
+  return raw;
+}
+
+function hasValidImageMagicBytes(mimeType: string, buf: Buffer): boolean {
+  if (buf.length < 12) return false;
+  if (mimeType === "image/jpeg") {
+    return buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff;
+  }
+  if (mimeType === "image/png") {
+    return (
+      buf[0] === 0x89 &&
+      buf[1] === 0x50 &&
+      buf[2] === 0x4e &&
+      buf[3] === 0x47
+    );
+  }
+  if (mimeType === "image/gif") {
+    const head = buf.subarray(0, 4).toString("ascii");
+    return head === "GIF8";
+  }
+  if (mimeType === "image/webp") {
+    const riff = buf.subarray(0, 4).toString("ascii");
+    const webp = buf.subarray(8, 12).toString("ascii");
+    return riff === "RIFF" && webp === "WEBP";
+  }
+  return true;
 }
 
 export async function GET() {
@@ -68,7 +127,7 @@ export async function POST(request: Request) {
 
     const formData = await request.formData();
     const file = formData.get("file");
-    const purpose = String(formData.get("purpose") || "invitation_photo");
+    const purpose = String(formData.get("purpose") || "invitation_photo").slice(0, 80);
 
     if (!(file instanceof File)) {
       return NextResponse.json(
@@ -77,11 +136,12 @@ export async function POST(request: Request) {
       );
     }
 
-    if (!ALLOWED_MIME_TYPES.has(file.type)) {
+    const mimeType = resolveNormalizedMimeType(file);
+    if (!ALLOWED_MIME_TYPES.has(mimeType)) {
       return NextResponse.json(
         {
           error:
-            "Format file tidak didukung. Gunakan JPG, PNG, WebP, MP3, atau MP4.",
+            "Format file tidak didukung. Gunakan JPG, PNG, WebP, GIF, MP3, atau MP4.",
         },
         { status: 400 }
       );
@@ -98,22 +158,38 @@ export async function POST(request: Request) {
 
     const arrayBuffer = await file.arrayBuffer();
     const buffer = Buffer.from(arrayBuffer);
-    const safeName = sanitizeFileName(file.name);
-    const storageKey = `neon/${session.user.id}/${randomUUID()}-${safeName}`;
 
+    if (mimeType.startsWith("image/") && !hasValidImageMagicBytes(mimeType, buffer)) {
+      return NextResponse.json(
+        {
+          error:
+            "Isi file gambar tidak valid atau rusak. Pastikan file benar-benar berformat JPG, PNG, WebP, atau GIF.",
+        },
+        { status: 400 }
+      );
+    }
+
+    const safeName = sanitizeFileName(file.name);
+    const assetId = `ma_${randomUUID().replace(/-/g, "").slice(0, 22)}`;
+    const storageKey = `neon/${session.user.id}/${assetId}-${safeName}`;
+    const publicUrl = `/api/media/${assetId}`;
+
+    // Single roundtrip insert — URL is populated immediately without a follow-up update
     const created = await db.mediaAsset.create({
       data: {
+        id: assetId,
         userId: session.user.id,
         storageKey,
-        url: "", // populated immediately below using generated ID
+        url: publicUrl,
         fileName: safeName,
-        mimeType: file.type,
-        sizeBytes: file.size,
+        mimeType,
+        sizeBytes: buffer.byteLength,
         data: buffer,
         purpose,
       },
       select: {
         id: true,
+        url: true,
         fileName: true,
         mimeType: true,
         sizeBytes: true,
@@ -122,26 +198,19 @@ export async function POST(request: Request) {
       },
     });
 
-    const publicUrl = `/api/media/${created.id}`;
-
-    await db.mediaAsset.update({
-      where: { id: created.id },
-      data: { url: publicUrl },
-    });
-
-    return NextResponse.json(
-      {
-        asset: {
-          ...created,
-          url: publicUrl,
-        },
-      },
-      { status: 201 }
-    );
+    return NextResponse.json({ asset: created }, { status: 201 });
   } catch (error) {
     console.error("Media upload error:", error);
+    const errCode =
+      typeof error === "object" && error && "code" in error
+        ? String((error as { code?: unknown }).code)
+        : null;
     return NextResponse.json(
-      { error: "Gagal menyimpan media ke database Neon." },
+      {
+        error: errCode
+          ? `Gagal menyimpan media ke database Neon (kode ${errCode}). Silakan coba lagi.`
+          : "Gagal menyimpan media ke database Neon. Periksa koneksi database lalu coba lagi.",
+      },
       { status: 500 }
     );
   }

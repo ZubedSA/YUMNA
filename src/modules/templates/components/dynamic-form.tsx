@@ -4,6 +4,7 @@ import { useState } from "react";
 import {
   ArrowDown,
   ArrowUp,
+  CheckCircle2,
   ChevronDown,
   Eye,
   EyeOff,
@@ -61,6 +62,23 @@ export function DynamicForm({
     <div className="space-y-3">
       {orderedSections.map(({ state, definition }, index) => {
         const isOpen = expandedKey === definition.sectionKey;
+        const visibleEditableFields = definition.fields.filter((f) => {
+          if (!isAdminPreview && f.isCustomerEditable === false) return false;
+          if (allowBackgroundChange && REDUNDANT_LEGACY_BG_KEYS.has(f.fieldKey)) {
+            return false;
+          }
+          return true;
+        });
+        const requiredFields = visibleEditableFields.filter((f) => f.isRequired);
+        const filledRequiredCount = requiredFields.filter((f) => {
+          const val = data[f.fieldKey];
+          if (typeof val === "string") return val.trim().length > 0;
+          if (Array.isArray(val)) return val.length > 0;
+          return val !== undefined && val !== null;
+        }).length;
+        const sectionComplete =
+          requiredFields.length === 0 ||
+          filledRequiredCount === requiredFields.length;
         const sectionErrorCount = definition.fields.filter(
           (f) => Boolean(errors[f.fieldKey])
         ).length;
@@ -69,49 +87,79 @@ export function DynamicForm({
           <div
             key={definition.sectionKey}
             className={cn(
-              "overflow-hidden rounded-xl border bg-white transition",
-              !state.isVisible ? "border-stone-200/70 opacity-75" : "border-stone-200",
+              "overflow-hidden rounded-2xl border bg-white shadow-xs transition",
+              !state.isVisible
+                ? "border-stone-200/70 opacity-75"
+                : isOpen
+                  ? "border-stone-400 ring-1 ring-stone-900/5"
+                  : "border-stone-200 hover:border-stone-300",
               sectionErrorCount > 0 && "border-red-300"
             )}
           >
             {/* Section Header */}
-            <div className="flex items-center justify-between gap-2 bg-stone-50/70 px-3.5 py-2.5">
+            <div
+              className={cn(
+                "flex items-center justify-between gap-2 px-3.5 py-3 transition",
+                isOpen ? "bg-stone-50" : "bg-white hover:bg-stone-50/70"
+              )}
+            >
               <button
                 type="button"
                 onClick={() =>
                   setExpandedKey(isOpen ? null : definition.sectionKey)
                 }
-                className="flex flex-1 items-center gap-2 text-left"
+                className="flex flex-1 items-center gap-2.5 text-left"
               >
-                <ChevronDown
+                <span
                   className={cn(
-                    "h-4 w-4 shrink-0 text-stone-500 transition-transform",
-                    isOpen && "rotate-180"
+                    "flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[11px] font-bold",
+                    sectionErrorCount > 0
+                      ? "bg-red-100 text-red-700"
+                      : sectionComplete && state.isVisible
+                        ? "bg-emerald-100 text-emerald-800"
+                        : "bg-stone-100 text-stone-600"
                   )}
-                />
-                <div>
-                  <div className="flex items-center gap-2">
+                >
+                  {sectionComplete && state.isVisible && sectionErrorCount === 0 ? (
+                    <CheckCircle2 className="h-3.5 w-3.5" />
+                  ) : (
+                    index + 1
+                  )}
+                </span>
+                <div className="min-w-0 flex-1">
+                  <div className="flex flex-wrap items-center gap-1.5">
                     <span className="text-sm font-semibold text-stone-900">
                       {definition.label}
                     </span>
                     {definition.isRequired && (
-                      <span className="inline-flex items-center gap-0.5 rounded bg-stone-200 px-1.5 py-0.5 text-[10px] font-semibold text-stone-700">
+                      <span className="inline-flex items-center gap-0.5 rounded-full bg-stone-100 px-2 py-0.5 text-[10px] font-semibold text-stone-600">
                         <Lock className="h-2.5 w-2.5" />
-                        Wajib
+                        Utama
+                      </span>
+                    )}
+                    {!state.isVisible && (
+                      <span className="rounded-full bg-stone-200 px-2 py-0.5 text-[10px] font-semibold text-stone-600">
+                        Disembunyikan
                       </span>
                     )}
                     {sectionErrorCount > 0 && (
                       <span className="rounded-full bg-red-100 px-2 py-0.5 text-[10px] font-semibold text-red-700">
-                        {sectionErrorCount} error
+                        {sectionErrorCount} perlu diisi
                       </span>
                     )}
                   </div>
                   {definition.description && (
-                    <p className="text-[11px] text-stone-500">
+                    <p className="mt-0.5 line-clamp-1 text-[11px] text-stone-500">
                       {definition.description}
                     </p>
                   )}
                 </div>
+                <ChevronDown
+                  className={cn(
+                    "h-4 w-4 shrink-0 text-stone-400 transition-transform",
+                    isOpen && "rotate-180 text-stone-700"
+                  )}
+                />
               </button>
 
               {/* Section Manager Controls */}

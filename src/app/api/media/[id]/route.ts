@@ -3,6 +3,9 @@ import { auth } from "@/lib/auth";
 import { isOwnerOrAdmin } from "@/lib/auth-helpers";
 import { db } from "@/lib/db";
 
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
+
 interface RouteContext {
   params: Promise<{ id: string }>;
 }
@@ -27,13 +30,15 @@ export async function GET(_request: Request, context: RouteContext) {
       );
     }
 
+    const safeDispositionName = asset.fileName.replace(/["\\\r\n]/g, "_");
     return new NextResponse(new Uint8Array(asset.data), {
       status: 200,
       headers: {
         "Content-Type": asset.mimeType,
-        "Content-Length": String(asset.sizeBytes),
-        "Content-Disposition": `inline; filename="${asset.fileName}"`,
+        "Content-Length": String(asset.data.byteLength),
+        "Content-Disposition": `inline; filename="${safeDispositionName}"`,
         "Cache-Control": "public, max-age=31536000, immutable",
+        "X-Content-Type-Options": "nosniff",
       },
     });
   } catch (error) {

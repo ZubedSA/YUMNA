@@ -55,6 +55,13 @@ export interface WishEntry {
   timeLabel: string;
 }
 
+export interface TemplateEntitlementLimits {
+  maxPhotos?: number;
+  allowMusic?: boolean;
+  allowDigitalGift?: boolean;
+  allowVideo?: boolean;
+}
+
 export interface TemplateRendererProps {
   schema: TemplateVersionSchema;
   data: InvitationDataMap;
@@ -69,6 +76,7 @@ export interface TemplateRendererProps {
     tidakHadir: number;
     ragu: number;
   };
+  entitlements?: TemplateEntitlementLimits;
 }
 
 function asString(value: unknown, fallback = ""): string {
@@ -235,7 +243,15 @@ export function TemplateRenderer({
   invitationSlug,
   initialWishes,
   initialAttendanceCounts,
+  entitlements,
 }: TemplateRendererProps) {
+  const allowMusic = entitlements?.allowMusic !== false;
+  const allowDigitalGift = entitlements?.allowDigitalGift !== false;
+  const allowVideo = entitlements?.allowVideo !== false;
+  const maxGalleryPhotos =
+    typeof entitlements?.maxPhotos === "number" && entitlements.maxPhotos > 0
+      ? entitlements.maxPhotos
+      : null;
   const [isOpened, setIsOpened] = useState(mode === "studio");
   const [musicPlaying, setMusicPlaying] = useState(false);
   const [envelopeOpen, setEnvelopeOpen] = useState(false);
@@ -294,6 +310,7 @@ export function TemplateRenderer({
   }, [eventDatetimeIso]);
 
   function toggleMusic(forcePlay?: boolean) {
+    if (!allowMusic) return;
     if (!chimeRef.current) {
       chimeRef.current = new AmbientChimePlayer();
     }
@@ -552,14 +569,13 @@ export function TemplateRenderer({
   const eventTitle = asString(data.event_title, schema.templateName);
   const eyebrowText = asString(data.eyebrow_text, schema.categoryName);
 
-  // Gallery items for Lightbox
-  const galleryItems = useMemo(
-    () =>
-      asRepeater(data.gallery_items).filter(
-        (item) => item.imageUrl && isValidMediaSource(item.imageUrl)
-      ),
-    [data.gallery_items]
-  );
+  // Gallery items for Lightbox (respects active package maxPhotos when provided)
+  const galleryItems = useMemo(() => {
+    const valid = asRepeater(data.gallery_items).filter(
+      (item) => item.imageUrl && isValidMediaSource(item.imageUrl)
+    );
+    return maxGalleryPhotos ? valid.slice(0, maxGalleryPhotos) : valid;
+  }, [data.gallery_items, maxGalleryPhotos]);
 
   // Attendance counts
   const hadirCount = liveCounts.hadir;
@@ -1685,7 +1701,10 @@ export function TemplateRenderer({
             // GALLERY — Dark Theater Editorial Grid + Fullscreen Lightbox
             // ---------------------------------------------------------------
             case "gallery": {
-              const rawItems = asRepeater(data.gallery_items);
+              const allRawItems = asRepeater(data.gallery_items);
+              const rawItems = maxGalleryPhotos
+                ? allRawItems.slice(0, maxGalleryPhotos)
+                : allRawItems;
               if (rawItems.length === 0) return null;
 
               return (
@@ -2147,7 +2166,9 @@ export function TemplateRenderer({
             // DIGITAL GIFT — Interactive Drawer & Embossed Gold ATM Cards
             // ---------------------------------------------------------------
             case "digital_gift": {
-              if (!asBoolean(data.enable_digital_gift, true)) return null;
+              if (!allowDigitalGift || !asBoolean(data.enable_digital_gift, true)) {
+                return null;
+              }
               const bank1 = asString(data.gift_bank_name, "BCA");
               const num1 = asString(data.gift_account_number);
               const holder = asString(data.gift_account_holder, eventTitle);
@@ -2577,6 +2598,7 @@ export function TemplateRenderer({
             // CUSTOM FLEXIBLE BLOCK: VIDEO & LIVE STREAMING
             // ---------------------------------------------------------------
             case "custom_video": {
+              if (!allowVideo) return null;
               const prefix = section.sectionKey;
               const styleCfg = section.styleConfig;
               const isDarkTone = styleCfg?.themeTone !== "light";
@@ -2695,6 +2717,7 @@ export function TemplateRenderer({
       </div>
 
       {/* Floating Audio Vinyl Button */}
+      {allowMusic && (
       <div
         className={cn(
           mode === "full"
@@ -2720,6 +2743,7 @@ export function TemplateRenderer({
           )}
         </button>
       </div>
+      )}
 
       {/* Sleek Floating Quick Section Navigation Dock (Full Demo Mode) */}
       {mode === "full" && (

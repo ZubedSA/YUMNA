@@ -95,7 +95,7 @@ export function MediaManagerClient({
           <input
             ref={fileRef}
             type="file"
-            accept="image/jpeg,image/png,image/webp"
+            accept="image/jpeg,image/png,image/webp,image/gif,.jpg,.jpeg,.jfif,.png,.webp,.gif"
             className="hidden"
             onChange={handleUpload}
           />

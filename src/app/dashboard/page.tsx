@@ -58,7 +58,10 @@ export default async function CustomerDashboardPage() {
         <h2 className="mb-4 font-display text-xl font-bold text-stone-900">
           Daftar Undangan Saya
         </h2>
-        <InvitationListClient initialInvitations={invitations} />
+        <InvitationListClient
+          initialInvitations={invitations}
+          isAdmin={session.user.role === "ADMIN"}
+        />
       </section>
     </DashboardShell>
   );

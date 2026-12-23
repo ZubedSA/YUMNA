@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
+import { getInvitationEntitlements } from "@/modules/commerce/entitlements";
 import { buildInitialInvitationData, buildInitialSectionStates } from "@/modules/templates/mapper";
 import { getTemplateSchemaBySlug } from "@/modules/templates/repository";
 import {
@@ -145,7 +146,10 @@ export default async function PublicInvitationPage({
     );
   }
 
-  const schema = await getTemplateSchemaBySlug(invitation.template.slug);
+  const [schema, packageInfo] = await Promise.all([
+    getTemplateSchemaBySlug(invitation.template.slug),
+    getInvitationEntitlements(invitation.id),
+  ]);
   if (!schema) {
     notFound();
   }
@@ -206,6 +210,16 @@ export default async function PublicInvitationPage({
           invitationSlug={invitation.slug}
           initialWishes={initialWishes}
           initialAttendanceCounts={initialAttendanceCounts}
+          entitlements={
+            packageInfo.entitlements
+              ? {
+                  maxPhotos: packageInfo.entitlements.maxPhotos,
+                  allowMusic: packageInfo.entitlements.allowMusic,
+                  allowDigitalGift: packageInfo.entitlements.allowDigitalGift,
+                  allowVideo: packageInfo.entitlements.allowVideo,
+                }
+              : undefined
+          }
         />
       </div>
     </div>

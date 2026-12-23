@@ -163,88 +163,88 @@ export async function PATCH(request: Request, context: RouteContext) {
     const validEventDate =
       rawIso && !Number.isNaN(rawIso.getTime()) ? rawIso : undefined;
 
-    const updated = await db.$transaction(async (tx) => {
-      const inv = await tx.invitation.update({
-        where: { id: existing.id },
-        data: {
-          ...(payload.title ? { title: payload.title } : {}),
-          ...(payload.slug ? { slug: payload.slug } : {}),
-          ...(validEventDate !== undefined ? { eventDate: validEventDate } : {}),
-          ...(nextTemplateUpdate ?? {}),
-          ...(payload.themeConfig !== undefined
-            ? { themeConfig: payload.themeConfig as object }
-            : {}),
-          ...(payload.extraData !== undefined
-            ? { extraData: payload.extraData as object }
-            : {}),
-          ...(payload.seoTitle !== undefined
-            ? { seoTitle: payload.seoTitle || null }
-            : {}),
-          ...(payload.seoDescription !== undefined
-            ? { seoDescription: payload.seoDescription || null }
-            : {}),
-          ...(payload.seoImageUrl !== undefined
-            ? { seoImageUrl: payload.seoImageUrl || null }
-            : {}),
-          lastSavedAt: now,
-        },
-        select: {
-          id: true,
-          title: true,
-          slug: true,
-          status: true,
-          updatedAt: true,
-          lastSavedAt: true,
-        },
-      });
+    const updated = await db.$transaction(
+      async (tx) => {
+        const inv = await tx.invitation.update({
+          where: { id: existing.id },
+          data: {
+            ...(payload.title ? { title: payload.title } : {}),
+            ...(payload.slug ? { slug: payload.slug } : {}),
+            ...(validEventDate !== undefined ? { eventDate: validEventDate } : {}),
+            ...(nextTemplateUpdate ?? {}),
+            ...(payload.themeConfig !== undefined
+              ? { themeConfig: payload.themeConfig as object }
+              : {}),
+            ...(payload.extraData !== undefined
+              ? { extraData: payload.extraData as object }
+              : {}),
+            ...(payload.seoTitle !== undefined
+              ? { seoTitle: payload.seoTitle || null }
+              : {}),
+            ...(payload.seoDescription !== undefined
+              ? { seoDescription: payload.seoDescription || null }
+              : {}),
+            ...(payload.seoImageUrl !== undefined
+              ? { seoImageUrl: payload.seoImageUrl || null }
+              : {}),
+            lastSavedAt: now,
+          },
+          select: {
+            id: true,
+            title: true,
+            slug: true,
+            status: true,
+            updatedAt: true,
+            lastSavedAt: true,
+          },
+        });
 
-      if (payload.data) {
-        const entries = Object.entries(payload.data).filter(
-          ([, val]) => val !== undefined
-        );
-        for (const [fieldKey, value] of entries) {
-          await tx.invitationData.upsert({
-            where: {
-              invitationId_fieldKey: {
-                invitationId: existing.id,
-                fieldKey,
-              },
-            },
-            update: { value: value as object },
-            create: {
+        if (payload.data) {
+          const dataRows = Object.entries(payload.data)
+            .filter(([, val]) => val !== undefined)
+            .map(([fieldKey, value]) => ({
               invitationId: existing.id,
               fieldKey,
               value: value as object,
+            }));
+
+          // Batched delete + insert replaces 50+ sequential roundtrips that could timeout on Neon
+          await tx.invitationData.deleteMany({
+            where: {
+              invitationId: existing.id,
+              fieldKey: { in: dataRows.map((row) => row.fieldKey) },
             },
           });
-        }
-      }
 
-      if (payload.sectionStates) {
-        for (const sec of payload.sectionStates) {
-          await tx.invitationSection.upsert({
+          if (dataRows.length > 0) {
+            await tx.invitationData.createMany({ data: dataRows });
+          }
+        }
+
+        if (payload.sectionStates) {
+          await tx.invitationSection.deleteMany({
             where: {
-              invitationId_sectionKey: {
+              invitationId: existing.id,
+              sectionKey: { in: payload.sectionStates.map((s) => s.sectionKey) },
+            },
+          });
+
+          if (payload.sectionStates.length > 0) {
+            await tx.invitationSection.createMany({
+              data: payload.sectionStates.map((sec) => ({
                 invitationId: existing.id,
                 sectionKey: sec.sectionKey,
-              },
-            },
-            update: {
-              isVisible: sec.isVisible,
-              sortOrder: sec.sortOrder,
-            },
-            create: {
-              invitationId: existing.id,
-              sectionKey: sec.sectionKey,
-              isVisible: sec.isVisible,
-              sortOrder: sec.sortOrder,
-            },
-          });
+                isVisible: sec.isVisible,
+                sortOrder: sec.sortOrder,
+              })),
+            });
+          }
         }
-      }
 
-      return inv;
-    });
+        return inv;
+      },
+      { maxWait: 10000, timeout: 15000 }
+    );
 
     return NextResponse.json({
       message: "Perubahan tersimpan.",

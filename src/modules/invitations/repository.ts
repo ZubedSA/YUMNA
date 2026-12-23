@@ -1,4 +1,5 @@
 import { db } from "@/lib/db";
+import { getInvitationsPackageStatusMap } from "@/modules/commerce/entitlements";
 import type { InvitationStatus } from "@prisma/client";
 import type {
   FieldValue,
@@ -25,6 +26,10 @@ export interface CustomerInvitationSummary {
   templateVersion: string;
   rsvpCount: number;
   messageCount: number;
+  activePackageName: string | null;
+  activePackageSlug: string | null;
+  isPaidActive: boolean;
+  hasPendingOrder: boolean;
 }
 
 export interface CustomerInvitationDetail {
@@ -82,25 +87,36 @@ export async function getCustomerInvitations(userId: string): Promise<{
     }),
   ]);
 
-  const invitations: CustomerInvitationSummary[] = rows.map((row) => ({
-    id: row.id,
-    title: row.title,
-    slug: row.slug,
-    status: row.status,
-    eventDate: row.eventDate ? row.eventDate.toISOString() : null,
-    expiresAt: row.expiresAt ? row.expiresAt.toISOString() : null,
-    publishedAt: row.publishedAt ? row.publishedAt.toISOString() : null,
-    lastSavedAt: row.lastSavedAt ? row.lastSavedAt.toISOString() : null,
-    createdAt: row.createdAt.toISOString(),
-    updatedAt: row.updatedAt.toISOString(),
-    categoryName: row.category.name,
-    categorySlug: row.category.slug,
-    templateName: row.template.name,
-    templateSlug: row.template.slug,
-    templateVersion: row.templateVersion.version,
-    rsvpCount: row._count.rsvps,
-    messageCount: row._count.messages,
-  }));
+  const packageMap = await getInvitationsPackageStatusMap(
+    rows.map((r) => r.id)
+  );
+
+  const invitations: CustomerInvitationSummary[] = rows.map((row) => {
+    const pkgInfo = packageMap.get(row.id);
+    return {
+      id: row.id,
+      title: row.title,
+      slug: row.slug,
+      status: row.status,
+      eventDate: row.eventDate ? row.eventDate.toISOString() : null,
+      expiresAt: row.expiresAt ? row.expiresAt.toISOString() : null,
+      publishedAt: row.publishedAt ? row.publishedAt.toISOString() : null,
+      lastSavedAt: row.lastSavedAt ? row.lastSavedAt.toISOString() : null,
+      createdAt: row.createdAt.toISOString(),
+      updatedAt: row.updatedAt.toISOString(),
+      categoryName: row.category.name,
+      categorySlug: row.category.slug,
+      templateName: row.template.name,
+      templateSlug: row.template.slug,
+      templateVersion: row.templateVersion.version,
+      rsvpCount: row._count.rsvps,
+      messageCount: row._count.messages,
+      activePackageName: pkgInfo?.entitlements?.packageName ?? null,
+      activePackageSlug: pkgInfo?.entitlements?.packageSlug ?? null,
+      isPaidActive: Boolean(pkgInfo?.isPaidActive),
+      hasPendingOrder: Boolean(pkgInfo?.hasPendingOrder),
+    };
+  });
 
   const stats: CustomerDashboardStats = {
     total: invitations.length,
