@@ -1,0 +1,175 @@
+@import "tailwindcss";
+
+@theme inline {
+  --font-sans: var(--font-plus-jakarta), ui-sans-serif, system-ui, sans-serif;
+  --font-serif: var(--font-cormorant), Georgia, Cambria, "Times New Roman", serif;
+  --font-script: var(--font-great-vibes), cursive;
+  --font-arabic: var(--font-amiri), serif;
+}
+
+:root {
+  --background: #faf9f6;
+  --foreground: #1c1917;
+  --muted: #78716c;
+  --border: #e7e5e4;
+  --primary: #141210;
+  --primary-foreground: #faf8f5;
+  --accent: #b8863b;
+  --accent-soft: #fbf3e4;
+}
+
+body {
+  background-color: var(--background);
+  color: var(--foreground);
+  font-feature-settings: "rlig" 1, "calt" 1;
+}
+
+.font-display {
+  font-family: var(--font-cormorant), Georgia, serif;
+}
+
+.font-script {
+  font-family: var(--font-great-vibes), cursive;
+}
+
+.font-arabic {
+  font-family: var(--font-amiri), serif;
+}
+
+/* Template Engine Dynamic Design Overrides */
+.yumna-template-root {
+  font-family: var(--yumna-body-font, var(--font-plus-jakarta), ui-sans-serif, sans-serif);
+}
+
+.yumna-template-root .font-display {
+  font-family: var(--yumna-heading-font, var(--font-cormorant), Georgia, serif);
+}
+
+.yumna-template-root .font-script {
+  font-family: var(--yumna-script-font, var(--font-great-vibes), cursive);
+}
+
+.yumna-template-root[data-font-scale="compact"] {
+  font-size: 0.92rem;
+}
+
+.yumna-template-root[data-font-scale="editorial"] {
+  font-size: 1.07rem;
+}
+
+.yumna-template-root[data-animation="none"] * {
+  animation: none !important;
+  transition-duration: 0ms !important;
+}
+
+@keyframes goldShimmerSweep {
+  0% {
+    background-position: -200% center;
+  }
+  100% {
+    background-position: 200% center;
+  }
+}
+
+.animate-gold-shimmer {
+  background-size: 220% auto;
+  animation: goldShimmerSweep 6s linear infinite;
+}
+
+/* Cinematic Keyframes */
+@keyframes kenBurnsSlow {
+  0% {
+    transform: scale(1) translate3d(0, 0, 0);
+  }
+  50% {
+    transform: scale(1.08) translate3d(-1%, -1%, 0);
+  }
+  100% {
+    transform: scale(1.02) translate3d(0.5%, 0, 0);
+  }
+}
+
+@keyframes floatDust {
+  0%,
+  100% {
+    transform: translateY(0px) translateX(0px);
+    opacity: 0.25;
+  }
+  50% {
+    transform: translateY(-14px) translateX(6px);
+    opacity: 0.75;
+  }
+}
+
+@keyframes spinSlow {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes shimmerSweep {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}
+
+@keyframes softPulseRing {
+  0% {
+    box-shadow: 0 0 0 0 rgba(212, 175, 106, 0.45);
+  }
+  70% {
+    box-shadow: 0 0 0 14px rgba(212, 175, 106, 0);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(212, 175, 106, 0);
+  }
+}
+
+.animate-ken-burns {
+  animation: kenBurnsSlow 22s ease-in-out infinite alternate;
+  will-change: transform;
+}
+
+.animate-spin-vinyl {
+  animation: spinSlow 9s linear infinite;
+}
+
+.animate-pulse-gold {
+  animation: softPulseRing 2.6s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}
+
+.animate-float-dust {
+  animation: floatDust 6s ease-in-out infinite;
+}
+
+.gold-foil-text {
+  background: linear-gradient(
+    120deg,
+    #e8cfa0 0%,
+    #fff6df 35%,
+    #c99b49 65%,
+    #f3dfb7 100%
+  );
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.luxury-scrollbar::-webkit-scrollbar {
+  width: 6px;
+}
+
+.luxury-scrollbar::-webkit-scrollbar-track {
+  background: rgba(0, 0, 0, 0.06);
+}
+
+.luxury-scrollbar::-webkit-scrollbar-thumb {
+  background: rgba(140, 115, 85, 0.35);
+  border-radius: 9999px;
+}

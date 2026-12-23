@@ -1,0 +1,213 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { db } from "@/lib/db";
+import { buildInitialInvitationData, buildInitialSectionStates } from "@/modules/templates/mapper";
+import { getTemplateSchemaBySlug } from "@/modules/templates/repository";
+import {
+  TemplateRenderer,
+  type WishEntry,
+} from "@/modules/templates/components/template-renderer";
+import type {
+  FieldValue,
+  InvitationDataMap,
+  InvitationSectionState,
+  TemplateThemeConfig,
+} from "@/modules/templates/types";
+
+interface PublicInvitationPageProps {
+  params: Promise<{ slug: string }>;
+  searchParams: Promise<{ to?: string }>;
+}
+
+export async function generateMetadata({
+  params,
+}: PublicInvitationPageProps): Promise<Metadata> {
+  const { slug } = await params;
+
+  const invitation = await db.invitation
+    .findFirst({
+      where: { slug, deletedAt: null },
+      select: {
+        title: true,
+        status: true,
+        expiresAt: true,
+        seoTitle: true,
+        seoDescription: true,
+        seoImageUrl: true,
+      },
+    })
+    .catch(() => null);
+
+  if (
+    !invitation ||
+    invitation.status !== "PUBLISHED" ||
+    (invitation.expiresAt && invitation.expiresAt < new Date())
+  ) {
+    return {
+      title: "Undangan Digital",
+      robots: { index: false, follow: false },
+    };
+  }
+
+  const title = invitation.seoTitle || invitation.title;
+  const description =
+    invitation.seoDescription ||
+    `Undangan digital resmi untuk ${invitation.title}.`;
+  const appUrl = process.env.NEXT_PUBLIC_APP_URL || "https://yumna.id";
+  const resolvedOgImage = invitation.seoImageUrl
+    ? invitation.seoImageUrl.startsWith("http")
+      ? invitation.seoImageUrl
+      : `${appUrl}${invitation.seoImageUrl}`
+    : undefined;
+
+  return {
+    title,
+    description,
+    alternates: {
+      canonical: `${appUrl}/${slug}`,
+    },
+    openGraph: {
+      title,
+      description,
+      url: `${appUrl}/${slug}`,
+      type: "website",
+      images: resolvedOgImage ? [{ url: resolvedOgImage }] : undefined,
+    },
+    twitter: {
+      card: resolvedOgImage ? "summary_large_image" : "summary",
+      title,
+      description,
+      images: resolvedOgImage ? [resolvedOgImage] : undefined,
+    },
+  };
+}
+
+export default async function PublicInvitationPage({
+  params,
+  searchParams,
+}: PublicInvitationPageProps) {
+  const [{ slug }, { to }] = await Promise.all([params, searchParams]);
+
+  const invitation = await db.invitation
+    .findFirst({
+      where: { slug, deletedAt: null },
+      include: {
+        template: { select: { slug: true, name: true } },
+        dataEntries: true,
+        sections: { orderBy: { sortOrder: "asc" } },
+        rsvps: { select: { status: true } },
+        messages: {
+          where: { moderationStatus: "APPROVED" },
+          orderBy: { createdAt: "desc" },
+          take: 50,
+        },
+      },
+    })
+    .catch(() => null);
+
+  if (!invitation) {
+    notFound();
+  }
+
+  const isExpired =
+    invitation.status === "EXPIRED" ||
+    (invitation.expiresAt !== null && invitation.expiresAt < new Date());
+
+  if (invitation.status !== "PUBLISHED" || isExpired) {
+    const statusMessage =
+      invitation.status === "SUSPENDED"
+        ? "Undangan ini sedang ditangguhkan oleh pengelola platform."
+        : isExpired
+          ? "Masa aktif undangan ini telah berakhir."
+          : "Undangan ini masih berupa draft dan belum diterbitkan oleh pemiliknya.";
+
+    return (
+      <main className="flex min-h-screen flex-col items-center justify-center bg-[#14100d] px-4 text-center text-stone-100">
+        <div className="max-w-md rounded-3xl border border-white/15 bg-white/[0.04] p-8 backdrop-blur-md">
+          <p className="font-display text-xs uppercase tracking-[0.26em] text-amber-300">
+            YUMNA Digital Invitation
+          </p>
+          <h1 className="mt-3 font-display text-3xl font-bold text-white">
+            Undangan Belum Tersedia
+          </h1>
+          <p className="mt-3 text-sm leading-relaxed text-stone-300">
+            {statusMessage}
+          </p>
+          <Link
+            href="/"
+            className="mt-6 inline-flex rounded-full border border-white/20 px-5 py-2.5 text-xs font-semibold text-white hover:bg-white/10"
+          >
+            Kembali ke YUMNA
+          </Link>
+        </div>
+      </main>
+    );
+  }
+
+  const schema = await getTemplateSchemaBySlug(invitation.template.slug);
+  if (!schema) {
+    notFound();
+  }
+
+  const defaults = buildInitialInvitationData(schema);
+  const customData: InvitationDataMap = {};
+  for (const entry of invitation.dataEntries) {
+    customData[entry.fieldKey] = entry.value as FieldValue;
+  }
+  const mergedData: InvitationDataMap = { ...defaults, ...customData };
+
+  const sectionStates: InvitationSectionState[] =
+    invitation.sections.length > 0
+      ? invitation.sections.map((s) => ({
+          sectionKey: s.sectionKey,
+          isVisible: s.isVisible,
+          sortOrder: s.sortOrder,
+        }))
+      : buildInitialSectionStates(schema);
+
+  const themeConfig: TemplateThemeConfig = {
+    ...schema.designConfig,
+    ...((invitation.themeConfig as Partial<TemplateThemeConfig>) ?? {}),
+  };
+
+  const guestName =
+    to && to.trim().length > 0 ? to.trim() : "Bapak/Ibu Tamu Undangan";
+
+  const initialAttendanceCounts = {
+    hadir: invitation.rsvps.filter((r) => r.status === "HADIR").length,
+    tidakHadir: invitation.rsvps.filter((r) => r.status === "TIDAK_HADIR").length,
+    ragu: invitation.rsvps.filter((r) => r.status === "MASIH_RAGU").length,
+  };
+
+  const initialWishes: WishEntry[] = invitation.messages.map((m) => ({
+    id: m.id,
+    name: m.senderName,
+    attendance: "HADIR",
+    guestCount: 1,
+    message: m.message,
+    timeLabel: m.createdAt.toLocaleDateString("id-ID", {
+      day: "numeric",
+      month: "short",
+      year: "numeric",
+    }),
+  }));
+
+  return (
+    <div className="min-h-screen bg-[#0f0c0a]">
+      <div className="mx-auto max-w-[460px] shadow-[0_30px_90px_rgba(0,0,0,0.85)] sm:max-w-lg">
+        <TemplateRenderer
+          schema={schema}
+          data={mergedData}
+          sectionStates={sectionStates}
+          themeConfig={themeConfig}
+          guestName={guestName}
+          mode="full"
+          invitationSlug={invitation.slug}
+          initialWishes={initialWishes}
+          initialAttendanceCounts={initialAttendanceCounts}
+        />
+      </div>
+    </div>
+  );
+}
