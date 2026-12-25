@@ -9,6 +9,11 @@ import {
   buildInitialSectionStates,
 } from "@/modules/templates/mapper";
 import { TemplateRenderer } from "@/modules/templates/components/template-renderer";
+import {
+  WhatsappConciergeButton,
+  type ConciergePackageOption,
+} from "@/components/catalog/whatsapp-concierge-button";
+import type { WhatsappConciergeSettings } from "@/modules/commerce/whatsapp-concierge";
 import type { CatalogTemplate } from "@/modules/catalog/types";
 import type { TemplateVersionSchema } from "@/modules/templates/types";
 
@@ -16,12 +21,16 @@ interface TemplateDemoViewerProps {
   template: CatalogTemplate;
   schema: TemplateVersionSchema;
   guestName: string;
+  packages?: ConciergePackageOption[];
+  whatsappSettings?: WhatsappConciergeSettings;
 }
 
 export function TemplateDemoViewer({
   template,
   schema,
   guestName: initialGuestName,
+  packages = [],
+  whatsappSettings,
 }: TemplateDemoViewerProps) {
   const [viewport, setViewport] = useState<"mobile" | "desktop">("mobile");
   const [guestName, setGuestName] = useState(initialGuestName);
@@ -105,11 +114,25 @@ export function TemplateDemoViewer({
               </button>
             </div>
 
+            {whatsappSettings?.enabled && (
+              <WhatsappConciergeButton
+                settings={whatsappSettings}
+                template={{
+                  name: template.name,
+                  slug: template.slug,
+                  categoryName: template.categoryName,
+                  basePrice: template.basePrice,
+                }}
+                packages={packages}
+                variant="compact"
+              />
+            )}
+
             <Link
               href={`/studio?template=${template.slug}`}
               className="rounded-full bg-gradient-to-r from-[#c59b52] via-[#e4c485] to-[#c59b52] px-4 py-1.5 text-xs font-bold text-stone-950 shadow-md transition hover:opacity-95"
             >
-              Gunakan Template
+              Edit Sendiri
             </Link>
           </div>
         </div>

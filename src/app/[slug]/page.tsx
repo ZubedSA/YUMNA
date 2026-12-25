@@ -1,7 +1,8 @@
+import { cache } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { db } from "@/lib/db";
+import { db, withDbRetry } from "@/lib/db";
 import { getInvitationEntitlements } from "@/modules/commerce/entitlements";
 import { buildInitialInvitationData, buildInitialSectionStates } from "@/modules/templates/mapper";
 import { getTemplateSchemaBySlug } from "@/modules/templates/repository";
@@ -21,24 +22,29 @@ interface PublicInvitationPageProps {
   searchParams: Promise<{ to?: string }>;
 }
 
+const getCachedPublicInvitation = cache(async (slug: string) => {
+  return withDbRetry(() =>
+    db.invitation.findFirst({
+      where: { slug, deletedAt: null },
+      include: {
+        template: { select: { slug: true, name: true } },
+        dataEntries: true,
+        sections: { orderBy: { sortOrder: "asc" } },
+        messages: {
+          where: { moderationStatus: "APPROVED" },
+          orderBy: { createdAt: "desc" },
+          take: 50,
+        },
+      },
+    })
+  ).catch(() => null);
+});
+
 export async function generateMetadata({
   params,
 }: PublicInvitationPageProps): Promise<Metadata> {
   const { slug } = await params;
-
-  const invitation = await db.invitation
-    .findFirst({
-      where: { slug, deletedAt: null },
-      select: {
-        title: true,
-        status: true,
-        expiresAt: true,
-        seoTitle: true,
-        seoDescription: true,
-        seoImageUrl: true,
-      },
-    })
-    .catch(() => null);
+  const invitation = await getCachedPublicInvitation(slug);
 
   if (
     !invitation ||
@@ -89,23 +95,7 @@ export default async function PublicInvitationPage({
   searchParams,
 }: PublicInvitationPageProps) {
   const [{ slug }, { to }] = await Promise.all([params, searchParams]);
-
-  const invitation = await db.invitation
-    .findFirst({
-      where: { slug, deletedAt: null },
-      include: {
-        template: { select: { slug: true, name: true } },
-        dataEntries: true,
-        sections: { orderBy: { sortOrder: "asc" } },
-        rsvps: { select: { status: true } },
-        messages: {
-          where: { moderationStatus: "APPROVED" },
-          orderBy: { createdAt: "desc" },
-          take: 50,
-        },
-      },
-    })
-    .catch(() => null);
+  const invitation = await getCachedPublicInvitation(slug);
 
   if (!invitation) {
     notFound();
@@ -146,9 +136,16 @@ export default async function PublicInvitationPage({
     );
   }
 
-  const [schema, packageInfo] = await Promise.all([
+  const [schema, packageInfo, rsvpGroups] = await Promise.all([
     getTemplateSchemaBySlug(invitation.template.slug),
     getInvitationEntitlements(invitation.id),
+    withDbRetry(() =>
+      db.invitationRSVP.groupBy({
+        by: ["status"],
+        where: { invitationId: invitation.id },
+        _count: { _all: true },
+      })
+    ).catch(() => []),
   ]);
   if (!schema) {
     notFound();
@@ -178,10 +175,14 @@ export default async function PublicInvitationPage({
   const guestName =
     to && to.trim().length > 0 ? to.trim() : "Bapak/Ibu Tamu Undangan";
 
+  const rsvpCountMap = new Map<string, number>();
+  for (const g of rsvpGroups) {
+    rsvpCountMap.set(g.status, g._count._all);
+  }
   const initialAttendanceCounts = {
-    hadir: invitation.rsvps.filter((r) => r.status === "HADIR").length,
-    tidakHadir: invitation.rsvps.filter((r) => r.status === "TIDAK_HADIR").length,
-    ragu: invitation.rsvps.filter((r) => r.status === "MASIH_RAGU").length,
+    hadir: rsvpCountMap.get("HADIR") ?? 0,
+    tidakHadir: rsvpCountMap.get("TIDAK_HADIR") ?? 0,
+    ragu: rsvpCountMap.get("MASIH_RAGU") ?? 0,
   };
 
   const initialWishes: WishEntry[] = invitation.messages.map((m) => ({

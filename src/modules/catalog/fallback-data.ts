@@ -27,7 +27,7 @@ export const FALLBACK_CATEGORIES: CatalogCategory[] = [
       "Undangan soirée berkelas untuk perayaan ulang tahun anak, sweet seventeen, hingga milestone spesial keluarga.",
     imageUrl: "/images/templates/birthday-festive-cover.jpg",
     sortOrder: 2,
-    templateCount: 1,
+    templateCount: 5,
     accentColor: "#b56576",
   },
   {

@@ -2,6 +2,12 @@ import { NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { isOwnerOrAdmin } from "@/lib/auth-helpers";
 import { db } from "@/lib/db";
+import {
+  deleteObjectFromStorage,
+  getObjectFromStorage,
+  isObjectStorageConfigured,
+  isObjectStorageKey,
+} from "@/lib/storage";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -10,33 +16,75 @@ interface RouteContext {
   params: Promise<{ id: string }>;
 }
 
-export async function GET(_request: Request, context: RouteContext) {
+export async function GET(request: Request, context: RouteContext) {
   try {
     const { id } = await context.params;
-    const asset = await db.mediaAsset.findFirst({
+    const meta = await db.mediaAsset.findFirst({
       where: { id, deletedAt: null },
       select: {
-        data: true,
+        storageKey: true,
         mimeType: true,
         fileName: true,
         sizeBytes: true,
       },
     });
 
-    if (!asset || !asset.data) {
+    if (!meta) {
       return NextResponse.json(
         { error: "Media tidak ditemukan." },
         { status: 404 }
       );
     }
 
-    const safeDispositionName = asset.fileName.replace(/["\\\r\n]/g, "_");
-    return new NextResponse(new Uint8Array(asset.data), {
+    const etag = `"${id}-${meta.sizeBytes}"`;
+    if (request.headers.get("if-none-match") === etag) {
+      return new NextResponse(null, {
+        status: 304,
+        headers: {
+          ETag: etag,
+          "Cache-Control": "public, max-age=31536000, immutable",
+        },
+      });
+    }
+
+    let payloadBytes: Uint8Array | null = null;
+    let contentType = meta.mimeType;
+
+    // Primary: fetch from Neon Object Storage when key belongs to the bucket
+    if (isObjectStorageKey(meta.storageKey) && isObjectStorageConfigured()) {
+      const obj = await getObjectFromStorage(meta.storageKey);
+      if (obj) {
+        payloadBytes = obj.bytes;
+        if (obj.contentType) contentType = obj.contentType;
+      }
+    }
+
+    // Fallback: only load legacy Postgres bytea blob when Object Storage didn't serve it
+    if (!payloadBytes) {
+      const legacy = await db.mediaAsset.findFirst({
+        where: { id, deletedAt: null },
+        select: { data: true },
+      });
+      if (legacy?.data) {
+        payloadBytes = new Uint8Array(legacy.data);
+      }
+    }
+
+    if (!payloadBytes) {
+      return NextResponse.json(
+        { error: "File media tidak ditemukan di penyimpanan." },
+        { status: 404 }
+      );
+    }
+
+    const safeDispositionName = meta.fileName.replace(/["\\\r\n]/g, "_");
+    return new NextResponse(Buffer.from(payloadBytes), {
       status: 200,
       headers: {
-        "Content-Type": asset.mimeType,
-        "Content-Length": String(asset.data.byteLength),
+        "Content-Type": contentType,
+        "Content-Length": String(payloadBytes.byteLength),
         "Content-Disposition": `inline; filename="${safeDispositionName}"`,
+        ETag: etag,
         "Cache-Control": "public, max-age=31536000, immutable",
         "X-Content-Type-Options": "nosniff",
       },
@@ -60,7 +108,7 @@ export async function DELETE(_request: Request, context: RouteContext) {
     const { id } = await context.params;
     const asset = await db.mediaAsset.findFirst({
       where: { id, deletedAt: null },
-      select: { id: true, userId: true },
+      select: { id: true, userId: true, storageKey: true },
     });
 
     if (!asset) {
@@ -72,6 +120,10 @@ export async function DELETE(_request: Request, context: RouteContext) {
 
     if (!asset.userId || !isOwnerOrAdmin(session.user, asset.userId)) {
       return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+    }
+
+    if (isObjectStorageKey(asset.storageKey) && isObjectStorageConfigured()) {
+      await deleteObjectFromStorage(asset.storageKey);
     }
 
     await db.mediaAsset.update({

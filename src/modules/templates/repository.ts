@@ -1,4 +1,6 @@
-import { db } from "@/lib/db";
+import { unstable_cache } from "next/cache";
+import { CACHE_TAGS } from "@/lib/cache";
+import { db, withDbRetry } from "@/lib/db";
 import { TEMPLATE_VERSION_PRESETS, getPresetSchemaBySlug } from "./presets";
 import type {
   FieldOption,
@@ -37,37 +39,35 @@ const DEFAULT_THEME: TemplateThemeConfig = {
   allowCustomerFontChange: true,
 };
 
-export async function getAllTemplateSchemas(): Promise<TemplateVersionSchema[]> {
-  if (!hasDatabaseUrl()) {
-    return TEMPLATE_VERSION_PRESETS;
-  }
-
-  try {
-    const rows = await db.template.findMany({
-      where: {
-        status: "ACTIVE",
-        deletedAt: null,
-        category: { status: "ACTIVE", deletedAt: null },
-      },
-      include: {
-        category: true,
-        versions: {
-          where: { status: "PUBLISHED" },
-          orderBy: { versionNumber: "desc" },
-          take: 1,
-          include: {
-            sections: {
-              orderBy: { sortOrder: "asc" },
-              include: {
-                fields: {
-                  orderBy: { sortOrder: "asc" },
+const fetchAllTemplateSchemasCached = unstable_cache(
+  async (): Promise<TemplateVersionSchema[]> => {
+    const rows = await withDbRetry(() =>
+      db.template.findMany({
+        where: {
+          status: "ACTIVE",
+          deletedAt: null,
+          category: { status: "ACTIVE", deletedAt: null },
+        },
+        include: {
+          category: true,
+          versions: {
+            where: { status: "PUBLISHED" },
+            orderBy: { versionNumber: "desc" },
+            take: 1,
+            include: {
+              sections: {
+                orderBy: { sortOrder: "asc" },
+                include: {
+                  fields: {
+                    orderBy: { sortOrder: "asc" },
+                  },
                 },
               },
             },
           },
         },
-      },
-    });
+      })
+    );
 
     const schemas: TemplateVersionSchema[] = [];
 
@@ -164,6 +164,18 @@ export async function getAllTemplateSchemas(): Promise<TemplateVersionSchema[]> 
     }
 
     return schemas.length > 0 ? schemas : TEMPLATE_VERSION_PRESETS;
+  },
+  ["template-all-schemas-v1"],
+  { revalidate: 300, tags: [CACHE_TAGS.templateSchemas, CACHE_TAGS.templates] }
+);
+
+export async function getAllTemplateSchemas(): Promise<TemplateVersionSchema[]> {
+  if (!hasDatabaseUrl()) {
+    return TEMPLATE_VERSION_PRESETS;
+  }
+
+  try {
+    return await fetchAllTemplateSchemasCached();
   } catch {
     return TEMPLATE_VERSION_PRESETS;
   }

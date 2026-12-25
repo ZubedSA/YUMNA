@@ -34,7 +34,11 @@ export async function GET(_request: Request, context: RouteContext) {
     }
 
     const { id } = await context.params;
-    const invitation = await getCustomerInvitationById(id, session.user.id);
+    const invitation = await getCustomerInvitationById(
+      id,
+      session.user.id,
+      session.user.role === "ADMIN"
+    );
     if (!invitation) {
       return NextResponse.json(
         { error: "Undangan tidak ditemukan." },

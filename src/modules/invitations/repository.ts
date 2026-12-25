@@ -1,4 +1,4 @@
-import { db } from "@/lib/db";
+import { db, withDbRetry } from "@/lib/db";
 import { getInvitationsPackageStatusMap } from "@/modules/commerce/entitlements";
 import type { InvitationStatus } from "@prisma/client";
 import type {
@@ -66,26 +66,28 @@ export async function getCustomerInvitations(userId: string): Promise<{
   invitations: CustomerInvitationSummary[];
   stats: CustomerDashboardStats;
 }> {
-  const [rows, pendingOrdersCount] = await Promise.all([
-    db.invitation.findMany({
-      where: { userId, deletedAt: null },
-      orderBy: [{ updatedAt: "desc" }],
-      include: {
-        category: { select: { name: true, slug: true } },
-        template: { select: { name: true, slug: true } },
-        templateVersion: { select: { version: true } },
-        _count: {
-          select: {
-            rsvps: true,
-            messages: true,
+  const [rows, pendingOrdersCount] = await withDbRetry(() =>
+    Promise.all([
+      db.invitation.findMany({
+        where: { userId, deletedAt: null },
+        orderBy: [{ updatedAt: "desc" }],
+        include: {
+          category: { select: { name: true, slug: true } },
+          template: { select: { name: true, slug: true } },
+          templateVersion: { select: { version: true } },
+          _count: {
+            select: {
+              rsvps: true,
+              messages: true,
+            },
           },
         },
-      },
-    }),
-    db.order.count({
-      where: { userId, status: "PENDING_PAYMENT" },
-    }),
-  ]);
+      }),
+      db.order.count({
+        where: { userId, status: "PENDING_PAYMENT" },
+      }),
+    ])
+  );
 
   const packageMap = await getInvitationsPackageStatusMap(
     rows.map((r) => r.id)
@@ -132,16 +134,19 @@ export async function getCustomerInvitations(userId: string): Promise<{
 
 export async function getCustomerInvitationById(
   id: string,
-  userId: string
+  userId: string,
+  isAdmin = false
 ): Promise<CustomerInvitationDetail | null> {
-  const row = await db.invitation.findFirst({
-    where: { id, userId, deletedAt: null },
-    include: {
-      template: { select: { id: true, slug: true, name: true } },
-      dataEntries: true,
-      sections: { orderBy: { sortOrder: "asc" } },
-    },
-  });
+  const row = await withDbRetry(() =>
+    db.invitation.findFirst({
+      where: isAdmin ? { id, deletedAt: null } : { id, userId, deletedAt: null },
+      include: {
+        template: { select: { id: true, slug: true, name: true } },
+        dataEntries: true,
+        sections: { orderBy: { sortOrder: "asc" } },
+      },
+    })
+  );
 
   if (!row) return null;
 

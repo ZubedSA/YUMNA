@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { auth } from "@/lib/auth";
+import { CACHE_TAGS, invalidateCacheTags } from "@/lib/cache";
 import { db } from "@/lib/db";
 import { recordAuditLog } from "@/lib/security";
 
@@ -48,6 +49,7 @@ export async function POST(request: Request) {
       entityId: updated.id,
       metadata: { isApproved: updated.isApproved },
     });
+    invalidateCacheTags(CACHE_TAGS.testimonials);
     return NextResponse.json({ testimonial: updated });
   }
 
@@ -65,6 +67,7 @@ export async function POST(request: Request) {
       entityType: "FAQ",
       entityId: faq.id,
     });
+    invalidateCacheTags(CACHE_TAGS.faqs);
     return NextResponse.json({ faq }, { status: 201 });
   }
 
@@ -79,5 +82,6 @@ export async function POST(request: Request) {
     entityId: faq.id,
     metadata: { isActive: faq.isActive },
   });
+  invalidateCacheTags(CACHE_TAGS.faqs);
   return NextResponse.json({ faq });
 }

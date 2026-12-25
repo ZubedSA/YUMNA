@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import { SiteHeader } from "@/components/layout/site-header";
 import { SiteFooter } from "@/components/layout/site-footer";
+import { FloatingWhatsappButton } from "@/components/layout/floating-whatsapp-button";
 import { TemplateCard } from "@/components/catalog/template-card";
 import { PricingCards } from "@/components/public/pricing-cards";
 import { FaqAccordion } from "@/components/public/faq-accordion";
@@ -26,6 +27,7 @@ import {
   getApprovedTestimonials,
   getFeaturedTemplates,
 } from "@/modules/catalog/repository";
+import { getWhatsappConciergeSettings } from "@/modules/commerce/whatsapp-concierge";
 
 const steps = [
   {
@@ -86,14 +88,21 @@ const advantages = [
 ];
 
 export default async function HomePage() {
-  const [categories, featuredTemplates, packages, testimonials, faqs] =
-    await Promise.all([
-      getActiveCategories(),
-      getFeaturedTemplates(4),
-      getActivePackages(),
-      getApprovedTestimonials(),
-      getActiveFaqs(),
-    ]);
+  const [
+    categories,
+    featuredTemplates,
+    packages,
+    testimonials,
+    faqs,
+    whatsappSettings,
+  ] = await Promise.all([
+    getActiveCategories(),
+    getFeaturedTemplates(4),
+    getActivePackages(),
+    getApprovedTestimonials(),
+    getActiveFaqs(),
+    getWhatsappConciergeSettings(),
+  ]);
 
   return (
     <div className="flex min-h-screen flex-col bg-[#faf8f5] text-stone-900">
@@ -171,6 +180,8 @@ export default async function HomePage() {
                   <img
                     src="/images/templates/wedding-royal-cover.jpg"
                     alt="Preview Sakinah Royal Heritage"
+                    decoding="async"
+                    fetchPriority="high"
                     className="animate-ken-burns absolute inset-0 h-full w-full object-cover object-top"
                   />
                   <div
@@ -286,6 +297,8 @@ export default async function HomePage() {
                     <img
                       src={cat.imageUrl}
                       alt={cat.name}
+                      loading="lazy"
+                      decoding="async"
                       className="absolute inset-0 h-full w-full object-cover object-top transition duration-700 group-hover:scale-105"
                     />
                   )}
@@ -498,6 +511,7 @@ export default async function HomePage() {
       </main>
 
       <SiteFooter />
+      <FloatingWhatsappButton settings={whatsappSettings} />
     </div>
   );
 }

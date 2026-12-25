@@ -189,28 +189,28 @@ export function DynamicForm({
 
                 {!definition.isRequired &&
                   (isAdminPreview || definition.allowCustomerHide !== false) && (
-                  <button
-                    type="button"
-                    aria-label={
-                      state.isVisible
-                        ? `Sembunyikan ${definition.label}`
-                        : `Tampilkan ${definition.label}`
-                    }
-                    onClick={() => onToggleSection(definition.sectionKey)}
-                    className={cn(
-                      "rounded-md p-1.5 transition",
-                      state.isVisible
-                        ? "text-emerald-700 hover:bg-emerald-50"
-                        : "text-stone-400 hover:bg-stone-200"
-                    )}
-                  >
-                    {state.isVisible ? (
-                      <Eye className="h-3.5 w-3.5" />
-                    ) : (
-                      <EyeOff className="h-3.5 w-3.5" />
-                    )}
-                  </button>
-                )}
+                    <button
+                      type="button"
+                      aria-label={
+                        state.isVisible
+                          ? `Sembunyikan ${definition.label}`
+                          : `Tampilkan ${definition.label}`
+                      }
+                      onClick={() => onToggleSection(definition.sectionKey)}
+                      className={cn(
+                        "rounded-md p-1.5 transition",
+                        state.isVisible
+                          ? "text-emerald-700 hover:bg-emerald-50"
+                          : "text-stone-400 hover:bg-stone-200"
+                      )}
+                    >
+                      {state.isVisible ? (
+                        <Eye className="h-3.5 w-3.5" />
+                      ) : (
+                        <EyeOff className="h-3.5 w-3.5" />
+                      )}
+                    </button>
+                  )}
               </div>
             </div>
 
@@ -218,9 +218,9 @@ export function DynamicForm({
             {isOpen && (
               <div className="space-y-4 border-t border-stone-200 p-4">
                 {!state.isVisible && (
-                  <p className="rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-800">
-                    Section ini sedang disembunyikan dari preview undangan. Klik
-                    ikon mata di kanan atas untuk menampilkannya kembali.
+                  <p className="rounded-xl bg-amber-50 px-3 py-2 text-xs text-amber-800">
+                    Bagian ini sedang disembunyikan dari undangan. Klik ikon
+                    mata di kanan atas untuk menampilkannya kembali.
                   </p>
                 )}
 

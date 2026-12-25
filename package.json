@@ -14,12 +14,19 @@
     "db:push": "prisma db push",
     "db:migrate": "prisma migrate dev",
     "db:studio": "prisma studio",
-    "db:seed": "tsx --env-file=.env prisma/seed.ts"
+    "db:seed": "tsx --env-file=.env prisma/seed.ts",
+    "storage:migrate": "tsx --env-file=.env scripts/migrate-media-to-object-storage.ts"
   },
   "dependencies": {
     "@auth/prisma-adapter": "^2.11.3",
+    "@aws-sdk/client-s3": "^3.1196.0",
+    "@aws-sdk/s3-presigned-post": "^3.1196.0",
+    "@aws-sdk/s3-request-presigner": "^3.1196.0",
+    "@neon/config": "^1.19.0",
+    "@neon/env": "^2.1.32",
     "@prisma/client": "^6.19.3",
     "bcryptjs": "^3.0.3",
+    "files-sdk": "^3.3.0",
     "lucide-react": "^1.94.0",
     "next": "^16.5.3",
     "next-auth": "5.0.0-beta.32",

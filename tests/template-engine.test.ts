@@ -18,6 +18,7 @@ import {
   getSectionBgUrlKey,
   resolveSectionBackground,
 } from "../src/modules/templates/section-backgrounds";
+import { getPhotoGuideline } from "../src/modules/templates/photo-guidelines";
 import { mapInvitationDataToTemplate } from "../src/modules/templates/mapper";
 import { getPresetSchemaBySlug } from "../src/modules/templates/presets";
 import type { TemplateFieldDefinition } from "../src/modules/templates/types";
@@ -217,6 +218,8 @@ describe("Template Engine Validation & Switching", () => {
       "keluarga-maison-ivory",
       "sienna-atelier-lamaran",
       "camellia-atelier-tunangan",
+      "little-safari-birthday",
+      "cloud-storybook-birthday",
     ]) {
       const schema = getPresetSchemaBySlug(slug);
       assert.ok(schema && schema.templateSlug === slug, `Preset ${slug} must exist`);
@@ -256,5 +259,24 @@ describe("Template Engine Validation & Switching", () => {
     );
     assert.equal(noneRes.source, "none");
     assert.equal(noneRes.imageUrl, "");
+  });
+
+  it("returns appropriate photo aspect ratio and size guidelines per slot", () => {
+    const cover = getPhotoGuideline("cover_photo_url");
+    assert.equal(cover.ratio, "9:16");
+    assert.ok(cover.recommendedSize.includes("1080"));
+
+    const bride = getPhotoGuideline("bride_photo_url");
+    assert.equal(bride.ratio, "3:4");
+
+    const og = getPhotoGuideline("seo_og_image");
+    assert.equal(og.ratio, "1.91:1");
+    assert.equal(og.orientation, "Mendatar (Landscape)");
+
+    const bg = getPhotoGuideline("bg_gallery");
+    assert.ok(bg.label.toLowerCase().includes("background"));
+
+    const closing = getPhotoGuideline("closing_photo_url");
+    assert.ok(closing.orientation.includes("Vertikal"));
   });
 });

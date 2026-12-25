@@ -2,6 +2,13 @@ import { NextResponse } from "next/server";
 import { randomUUID } from "crypto";
 import { auth } from "@/lib/auth";
 import { db } from "@/lib/db";
+import {
+  buildObjectStorageKey,
+  buildPostgresFallbackKey,
+  getActiveStorageBackend,
+  isObjectStorageConfigured,
+  putObjectToStorage,
+} from "@/lib/storage";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -30,7 +37,7 @@ const EXTENSION_MIME_MAP: Record<string, string> = {
   mp4: "video/mp4",
 };
 
-const MAX_FILE_SIZE_BYTES = 4 * 1024 * 1024; // 4 MB limit for Neon PostgreSQL storage
+const MAX_FILE_SIZE_BYTES = 4 * 1024 * 1024; // 4 MB limit per upload
 
 function sanitizeFileName(name: string): string {
   return (
@@ -105,7 +112,10 @@ export async function GET() {
       },
     });
 
-    return NextResponse.json({ assets });
+    return NextResponse.json({
+      assets,
+      storageBackend: getActiveStorageBackend(),
+    });
   } catch (error) {
     console.error("List media error:", error);
     return NextResponse.json(
@@ -127,7 +137,10 @@ export async function POST(request: Request) {
 
     const formData = await request.formData();
     const file = formData.get("file");
-    const purpose = String(formData.get("purpose") || "invitation_photo").slice(0, 80);
+    const purpose = String(formData.get("purpose") || "invitation_photo").slice(
+      0,
+      80
+    );
 
     if (!(file instanceof File)) {
       return NextResponse.json(
@@ -159,7 +172,10 @@ export async function POST(request: Request) {
     const arrayBuffer = await file.arrayBuffer();
     const buffer = Buffer.from(arrayBuffer);
 
-    if (mimeType.startsWith("image/") && !hasValidImageMagicBytes(mimeType, buffer)) {
+    if (
+      mimeType.startsWith("image/") &&
+      !hasValidImageMagicBytes(mimeType, buffer)
+    ) {
       return NextResponse.json(
         {
           error:
@@ -171,10 +187,27 @@ export async function POST(request: Request) {
 
     const safeName = sanitizeFileName(file.name);
     const assetId = `ma_${randomUUID().replace(/-/g, "").slice(0, 22)}`;
-    const storageKey = `neon/${session.user.id}/${assetId}-${safeName}`;
     const publicUrl = `/api/media/${assetId}`;
+    const useObjectStorage = isObjectStorageConfigured();
 
-    // Single roundtrip insert — URL is populated immediately without a follow-up update
+    let storageKey: string;
+    if (useObjectStorage) {
+      storageKey = buildObjectStorageKey(session.user.id, assetId, safeName);
+      await putObjectToStorage({
+        key: storageKey,
+        body: buffer,
+        contentType: mimeType,
+      });
+    } else {
+      storageKey = buildPostgresFallbackKey(
+        session.user.id,
+        assetId,
+        safeName
+      );
+    }
+
+    // Store binary payload ONLY when falling back to PostgreSQL.
+    // When Neon Object Storage is configured, MediaAsset holds lightweight metadata only.
     const created = await db.mediaAsset.create({
       data: {
         id: assetId,
@@ -184,7 +217,7 @@ export async function POST(request: Request) {
         fileName: safeName,
         mimeType,
         sizeBytes: buffer.byteLength,
-        data: buffer,
+        data: useObjectStorage ? null : buffer,
         purpose,
       },
       select: {
@@ -198,18 +231,31 @@ export async function POST(request: Request) {
       },
     });
 
-    return NextResponse.json({ asset: created }, { status: 201 });
+    return NextResponse.json(
+      {
+        asset: created,
+        storageBackend: useObjectStorage
+          ? "neon_object_storage"
+          : "neon_postgres",
+      },
+      { status: 201 }
+    );
   } catch (error) {
     console.error("Media upload error:", error);
     const errCode =
       typeof error === "object" && error && "code" in error
         ? String((error as { code?: unknown }).code)
         : null;
+    const errName =
+      typeof error === "object" && error && "name" in error
+        ? String((error as { name?: unknown }).name)
+        : null;
+    const detail = errCode || (errName && errName !== "Error" ? errName : null);
     return NextResponse.json(
       {
-        error: errCode
-          ? `Gagal menyimpan media ke database Neon (kode ${errCode}). Silakan coba lagi.`
-          : "Gagal menyimpan media ke database Neon. Periksa koneksi database lalu coba lagi.",
+        error: detail
+          ? `Gagal menyimpan media ke Neon Storage (${detail}). Periksa konfigurasi bucket dan coba lagi.`
+          : "Gagal menyimpan media ke Neon Storage. Periksa koneksi & konfigurasi bucket lalu coba lagi.",
       },
       { status: 500 }
     );

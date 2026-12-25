@@ -25,6 +25,8 @@ export function TemplateCard({ template }: TemplateCardProps) {
           <img
             src={coverSrc}
             alt={template.name}
+            loading="lazy"
+            decoding="async"
             className="h-full w-full object-cover object-top transition duration-700 ease-out group-hover:scale-105"
           />
         )}

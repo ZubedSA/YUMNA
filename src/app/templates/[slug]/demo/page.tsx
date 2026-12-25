@@ -1,7 +1,11 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { TemplateDemoViewer } from "@/components/catalog/template-demo-viewer";
-import { getTemplateBySlug } from "@/modules/catalog/repository";
+import {
+  getActivePackages,
+  getTemplateBySlug,
+} from "@/modules/catalog/repository";
+import { getWhatsappConciergeSettings } from "@/modules/commerce/whatsapp-concierge";
 import { getTemplateSchemaBySlug } from "@/modules/templates/repository";
 
 interface TemplateDemoPageProps {
@@ -27,9 +31,11 @@ export default async function TemplateDemoPage({
   searchParams,
 }: TemplateDemoPageProps) {
   const [{ slug }, { to }] = await Promise.all([params, searchParams]);
-  const [template, schema] = await Promise.all([
+  const [template, schema, packages, whatsappSettings] = await Promise.all([
     getTemplateBySlug(slug),
     getTemplateSchemaBySlug(slug),
+    getActivePackages(),
+    getWhatsappConciergeSettings(),
   ]);
 
   if (!template || !schema) {
@@ -43,6 +49,15 @@ export default async function TemplateDemoPage({
       template={template}
       schema={schema}
       guestName={guestName}
+      packages={packages.map((p) => ({
+        id: p.id,
+        name: p.name,
+        slug: p.slug,
+        price: p.price,
+        activeDays: p.activeDays,
+        isPopular: p.isPopular,
+      }))}
+      whatsappSettings={whatsappSettings}
     />
   );
 }

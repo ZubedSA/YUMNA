@@ -11,7 +11,12 @@ import {
 } from "lucide-react";
 import { formatRupiah } from "@/lib/utils";
 import { MonogramCrest } from "@/components/ornaments/luxury-ornaments";
-import { getTemplateBySlug } from "@/modules/catalog/repository";
+import { WhatsappConciergeButton } from "@/components/catalog/whatsapp-concierge-button";
+import {
+  getActivePackages,
+  getTemplateBySlug,
+} from "@/modules/catalog/repository";
+import { getWhatsappConciergeSettings } from "@/modules/commerce/whatsapp-concierge";
 
 interface TemplateDetailPageProps {
   params: Promise<{ slug: string }>;
@@ -21,7 +26,11 @@ export async function generateMetadata({
   params,
 }: TemplateDetailPageProps): Promise<Metadata> {
   const { slug } = await params;
-  const template = await getTemplateBySlug(slug);
+  const [template, packages, whatsappSettings] = await Promise.all([
+    getTemplateBySlug(slug),
+    getActivePackages(),
+    getWhatsappConciergeSettings(),
+  ]);
   if (!template) return { title: "Template Tidak Ditemukan" };
 
   return {
@@ -36,7 +45,11 @@ export default async function TemplateDetailPage({
   params,
 }: TemplateDetailPageProps) {
   const { slug } = await params;
-  const template = await getTemplateBySlug(slug);
+  const [template, packages, whatsappSettings] = await Promise.all([
+    getTemplateBySlug(slug),
+    getActivePackages(),
+    getWhatsappConciergeSettings(),
+  ]);
 
   if (!template) {
     notFound();
@@ -178,20 +191,47 @@ export default async function TemplateDetailPage({
               </p>
             </div>
 
-            <div className="mt-6 flex flex-col gap-3 sm:flex-row">
-              <Link
-                href={`/templates/${template.slug}/demo`}
-                className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl border-2 border-stone-900 bg-white px-5 py-3.5 text-sm font-bold text-stone-900 transition hover:bg-stone-50"
-              >
-                <Eye className="h-4 w-4" />
-                Rasakan Demo Sinematik
-              </Link>
-              <Link
-                href={`/studio?template=${template.slug}`}
-                className="inline-flex flex-1 items-center justify-center rounded-xl bg-stone-900 px-5 py-3.5 text-sm font-bold text-amber-100 transition hover:bg-stone-800"
-              >
-                Personalisasi di Studio &rarr;
-              </Link>
+            <div className="mt-6 space-y-3">
+              <div className="flex flex-col gap-3 sm:flex-row">
+                <Link
+                  href={`/templates/${template.slug}/demo`}
+                  className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl border-2 border-stone-900 bg-white px-5 py-3.5 text-sm font-bold text-stone-900 transition hover:bg-stone-50"
+                >
+                  <Eye className="h-4 w-4" />
+                  Rasakan Demo Sinematik
+                </Link>
+                <Link
+                  href={`/studio?template=${template.slug}`}
+                  className="inline-flex flex-1 items-center justify-center rounded-xl bg-stone-900 px-5 py-3.5 text-sm font-bold text-amber-100 transition hover:bg-stone-800"
+                >
+                  Edit Sendiri di Studio &rarr;
+                </Link>
+              </div>
+
+              {whatsappSettings.enabled && (
+                <div className="space-y-1.5 pt-1">
+                  <WhatsappConciergeButton
+                    settings={whatsappSettings}
+                    template={{
+                      name: template.name,
+                      slug: template.slug,
+                      categoryName: template.categoryName,
+                      basePrice: template.basePrice,
+                    }}
+                    packages={packages.map((p) => ({
+                      id: p.id,
+                      name: p.name,
+                      slug: p.slug,
+                      price: p.price,
+                      activeDays: p.activeDays,
+                      isPopular: p.isPopular,
+                    }))}
+                  />
+                  <p className="text-center text-[11px] text-stone-500">
+                    {whatsappSettings.serviceNote}
+                  </p>
+                </div>
+              )}
             </div>
           </div>
 

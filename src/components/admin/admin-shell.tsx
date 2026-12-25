@@ -12,6 +12,7 @@ import {
   Package,
   QrCode,
   Receipt,
+  Trash2,
   Users,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -22,11 +23,12 @@ const adminNav = [
   { href: "/admin/categories", label: "Kategori", icon: FolderKanban },
   { href: "/admin/templates", label: "Template", icon: LayoutTemplate },
   { href: "/admin/packages", label: "Paket & Kupon", icon: Package },
-  { href: "/admin/payments", label: "DANA & QRIS", icon: QrCode },
+  { href: "/admin/payments", label: "Bayar & WA", icon: QrCode },
   { href: "/admin/users", label: "Pelanggan", icon: Users },
   { href: "/admin/invitations", label: "Undangan", icon: FileText },
   { href: "/admin/orders", label: "Pesanan", icon: Receipt },
   { href: "/admin/content", label: "Konten", icon: Newspaper },
+  { href: "/admin/cleanup", label: "Pembersihan", icon: Trash2 },
   { href: "/admin/audit-logs", label: "Audit Log", icon: Activity },
 ];
 

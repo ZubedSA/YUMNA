@@ -5,31 +5,36 @@ import Link from "next/link";
 import {
   AlertTriangle,
   ArrowLeft,
+  BookOpen,
   CheckCircle2,
   Cloud,
-  Code2,
+  CreditCard,
   Eye,
+  HelpCircle,
   ImagePlus,
   Layers,
   Link2,
   Loader2,
+  Monitor,
   Palette,
   RefreshCw,
+  Ruler,
   Save,
   Share2,
   ShieldAlert,
   Sliders,
+  Smartphone,
+  Sparkles,
   X,
 } from "lucide-react";
 import { cn, slugify } from "@/lib/utils";
 import type { CustomerInvitationDetail } from "@/modules/invitations/repository";
-import { getAllFieldTypes } from "../field-registry";
-import { getAllRegisteredSections } from "../section-registry";
 import {
   buildInitialInvitationData,
   buildInitialSectionStates,
   mapInvitationDataToTemplate,
 } from "../mapper";
+import { getPhotoGuideline } from "../photo-guidelines";
 import { isValidMediaSource, validateInvitationData } from "../schema";
 import { uploadImageToNeon } from "../upload-client";
 import { DynamicForm } from "./dynamic-form";
@@ -51,6 +56,40 @@ interface StudioWorkbenchProps {
 }
 
 type SaveStatus = "idle" | "dirty" | "saving" | "saved" | "error" | "conflict";
+type LeftTab = "content" | "theme" | "share";
+
+const THEME_PRESET_OPTIONS = [
+  {
+    key: "velvet_majesty",
+    label: "Royal Velvet & Arch",
+    desc: "Klasik mewah & bingkai lengkung",
+  },
+  {
+    key: "botanical_couture",
+    label: "Glasshouse Botanical",
+    desc: "Lembut, romantis & nuansa taman",
+  },
+  {
+    key: "atelier_silk",
+    label: "Haute Atelier Silk",
+    desc: "Stationery butik & bingkai cameo",
+  },
+  {
+    key: "editorial_noir",
+    label: "Vogue Editorial Noir",
+    desc: "Minimalis modern kontras tinggi",
+  },
+  {
+    key: "celestial_soiree",
+    label: "Celestial Soirée",
+    desc: "Glamor malam & aksen kilau emas",
+  },
+  {
+    key: "serene_sanctuary",
+    label: "Andalusian Sanctuary",
+    desc: "Khidmat, tenang & arsitektur Islami",
+  },
+] as const;
 
 export function StudioWorkbench({
   templates,
@@ -91,15 +130,15 @@ export function StudioWorkbench({
 
   const [invitationTitle, setInvitationTitle] = useState<string>(
     initialInvitation?.title ??
-      ((typeof data.event_title === "string" && data.event_title) ||
-        initialSchema.templateName)
+    ((typeof data.event_title === "string" && data.event_title) ||
+      initialSchema.templateName)
   );
   const [invitationSlug, setInvitationSlug] = useState<string>(
     initialInvitation?.slug ??
-      slugify(
-        (typeof data.event_title === "string" && data.event_title) ||
-          initialSchema.templateName
-      )
+    slugify(
+      (typeof data.event_title === "string" && data.event_title) ||
+      initialSchema.templateName
+    )
   );
   const [seoTitle, setSeoTitle] = useState<string>(
     initialInvitation?.seoTitle ?? ""
@@ -112,6 +151,7 @@ export function StudioWorkbench({
   );
   const [uploadingOg, setUploadingOg] = useState(false);
   const [ogUploadError, setOgUploadError] = useState<string | null>(null);
+  const [showOgUrlInput, setShowOgUrlInput] = useState(false);
   const ogInputRef = useRef<HTMLInputElement | null>(null);
 
   const [lastUpdatedAt, setLastUpdatedAt] = useState<string | null>(
@@ -120,9 +160,9 @@ export function StudioWorkbench({
   const [lastSavedLabel, setLastSavedLabel] = useState<string | null>(
     initialInvitation?.lastSavedAt
       ? new Date(initialInvitation.lastSavedAt).toLocaleTimeString("id-ID", {
-          hour: "2-digit",
-          minute: "2-digit",
-        })
+        hour: "2-digit",
+        minute: "2-digit",
+      })
       : null
   );
   const [saveStatus, setSaveStatus] = useState<SaveStatus>(
@@ -130,13 +170,17 @@ export function StudioWorkbench({
   );
   const [saveError, setSaveError] = useState<string | null>(null);
 
-  const [guestName, setGuestName] = useState("Subaidi & Keluarga");
-  const [leftTab, setLeftTab] = useState<"form" | "theme" | "registry">("form");
+  const [guestName, setGuestName] = useState("Bapak/Ibu Tamu Undangan");
+  const [leftTab, setLeftTab] = useState<LeftTab>("content");
   const [mobileView, setMobileView] = useState<"editor" | "preview">("editor");
+  const [previewDevice, setPreviewDevice] = useState<"mobile" | "wide">("mobile");
+  const [previewStage, setPreviewStage] = useState<"cover" | "body">("body");
+  const [showGuide, setShowGuide] = useState(true);
   const [switchNotice, setSwitchNotice] = useState<string | null>(null);
   const [validationChecked, setValidationChecked] = useState(false);
 
   const hasMountedRef = useRef(false);
+  const ogGuideline = getPhotoGuideline("seo_og_image");
 
   const visibleKeys = useMemo(
     () =>
@@ -155,6 +199,26 @@ export function StudioWorkbench({
   );
 
   const errorCount = Object.keys(errors).length;
+
+  // Overall completion progress for customer clarity
+  const completionStats = useMemo(() => {
+    let requiredTotal = 0;
+    let requiredFilled = 0;
+    for (const sec of activeSchema.sections) {
+      if (!visibleKeys.has(sec.sectionKey)) continue;
+      for (const field of sec.fields) {
+        if (!field.isRequired || field.isCustomerEditable === false) continue;
+        requiredTotal += 1;
+        const val = data[field.fieldKey];
+        if (typeof val === "string" && val.trim().length > 0) requiredFilled += 1;
+        else if (Array.isArray(val) && val.length > 0) requiredFilled += 1;
+        else if (typeof val === "number" || typeof val === "boolean") requiredFilled += 1;
+      }
+    }
+    const percent =
+      requiredTotal === 0 ? 100 : Math.round((requiredFilled / requiredTotal) * 100);
+    return { requiredTotal, requiredFilled, percent };
+  }, [activeSchema.sections, visibleKeys, data]);
 
   const persistInvitation = useCallback(async () => {
     if (!isAuthenticated) return;
@@ -248,7 +312,7 @@ export function StudioWorkbench({
         setSaveStatus("conflict");
         setSaveError(
           payload.error ??
-            "Konflik penyimpanan: undangan diubah dari perangkat lain."
+          "Undangan baru saja diubah dari perangkat lain. Muat ulang agar perubahan tetap aman."
         );
         return;
       }
@@ -270,7 +334,7 @@ export function StudioWorkbench({
       setSaveStatus("saved");
     } catch {
       setSaveStatus("error");
-      setSaveError("Koneksi terputus saat menyimpan ke Neon.");
+      setSaveError("Koneksi terputus saat menyimpan perubahan.");
     }
   }, [
     isAuthenticated,
@@ -396,7 +460,9 @@ export function StudioWorkbench({
     setThemeConfig(target.designConfig);
     setValidationChecked(false);
     setSwitchNotice(
-      `Berpindah ke ${target.templateName} (v${target.version}): ${result.mappedKeys.length} field dipetakan, ${result.preservedKeys.length} field non-kompatibel disimpan aman di extraData.`
+      result.preservedKeys.length > 0
+        ? `Desain diganti ke "${target.templateName}". ${result.mappedKeys.length} isian langsung dipindahkan, dan ${result.preservedKeys.length} isian khusus tetap tersimpan aman jika nanti Anda kembali.`
+        : `Desain diganti ke "${target.templateName}". Seluruh isian Anda (${result.mappedKeys.length}) berhasil dipindahkan.`
     );
   }
 
@@ -404,47 +470,59 @@ export function StudioWorkbench({
     setValidationChecked(true);
     const found = validateInvitationData(activeSchema, data, visibleKeys);
     const count = Object.keys(found).length;
+    setLeftTab("content");
     setSwitchNotice(
       count === 0
-        ? "Seluruh field wajib pada section aktif sudah valid."
-        : `Ditemukan ${count} field yang perlu diperbaiki.`
+        ? "Semua data wajib sudah lengkap! Anda bisa menyimpan lalu memilih paket untuk menerbitkan."
+        : `Ada ${count} kolom wajib yang perlu dilengkapi (ditandai merah di bawah).`
     );
   }
 
-  const allFieldTypes = getAllFieldTypes();
-  const allSections = getAllRegisteredSections();
+  const allowColorChange = themeConfig.allowCustomerColorChange !== false;
+  const allowFontChange = themeConfig.allowCustomerFontChange !== false;
 
   return (
-    <div className="flex min-h-screen flex-col bg-stone-100">
-      {/* Studio Top Bar */}
-      <header className="sticky top-0 z-30 border-b border-stone-200 bg-white">
-        <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
-          <div className="flex items-center gap-3">
+    <div className="flex min-h-screen flex-col bg-[#f6f4f0]">
+      {/* Clean Single-Row Studio Header */}
+      <header className="sticky top-0 z-30 border-b border-stone-200 bg-white/95 backdrop-blur">
+        <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-2.5 px-4 py-2.5 sm:px-6">
+          {/* Left: Back + Title */}
+          <div className="flex min-w-0 items-center gap-2.5">
             <Link
               href={isAuthenticated ? "/dashboard" : "/templates"}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-stone-200 px-3 py-1.5 text-xs font-medium text-stone-700 hover:bg-stone-50"
+              className="inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 text-xs font-semibold text-stone-700 transition hover:bg-stone-100"
             >
               <ArrowLeft className="h-3.5 w-3.5" />
-              {isAuthenticated ? "Dashboard" : "Katalog"}
+              <span className="hidden sm:inline">
+                {isAuthenticated ? "Dashboard" : "Katalog"}
+              </span>
             </Link>
-            <div>
-              <p className="text-sm font-bold text-stone-900">
-                {invitationTitle}{" "}
-                <span className="ml-1 rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-semibold text-amber-800">
-                  {invitationId ? "Tersimpan" : "Draft Baru"}
+            <div className="min-w-0">
+              <div className="flex items-center gap-2">
+                <p className="truncate text-sm font-bold text-stone-900">
+                  {invitationTitle}
+                </p>
+                <span
+                  className={cn(
+                    "hidden shrink-0 rounded-full px-2 py-0.5 text-[10px] font-semibold sm:inline-block",
+                    invitationId
+                      ? "bg-emerald-50 text-emerald-700"
+                      : "bg-amber-100 text-amber-800"
+                  )}
+                >
+                  {invitationId ? "Draft Tersimpan" : "Draft Baru"}
                 </span>
-              </p>
-              <p className="text-[11px] text-stone-500">
-                {activeSchema.templateName} &middot; v{activeSchema.version}{" "}
-                &middot; {activeSchema.categoryName}
+              </div>
+              <p className="truncate text-[11px] text-stone-500">
+                {activeSchema.templateName} &middot; {activeSchema.categoryName}
               </p>
             </div>
           </div>
 
+          {/* Right: Compact Actions */}
           <div className="flex flex-wrap items-center gap-2">
-            {/* Autosave Status Indicator */}
             {isAuthenticated && (
-              <span className="hidden items-center gap-1.5 rounded-full border border-stone-200 bg-stone-50 px-3 py-1 text-[11px] font-medium text-stone-600 sm:inline-flex">
+              <span className="hidden items-center gap-1.5 rounded-full bg-stone-100 px-3 py-1.5 text-[11px] font-medium text-stone-600 xl:inline-flex">
                 {saveStatus === "saving" ? (
                   <>
                     <Loader2 className="h-3 w-3 animate-spin text-amber-700" />
@@ -458,12 +536,12 @@ export function StudioWorkbench({
                 ) : saveStatus === "dirty" ? (
                   <>
                     <Cloud className="h-3 w-3 text-amber-600" />
-                    Perubahan belum disimpan
+                    Belum disimpan
                   </>
                 ) : saveStatus === "error" || saveStatus === "conflict" ? (
                   <>
                     <AlertTriangle className="h-3 w-3 text-red-600" />
-                    Gagal menyimpan
+                    Gagal simpan
                   </>
                 ) : (
                   <>
@@ -474,90 +552,133 @@ export function StudioWorkbench({
               </span>
             )}
 
-            {/* Template Switcher */}
-            <div className="flex items-center gap-1.5">
-              <RefreshCw className="h-3.5 w-3.5 text-stone-500" />
-              <select
-                aria-label="Ganti template"
-                value={activeSchema.templateSlug}
-                onChange={(e) => handleSwitchTemplate(e.target.value)}
-                className="rounded-lg border border-stone-300 bg-stone-50 px-2.5 py-1.5 text-xs font-medium text-stone-800 focus:border-stone-900 focus:outline-none"
-              >
-                {templates.map((tpl) => (
-                  <option key={tpl.templateSlug} value={tpl.templateSlug}>
-                    {tpl.templateName} ({tpl.categoryName})
-                  </option>
-                ))}
-              </select>
-            </div>
+            <button
+              type="button"
+              onClick={() => setShowGuide((prev) => !prev)}
+              title="Tampilkan panduan singkat"
+              className={cn(
+                "inline-flex items-center gap-1 rounded-xl border px-2.5 py-2 text-xs font-medium transition",
+                showGuide
+                  ? "border-amber-300 bg-amber-50 text-amber-900"
+                  : "border-stone-200 bg-white text-stone-600 hover:bg-stone-50"
+              )}
+            >
+              <HelpCircle className="h-3.5 w-3.5" />
+              <span className="hidden md:inline">Panduan</span>
+            </button>
 
             <button
               type="button"
               onClick={handleValidate}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-stone-300 bg-white px-3 py-1.5 text-xs font-semibold text-stone-800 hover:bg-stone-50"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-stone-200 bg-white px-3 py-2 text-xs font-semibold text-stone-800 transition hover:bg-stone-50"
             >
               <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />
-              Validasi
+              <span className="hidden sm:inline">Cek Data</span>
             </button>
 
             {isAuthenticated ? (
-              <button
-                type="button"
-                disabled={saveStatus === "saving"}
-                onClick={() => void persistInvitation()}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-stone-900 px-3.5 py-1.5 text-xs font-semibold text-amber-100 hover:bg-stone-800 disabled:opacity-60"
-              >
-                {saveStatus === "saving" ? (
-                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                ) : (
-                  <Save className="h-3.5 w-3.5" />
+              <>
+                <button
+                  type="button"
+                  disabled={saveStatus === "saving"}
+                  onClick={() => void persistInvitation()}
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-stone-900 px-3.5 py-2 text-xs font-semibold text-amber-100 transition hover:bg-stone-800 disabled:opacity-60"
+                >
+                  {saveStatus === "saving" ? (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  ) : (
+                    <Save className="h-3.5 w-3.5" />
+                  )}
+                  {invitationId ? "Simpan" : "Simpan Draft"}
+                </button>
+
+                {invitationId && (
+                  <Link
+                    href={`/dashboard/checkout?invitationId=${invitationId}`}
+                    className="inline-flex items-center gap-1.5 rounded-xl border border-amber-300 bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-900 transition hover:bg-amber-100"
+                  >
+                    <CreditCard className="h-3.5 w-3.5" />
+                    <span className="hidden sm:inline">Pilih Paket</span>
+                  </Link>
                 )}
-                {invitationId ? "Simpan Sekarang" : "Simpan Draft ke Neon"}
-              </button>
+              </>
             ) : (
               <Link
                 href={`/login?callbackUrl=${encodeURIComponent(
                   `/studio?template=${activeSchema.templateSlug}`
                 )}`}
-                className="rounded-lg bg-stone-900 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-stone-800"
+                className="inline-flex items-center gap-1.5 rounded-xl bg-stone-900 px-3.5 py-2 text-xs font-semibold text-amber-100 hover:bg-stone-800"
               >
                 Masuk untuk Simpan
               </Link>
             )}
           </div>
         </div>
+      </header>
 
-        {/* Auth / Save Status Banner */}
-        <div className="border-t border-stone-200 bg-stone-50 px-4 py-2 text-[11px] sm:px-6">
-          <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-2">
-            <span className="inline-flex items-center gap-1.5 text-stone-600">
-              {isAuthenticated ? (
-                <>
-                  <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />
-                  Terhubung sebagai{" "}
-                  <strong className="text-stone-900">{userEmail}</strong>{" "}
-                  &middot; Penyimpanan &amp; autosave aktif ke Neon PostgreSQL.
-                </>
-              ) : (
-                <>
-                  <ShieldAlert className="h-3.5 w-3.5 text-amber-600" />
-                  Mode Pratinjau Editor — Anda bebas mencoba form dinamis, ganti
-                  template, dan preview. Masuk untuk menyimpan draft &amp;
-                  mengunggah foto ke Neon.
-                </>
-              )}
-            </span>
+      {/* Collapsible Friendly 3-Step Guide + Auth Notice */}
+      {(showGuide || !isAuthenticated) && (
+        <div className="border-b border-stone-200 bg-white">
+          <div className="mx-auto max-w-[1440px] px-4 py-3 sm:px-6">
+            {!isAuthenticated && (
+              <div className="mb-2.5 flex items-center gap-2 rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2 text-xs text-amber-900">
+                <ShieldAlert className="h-4 w-4 shrink-0 text-amber-700" />
+                <span>
+                  Anda sedang dalam <strong>Mode Coba</strong>. Silakan masuk terlebih dahulu agar perubahan dan foto yang diunggah dapat disimpan permanen.
+                </span>
+              </div>
+            )}
 
-            {Object.keys(extraData).length > 0 && (
-              <span className="rounded-full bg-amber-100 px-2.5 py-0.5 font-semibold text-amber-800">
-                {Object.keys(extraData).length} field tersimpan di extraData
-              </span>
+            {showGuide && (
+              <div className="flex flex-col gap-3 rounded-2xl border border-stone-200 bg-[#faf8f4] p-3.5 sm:flex-row sm:items-center sm:justify-between">
+                <div className="grid flex-1 gap-2.5 sm:grid-cols-3">
+                  {[
+                    {
+                      step: "1",
+                      title: "Lengkapi Isi & Foto",
+                      desc: "Buka tiap bagian di kiri, ikuti saran ukuran foto agar pas.",
+                    },
+                    {
+                      step: "2",
+                      title: "Atur Warna & Tautan",
+                      desc: "Sesuaikan desain, tautan undangan, & kartu bagikan WhatsApp.",
+                    },
+                    {
+                      step: "3",
+                      title: "Simpan & Terbitkan",
+                      desc: "Klik Simpan, lalu pilih paket di Dashboard agar link aktif.",
+                    },
+                  ].map((item) => (
+                    <div key={item.step} className="flex items-start gap-2.5">
+                      <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-stone-900 text-[11px] font-bold text-amber-200">
+                        {item.step}
+                      </span>
+                      <div>
+                        <p className="text-xs font-bold text-stone-900">
+                          {item.title}
+                        </p>
+                        <p className="text-[11px] leading-snug text-stone-600">
+                          {item.desc}
+                        </p>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setShowGuide(false)}
+                  className="inline-flex shrink-0 items-center gap-1 self-start rounded-lg px-2.5 py-1 text-[11px] font-semibold text-stone-500 hover:bg-stone-200/70 hover:text-stone-800 sm:self-center"
+                >
+                  <X className="h-3.5 w-3.5" />
+                  Tutup
+                </button>
+              </div>
             )}
           </div>
         </div>
-      </header>
+      )}
 
-      {/* Error / Conflict / Switch Notice */}
+      {/* Error / Conflict / Validation / Switch Notice */}
       {(saveError || switchNotice) && (
         <div className="mx-auto mt-3 w-full max-w-[1440px] space-y-2 px-4 sm:px-6">
           {saveError && (
@@ -606,7 +727,7 @@ export function StudioWorkbench({
               <button
                 type="button"
                 onClick={() => setSwitchNotice(null)}
-                className="text-xs underline opacity-75 hover:opacity-100"
+                className="text-xs font-semibold underline opacity-80 hover:opacity-100"
               >
                 Tutup
               </button>
@@ -615,181 +736,371 @@ export function StudioWorkbench({
         </div>
       )}
 
-      {/* Mobile Toggle */}
+      {/* Mobile View Switcher */}
       <div className="px-4 pt-3 lg:hidden">
-        <div className="grid grid-cols-2 rounded-xl border border-stone-200 bg-white p-1">
+        <div className="grid grid-cols-2 gap-1 rounded-2xl border border-stone-200 bg-white p-1 shadow-xs">
           <button
             type="button"
             onClick={() => setMobileView("editor")}
             className={cn(
-              "inline-flex items-center justify-center gap-1.5 rounded-lg py-2 text-xs font-semibold",
+              "inline-flex items-center justify-center gap-1.5 rounded-xl py-2.5 text-xs font-semibold transition",
               mobileView === "editor"
-                ? "bg-stone-900 text-white"
+                ? "bg-stone-900 text-amber-100"
                 : "text-stone-600"
             )}
           >
             <Sliders className="h-3.5 w-3.5" />
-            Editor
+            Edit Undangan
           </button>
           <button
             type="button"
             onClick={() => setMobileView("preview")}
             className={cn(
-              "inline-flex items-center justify-center gap-1.5 rounded-lg py-2 text-xs font-semibold",
+              "inline-flex items-center justify-center gap-1.5 rounded-xl py-2.5 text-xs font-semibold transition",
               mobileView === "preview"
-                ? "bg-stone-900 text-white"
+                ? "bg-stone-900 text-amber-100"
                 : "text-stone-600"
             )}
           >
             <Eye className="h-3.5 w-3.5" />
-            Preview
+            Lihat Hasil
           </button>
         </div>
       </div>
 
-      {/* Main Split Workbench */}
-      <main className="mx-auto grid w-full max-w-[1440px] flex-1 gap-5 px-4 py-5 sm:px-6 lg:grid-cols-12">
-        {/* Left Panel: Dynamic Form / Theme / Registry */}
+      {/* Main Split Editor + Live Phone Preview */}
+      <main className="mx-auto grid w-full max-w-[1440px] flex-1 gap-6 px-4 py-5 sm:px-6 lg:grid-cols-12">
+        {/* Left Panel: Friendly 3-Tab Editor */}
         <section
           className={cn(
-            "lg:col-span-6 xl:col-span-5",
+            "space-y-4 lg:col-span-6 xl:col-span-5",
             mobileView !== "editor" && "hidden lg:block"
           )}
         >
-          <div className="mb-3 flex gap-1 rounded-xl border border-stone-200 bg-white p-1">
-            <button
-              type="button"
-              onClick={() => setLeftTab("form")}
-              className={cn(
-                "flex flex-1 items-center justify-center gap-1.5 rounded-lg py-2 text-xs font-semibold transition",
-                leftTab === "form"
-                  ? "bg-stone-900 text-white"
-                  : "text-stone-600 hover:bg-stone-50"
-              )}
-            >
-              <Layers className="h-3.5 w-3.5" />
-              Form &amp; Section
-            </button>
-            <button
-              type="button"
-              onClick={() => setLeftTab("theme")}
-              className={cn(
-                "flex flex-1 items-center justify-center gap-1.5 rounded-lg py-2 text-xs font-semibold transition",
-                leftTab === "theme"
-                  ? "bg-stone-900 text-white"
-                  : "text-stone-600 hover:bg-stone-50"
-              )}
-            >
-              <Palette className="h-3.5 w-3.5" />
-              Tampilan &amp; Tautan
-            </button>
-            <button
-              type="button"
-              onClick={() => setLeftTab("registry")}
-              className={cn(
-                "flex flex-1 items-center justify-center gap-1.5 rounded-lg py-2 text-xs font-semibold transition",
-                leftTab === "registry"
-                  ? "bg-stone-900 text-white"
-                  : "text-stone-600 hover:bg-stone-50"
-              )}
-            >
-              <Code2 className="h-3.5 w-3.5" />
-              Registry
-            </button>
+          {/* 3 Simple Tabs */}
+          <div className="grid grid-cols-3 gap-1 rounded-2xl border border-stone-200 bg-white p-1.5 shadow-xs">
+            {[
+              { key: "content" as const, label: "1. Isi Konten", icon: Layers },
+              { key: "theme" as const, label: "2. Tema & Tautan", icon: Palette },
+              { key: "share" as const, label: "3. Bagikan & SEO", icon: Share2 },
+            ].map(({ key, label, icon: Icon }) => (
+              <button
+                key={key}
+                type="button"
+                onClick={() => setLeftTab(key)}
+                className={cn(
+                  "flex items-center justify-center gap-1.5 rounded-xl py-2.5 text-xs font-semibold transition",
+                  leftTab === key
+                    ? "bg-stone-900 text-amber-100 shadow-xs"
+                    : "text-stone-600 hover:bg-stone-50"
+                )}
+              >
+                <Icon className="h-3.5 w-3.5 shrink-0" />
+                <span className="truncate">{label}</span>
+              </button>
+            ))}
           </div>
 
-          {leftTab === "form" && (
-            <DynamicForm
-              schema={activeSchema}
-              data={data}
-              sectionStates={sectionStates}
-              errors={errors}
-              onFieldChange={handleFieldChange}
-              onToggleSection={handleToggleSection}
-              onMoveSection={handleMoveSection}
-            />
+          {/* TAB 1: ISI KONTEN */}
+          {leftTab === "content" && (
+            <div className="space-y-3">
+              {/* Completion Progress Card */}
+              <div className="rounded-2xl border border-stone-200 bg-white p-4 shadow-xs">
+                <div className="flex items-center justify-between gap-2">
+                  <div>
+                    <p className="text-xs font-bold text-stone-900">
+                      Progres Kelengkapan Data Wajib
+                    </p>
+                    <p className="text-[11px] text-stone-500">
+                      {completionStats.requiredFilled} dari{" "}
+                      {completionStats.requiredTotal} kolom wajib telah terisi
+                    </p>
+                  </div>
+                  <span
+                    className={cn(
+                      "rounded-full px-2.5 py-1 text-xs font-bold",
+                      completionStats.percent === 100
+                        ? "bg-emerald-100 text-emerald-800"
+                        : "bg-amber-100 text-amber-900"
+                    )}
+                  >
+                    {completionStats.percent}%
+                  </span>
+                </div>
+                <div className="mt-2.5 h-2 w-full overflow-hidden rounded-full bg-stone-100">
+                  <div
+                    className={cn(
+                      "h-full rounded-full transition-all duration-300",
+                      completionStats.percent === 100
+                        ? "bg-emerald-600"
+                        : "bg-amber-600"
+                    )}
+                    style={{ width: `${completionStats.percent}%` }}
+                  />
+                </div>
+                <p className="mt-2 text-[11px] text-stone-500">
+                  Tip: klik judul bagian di bawah untuk membuka isian, gunakan
+                  panah untuk mengurutkan, atau ikon mata untuk menyembunyikan.
+                </p>
+              </div>
+
+              <DynamicForm
+                schema={activeSchema}
+                data={data}
+                sectionStates={sectionStates}
+                errors={errors}
+                onFieldChange={handleFieldChange}
+                onToggleSection={handleToggleSection}
+                onMoveSection={handleMoveSection}
+              />
+            </div>
           )}
 
+          {/* TAB 2: TEMA, GANTI DESAIN & TAUTAN */}
           {leftTab === "theme" && (
-            <div className="space-y-4 rounded-xl border border-stone-200 bg-white p-5">
+            <div className="space-y-5 rounded-2xl border border-stone-200 bg-white p-5 shadow-xs">
+              {/* Template Switcher */}
+              <div className="space-y-2 border-b border-stone-200 pb-5">
+                <div className="flex items-center gap-1.5 text-xs font-bold text-stone-900">
+                  <RefreshCw className="h-3.5 w-3.5 text-amber-700" />
+                  Ganti Desain Template
+                </div>
+                <p className="text-[11px] text-stone-500">
+                  Pindah desain kapan saja — data yang sudah Anda isi tetap aman dan otomatis dipindahkan.
+                </p>
+                <select
+                  aria-label="Ganti template"
+                  value={activeSchema.templateSlug}
+                  onChange={(e) => handleSwitchTemplate(e.target.value)}
+                  className="w-full rounded-xl border border-stone-300 bg-stone-50 px-3 py-2.5 text-xs font-semibold text-stone-900 focus:border-stone-900 focus:bg-white focus:outline-none"
+                >
+                  {templates.map((tpl) => (
+                    <option key={tpl.templateSlug} value={tpl.templateSlug}>
+                      {tpl.templateName} ({tpl.categoryName})
+                    </option>
+                  ))}
+                </select>
+                {Object.keys(extraData).length > 0 && (
+                  <p className="rounded-lg bg-amber-50 px-3 py-2 text-[11px] text-amber-900">
+                    {Object.keys(extraData).length} isian dari desain sebelumnya tersimpan aman dan akan kembali jika Anda beralih lagi.
+                  </p>
+                )}
+              </div>
+
               {/* Invitation Title & Slug */}
-              <div className="space-y-3 border-b border-stone-200 pb-4">
-                <div className="flex items-center gap-1.5 text-xs font-bold text-stone-800">
+              <div className="space-y-3 border-b border-stone-200 pb-5">
+                <div className="flex items-center gap-1.5 text-xs font-bold text-stone-900">
                   <Link2 className="h-3.5 w-3.5 text-amber-700" />
-                  Pengaturan Tautan &amp; Judul
+                  Nama Undangan &amp; Alamat Tautan
                 </div>
                 <div>
                   <label className="mb-1 block text-xs font-medium text-stone-700">
-                    Judul Undangan (Dashboard)
+                    Judul Undangan (untuk daftar di Dashboard)
                   </label>
                   <input
                     type="text"
                     value={invitationTitle}
                     onChange={(e) => setInvitationTitle(e.target.value)}
-                    className="w-full rounded-lg border border-stone-300 px-3 py-2 text-sm text-stone-900"
+                    placeholder="Mis. Pernikahan Nayla & Rofii"
+                    className="w-full rounded-xl border border-stone-300 px-3 py-2 text-sm text-stone-900 focus:border-stone-900 focus:outline-none"
                   />
                 </div>
                 <div>
                   <label className="mb-1 block text-xs font-medium text-stone-700">
-                    Slug URL Undangan
+                    Alamat Tautan Publik
                   </label>
-                  <div className="flex items-center overflow-hidden rounded-lg border border-stone-300">
-                    <span className="bg-stone-100 px-2.5 py-2 font-mono text-xs text-stone-500">
+                  <div className="flex items-center overflow-hidden rounded-xl border border-stone-300 focus-within:border-stone-900">
+                    <span className="bg-stone-100 px-3 py-2 font-mono text-xs text-stone-500">
                       yumna.id/
                     </span>
                     <input
                       type="text"
                       value={invitationSlug}
                       onChange={(e) => setInvitationSlug(slugify(e.target.value))}
+                      placeholder="nayla-dan-rofii"
                       className="flex-1 px-2.5 py-2 font-mono text-xs text-stone-900 focus:outline-none"
                     />
                   </div>
+                  <p className="mt-1 text-[11px] text-stone-500">
+                    Gunakan huruf kecil, angka, dan tanda hubung (-).
+                  </p>
                 </div>
               </div>
 
-              {/* Custom SEO & Open Graph Preview */}
-              <div className="space-y-3 border-b border-stone-200 pb-4">
-                <div className="flex items-center gap-1.5 text-xs font-bold text-stone-800">
-                  <Share2 className="h-3.5 w-3.5 text-amber-700" />
-                  SEO &amp; Pratinjau Bagikan (WhatsApp / Sosmed)
+              {/* Cinematic Layout Preset */}
+              <div className="space-y-2.5 border-b border-stone-200 pb-5">
+                <div className="flex items-center gap-1.5 text-xs font-bold text-stone-900">
+                  <Sparkles className="h-3.5 w-3.5 text-amber-700" />
+                  Gaya Tata Letak Undangan
                 </div>
+                <div className="grid grid-cols-2 gap-2">
+                  {THEME_PRESET_OPTIONS.map((p) => (
+                    <button
+                      key={p.key}
+                      type="button"
+                      onClick={() =>
+                        setThemeConfig((prev) => ({
+                          ...prev,
+                          layoutPreset: p.key,
+                        }))
+                      }
+                      className={cn(
+                        "rounded-xl border p-2.5 text-left transition",
+                        (themeConfig.layoutPreset ?? "velvet_majesty") === p.key
+                          ? "border-stone-900 bg-stone-900 text-white"
+                          : "border-stone-200 bg-stone-50/60 text-stone-800 hover:border-stone-400"
+                      )}
+                    >
+                      <p className="text-[11px] font-bold">{p.label}</p>
+                      <p
+                        className={cn(
+                          "mt-0.5 text-[10px] leading-snug",
+                          (themeConfig.layoutPreset ?? "velvet_majesty") === p.key
+                            ? "text-amber-100/80"
+                            : "text-stone-500"
+                        )}
+                      >
+                        {p.desc}
+                      </p>
+                    </button>
+                  ))}
+                </div>
+              </div>
 
+              {/* Font Style */}
+              {allowFontChange && (
+                <div className="space-y-2 border-b border-stone-200 pb-5">
+                  <p className="text-xs font-bold text-stone-900">Gaya Huruf</p>
+                  <div className="grid grid-cols-2 gap-2">
+                    {(
+                      [
+                        { key: "serif", label: "Klasik & Kaligrafi" },
+                        { key: "sans", label: "Modern & Bersih" },
+                      ] as const
+                    ).map((font) => (
+                      <button
+                        key={font.key}
+                        type="button"
+                        onClick={() =>
+                          setThemeConfig((prev) => ({
+                            ...prev,
+                            fontStyle: font.key,
+                          }))
+                        }
+                        className={cn(
+                          "rounded-xl border px-3 py-2.5 text-xs font-semibold transition",
+                          themeConfig.fontStyle === font.key
+                            ? "border-stone-900 bg-stone-900 text-amber-100"
+                            : "border-stone-200 bg-white text-stone-700 hover:bg-stone-50"
+                        )}
+                      >
+                        {font.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* Colors */}
+              {allowColorChange && (
+                <div className="space-y-3">
+                  <p className="text-xs font-bold text-stone-900">
+                    Palet Warna Utama
+                  </p>
+                  <div className="grid gap-2.5 sm:grid-cols-2">
+                    {(
+                      [
+                        { key: "stageDarkColor", label: "Latar Sampul Gelap" },
+                        { key: "backgroundColor", label: "Latar Halaman" },
+                        { key: "surfaceColor", label: "Latar Kartu" },
+                        { key: "primaryColor", label: "Warna Utama" },
+                        { key: "accentColor", label: "Warna Aksen Emas" },
+                        { key: "textColor", label: "Warna Tulisan" },
+                      ] as const
+                    ).map(({ key, label }) => (
+                      <label
+                        key={key}
+                        className="flex cursor-pointer items-center gap-2.5 rounded-xl border border-stone-200 bg-stone-50/70 p-2.5"
+                      >
+                        <input
+                          type="color"
+                          value={themeConfig[key] ?? "#1b130f"}
+                          onChange={(e) =>
+                            setThemeConfig((prev) => ({
+                              ...prev,
+                              [key]: e.target.value,
+                            }))
+                          }
+                          className="h-8 w-10 cursor-pointer rounded border border-stone-300 bg-white p-0.5"
+                        />
+                        <div className="min-w-0">
+                          <p className="truncate text-xs font-semibold text-stone-800">
+                            {label}
+                          </p>
+                          <p className="font-mono text-[10px] text-stone-500">
+                            {themeConfig[key] ?? "#1b130f"}
+                          </p>
+                        </div>
+                      </label>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* TAB 3: BAGIKAN & SEO WHATSAPP */}
+          {leftTab === "share" && (
+            <div className="space-y-5 rounded-2xl border border-stone-200 bg-white p-5 shadow-xs">
+              <div>
+                <div className="flex items-center gap-1.5 text-xs font-bold text-stone-900">
+                  <Share2 className="h-3.5 w-3.5 text-amber-700" />
+                  Tampilan Tautan saat Dibagikan di WhatsApp
+                </div>
+                <p className="mt-0.5 text-[11px] text-stone-500">
+                  Atur judul, deskripsi, dan foto sampul kecil yang muncul ketika Anda mengirim link undangan ke tamu.
+                </p>
+              </div>
+
+              <div className="space-y-3">
                 <div>
-                  <label className="mb-1 block text-xs font-medium text-stone-700">
-                    Judul Pratinjau Tautan (OG Title)
+                  <label className="mb-1 block text-xs font-semibold text-stone-700">
+                    Judul Pesan Tautan
                   </label>
                   <input
                     type="text"
                     maxLength={100}
                     value={seoTitle}
                     onChange={(e) => setSeoTitle(e.target.value)}
-                    placeholder={invitationTitle || "Undangan Pernikahan Nayla & Rofii"}
-                    className="w-full rounded-lg border border-stone-300 px-3 py-2 text-xs text-stone-900"
+                    placeholder={
+                      invitationTitle || "Undangan Pernikahan Nayla & Rofii"
+                    }
+                    className="w-full rounded-xl border border-stone-300 px-3 py-2 text-sm text-stone-900 focus:border-stone-900 focus:outline-none"
                   />
                 </div>
 
                 <div>
                   <div className="mb-1 flex items-center justify-between">
-                    <label className="text-xs font-medium text-stone-700">
-                      Deskripsi Pratinjau (OG Description)
+                    <label className="text-xs font-semibold text-stone-700">
+                      Deskripsi Singkat
                     </label>
                     <span className="text-[10px] text-stone-400">
                       {seoDescription.length}/160
                     </span>
                   </div>
                   <textarea
-                    rows={2}
+                    rows={3}
                     maxLength={200}
                     value={seoDescription}
                     onChange={(e) => setSeoDescription(e.target.value)}
-                    placeholder={`Undangan digital resmi untuk ${invitationTitle}. Klik untuk membuka undangan.`}
-                    className="w-full rounded-lg border border-stone-300 px-3 py-2 text-xs text-stone-900"
+                    placeholder={`Dengan penuh suka cita, kami mengundang Anda menghadiri ${invitationTitle}.`}
+                    className="w-full rounded-xl border border-stone-300 px-3 py-2 text-sm text-stone-900 focus:border-stone-900 focus:outline-none"
                   />
                 </div>
 
-                <div>
-                  <label className="mb-1 block text-xs font-medium text-stone-700">
-                    Gambar Pratinjau (OG Image)
+                <div className="space-y-2 rounded-xl border border-stone-200 bg-stone-50/70 p-3.5">
+                  <label className="block text-xs font-semibold text-stone-800">
+                    Gambar Kartu Tautan (WhatsApp / Sosmed)
                   </label>
                   <input
                     ref={ogInputRef}
@@ -803,250 +1114,219 @@ export function StudioWorkbench({
                       type="button"
                       disabled={uploadingOg}
                       onClick={() => ogInputRef.current?.click()}
-                      className="inline-flex items-center gap-1.5 rounded-lg border border-stone-300 bg-stone-50 px-3 py-1.5 text-xs font-semibold text-stone-800 hover:bg-stone-100"
+                      className="inline-flex items-center gap-1.5 rounded-lg bg-stone-900 px-3 py-1.5 text-xs font-semibold text-amber-100 hover:bg-stone-800 disabled:opacity-60"
                     >
                       {uploadingOg ? (
                         <Loader2 className="h-3.5 w-3.5 animate-spin" />
                       ) : (
-                        <ImagePlus className="h-3.5 w-3.5 text-amber-700" />
+                        <ImagePlus className="h-3.5 w-3.5" />
                       )}
-                      {uploadingOg ? "Mengunggah..." : "Upload OG Image (Neon)"}
+                      {uploadingOg
+                        ? "Mengunggah..."
+                        : seoImageUrl
+                          ? "Ganti Foto"
+                          : "Upload Foto"}
                     </button>
                     {seoImageUrl && (
                       <button
                         type="button"
                         onClick={() => setSeoImageUrl("")}
-                        className="inline-flex items-center gap-1 rounded-lg border border-stone-200 px-2.5 py-1.5 text-xs text-stone-600 hover:bg-red-50 hover:text-red-700"
+                        className="inline-flex items-center gap-1 rounded-lg border border-stone-200 bg-white px-2.5 py-1.5 text-xs text-stone-600 hover:bg-red-50 hover:text-red-700"
                       >
                         <X className="h-3.5 w-3.5" />
                         Hapus
                       </button>
                     )}
+                    <button
+                      type="button"
+                      onClick={() => setShowOgUrlInput((prev) => !prev)}
+                      className="inline-flex items-center gap-1 rounded-lg px-2 py-1.5 text-[11px] font-medium text-stone-500 hover:bg-stone-200/60"
+                    >
+                      <Link2 className="h-3 w-3" />
+                      {showOgUrlInput ? "Sembunyikan URL" : "Pakai URL"}
+                    </button>
                   </div>
-                  <input
-                    type="text"
-                    value={seoImageUrl}
-                    onChange={(e) => setSeoImageUrl(e.target.value)}
-                    placeholder="/api/media/... atau /images/templates/..."
-                    className="mt-1.5 w-full rounded-lg border border-stone-300 px-3 py-1.5 text-xs text-stone-900"
-                  />
-                  {ogUploadError && (
-                    <p className="mt-1 text-[11px] text-amber-800">
-                      {ogUploadError}
+
+                  {/* OG Image Dimension Guideline */}
+                  <div className="rounded-lg border border-amber-200/80 bg-amber-50/70 px-2.5 py-1.5 text-[11px] text-amber-950">
+                    <p className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 font-semibold">
+                      <Ruler className="h-3 w-3 shrink-0 text-amber-700" />
+                      <span>Rek. {ogGuideline.recommendedSize}</span>
+                      <span className="rounded bg-amber-200/70 px-1.5 py-0.5 text-[10px] font-bold">
+                        Rasio {ogGuideline.ratio}
+                      </span>
+                      <span className="font-normal text-amber-900/80">
+                        &middot; {ogGuideline.orientation}
+                      </span>
                     </p>
+                    <p className="mt-0.5 leading-snug text-amber-900/80">
+                      {ogGuideline.tip}
+                    </p>
+                  </div>
+
+                  {showOgUrlInput && (
+                    <input
+                      type="text"
+                      value={seoImageUrl}
+                      onChange={(e) => setSeoImageUrl(e.target.value)}
+                      placeholder="/api/media/... atau https://..."
+                      className="w-full rounded-lg border border-stone-300 bg-white px-3 py-1.5 text-xs text-stone-900"
+                    />
+                  )}
+                  {ogUploadError && (
+                    <p className="text-[11px] text-red-700">{ogUploadError}</p>
                   )}
                 </div>
+              </div>
 
-                {/* Live WhatsApp Share Card Preview */}
-                <div className="rounded-xl border border-emerald-200/80 bg-[#e7ffdb] p-3">
-                  <p className="mb-1.5 text-[10px] font-semibold uppercase tracking-wider text-emerald-900/70">
-                    Pratinjau Kartu Tautan WhatsApp
-                  </p>
-                  <div className="overflow-hidden rounded-lg border border-black/10 bg-white shadow-sm">
-                    {seoImageUrl && isValidMediaSource(seoImageUrl) && (
-                      /* eslint-disable-next-line @next/next/no-img-element */
-                      <img
-                        src={seoImageUrl}
-                        alt="OG Preview"
-                        className="h-32 w-full object-cover"
-                      />
-                    )}
-                    <div className="p-2.5">
-                      <p className="text-[10px] font-medium text-stone-400">
-                        yumna.id/{invitationSlug || "undangan"}
-                      </p>
-                      <p className="mt-0.5 line-clamp-1 text-xs font-bold text-stone-900">
-                        {seoTitle.trim() || invitationTitle || "Undangan Digital"}
-                      </p>
-                      <p className="mt-0.5 line-clamp-2 text-[11px] text-stone-600">
-                        {seoDescription.trim() ||
-                          `Undangan digital resmi untuk ${invitationTitle}.`}
-                      </p>
-                    </div>
+              {/* Live WhatsApp Share Card Preview */}
+              <div className="rounded-2xl border border-emerald-200 bg-[#e7ffdb] p-3.5">
+                <p className="mb-2 text-[10px] font-bold uppercase tracking-wider text-emerald-900/70">
+                  Simulasi Kartu Tautan WhatsApp
+                </p>
+                <div className="overflow-hidden rounded-xl border border-black/10 bg-white shadow-sm">
+                  {seoImageUrl && isValidMediaSource(seoImageUrl) && (
+                    /* eslint-disable-next-line @next/next/no-img-element */
+                    <img
+                      src={seoImageUrl}
+                      alt="Pratinjau kartu WhatsApp"
+                      className="aspect-[1.91/1] w-full object-cover"
+                    />
+                  )}
+                  <div className="p-3">
+                    <p className="text-[10px] font-medium text-stone-400">
+                      yumna.id/{invitationSlug || "undangan"}
+                    </p>
+                    <p className="mt-0.5 line-clamp-1 text-xs font-bold text-stone-900">
+                      {seoTitle.trim() || invitationTitle || "Undangan Digital"}
+                    </p>
+                    <p className="mt-0.5 line-clamp-2 text-[11px] text-stone-600">
+                      {seoDescription.trim() ||
+                        `Dengan penuh suka cita, kami mengundang Anda menghadiri ${invitationTitle}.`}
+                    </p>
                   </div>
                 </div>
               </div>
 
-              <div>
-                <label className="mb-1.5 block text-xs font-semibold text-stone-700">
-                  Simulasi Nama Tamu (?to=)
+              {/* Simulate Guest Name */}
+              <div className="border-t border-stone-200 pt-4">
+                <label className="mb-1 block text-xs font-semibold text-stone-800">
+                  Coba Nama Tamu di Pratinjau
                 </label>
+                <p className="mb-2 text-[11px] text-stone-500">
+                  Ketik contoh nama tamu untuk melihat tampilannya pada sampul undangan.
+                </p>
                 <input
                   type="text"
                   value={guestName}
                   onChange={(e) => setGuestName(e.target.value)}
-                  className="w-full rounded-lg border border-stone-300 px-3 py-2 text-sm text-stone-900"
+                  placeholder="Mis. Bapak Subaidi & Keluarga"
+                  className="w-full rounded-xl border border-stone-300 px-3 py-2 text-sm text-stone-900 focus:border-stone-900 focus:outline-none"
                 />
-              </div>
-
-              <div className="border-t border-stone-200 pt-4">
-                <p className="text-xs font-semibold text-stone-700">
-                  Preset Gaya Sinematik
-                </p>
-                <div className="mt-2 grid grid-cols-2 gap-2">
-                  {(
-                    [
-                      { key: "velvet_majesty", label: "Royal Velvet & Arch" },
-                      { key: "botanical_couture", label: "Glasshouse Botanical" },
-                      { key: "editorial_noir", label: "Vogue Editorial Noir" },
-                      { key: "celestial_soiree", label: "Celestial Soirée" },
-                      { key: "serene_sanctuary", label: "Andalusian Sanctuary" },
-                    ] as const
-                  ).map((p) => (
-                    <button
-                      key={p.key}
-                      type="button"
-                      onClick={() =>
-                        setThemeConfig((prev) => ({
-                          ...prev,
-                          layoutPreset: p.key,
-                        }))
-                      }
-                      className={cn(
-                        "rounded-lg border px-2.5 py-2 text-left text-[11px] font-semibold transition",
-                        (themeConfig.layoutPreset ?? "velvet_majesty") === p.key
-                          ? "border-stone-900 bg-stone-900 text-white"
-                          : "border-stone-300 bg-white text-stone-700 hover:bg-stone-50"
-                      )}
-                    >
-                      {p.label}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              <div className="border-t border-stone-200 pt-4">
-                <p className="text-xs font-semibold text-stone-700">Gaya Font</p>
-                <div className="mt-2 grid grid-cols-2 gap-2">
-                  {(["sans", "serif"] as const).map((font) => (
-                    <button
-                      key={font}
-                      type="button"
-                      disabled={themeConfig.allowCustomerFontChange === false}
-                      onClick={() =>
-                        setThemeConfig((prev) => ({ ...prev, fontStyle: font }))
-                      }
-                      className={cn(
-                        "rounded-lg border px-3 py-2 text-xs font-semibold transition",
-                        themeConfig.fontStyle === font
-                          ? "border-stone-900 bg-stone-900 text-white"
-                          : "border-stone-300 bg-white text-stone-700 hover:bg-stone-50"
-                      )}
-                    >
-                      {font === "sans" ? "Sans (Modern)" : "Serif & Kaligrafi"}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              <div className="grid gap-3 border-t border-stone-200 pt-4 sm:grid-cols-2">
-                {(
-                  [
-                    { key: "stageDarkColor", label: "Panggung Gelap (Hero)" },
-                    { key: "backgroundColor", label: "Kanvas Terang" },
-                    { key: "surfaceColor", label: "Kartu / Surface" },
-                    { key: "primaryColor", label: "Warna Utama" },
-                    { key: "accentColor", label: "Aksen Emas / Foil" },
-                    { key: "textColor", label: "Warna Teks" },
-                  ] as const
-                ).map(({ key, label }) => (
-                  <div key={key}>
-                    <label className="mb-1 block text-xs font-medium text-stone-600">
-                      {label}
-                    </label>
-                    <div className="flex items-center gap-2">
-                      <input
-                        type="color"
-                        value={themeConfig[key] ?? "#1b130f"}
-                        onChange={(e) =>
-                          setThemeConfig((prev) => ({
-                            ...prev,
-                            [key]: e.target.value,
-                          }))
-                        }
-                        className="h-8 w-10 cursor-pointer rounded border border-stone-300 bg-white p-0.5"
-                      />
-                      <span className="font-mono text-xs text-stone-600">
-                        {themeConfig[key] ?? "#1b130f"}
-                      </span>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
-
-          {leftTab === "registry" && (
-            <div className="space-y-4">
-              <div className="rounded-xl border border-stone-200 bg-white p-4">
-                <h3 className="text-xs font-bold uppercase tracking-wider text-stone-500">
-                  Section Registry ({allSections.length})
-                </h3>
-                <div className="mt-2.5 flex flex-wrap gap-1.5">
-                  {allSections.map((sec) => (
-                    <span
-                      key={sec.componentKey}
-                      className="rounded-md border border-stone-200 bg-stone-50 px-2 py-1 text-[11px] font-medium text-stone-700"
-                    >
-                      {sec.componentKey}
-                    </span>
-                  ))}
-                </div>
-              </div>
-
-              <div className="rounded-xl border border-stone-200 bg-white p-4">
-                <h3 className="text-xs font-bold uppercase tracking-wider text-stone-500">
-                  Field Registry ({allFieldTypes.length})
-                </h3>
-                <div className="mt-2.5 flex flex-wrap gap-1.5">
-                  {allFieldTypes.map((ft) => (
-                    <span
-                      key={ft.type}
-                      className="rounded-md border border-amber-200 bg-amber-50 px-2 py-1 text-[11px] font-medium text-amber-800"
-                    >
-                      {ft.type}
-                    </span>
-                  ))}
-                </div>
-              </div>
-
-              <div className="rounded-xl border border-stone-200 bg-stone-900 p-4 text-stone-100">
-                <p className="text-[11px] font-semibold uppercase tracking-wider text-amber-400">
-                  Live extraData (Preserved Fields)
-                </p>
-                <pre className="mt-2 max-h-48 overflow-auto text-[11px] leading-relaxed text-stone-300">
-                  {JSON.stringify(extraData, null, 2)}
-                </pre>
               </div>
             </div>
           )}
         </section>
 
-        {/* Right Panel: Live Preview Renderer */}
+        {/* Right Panel: Live Modern Preview Frame */}
         <section
           className={cn(
             "lg:col-span-6 xl:col-span-7",
             mobileView !== "preview" && "hidden lg:block"
           )}
         >
-          <div className="lg:sticky lg:top-28">
-            <div className="mx-auto max-w-[460px] overflow-hidden rounded-3xl border border-stone-300 bg-white shadow-xl">
-              <div className="flex items-center justify-between border-b border-stone-200 bg-stone-50 px-4 py-2.5 text-[11px] text-stone-500">
-                <span className="font-semibold text-stone-700">
-                  Live Preview
+          <div className="space-y-3 lg:sticky lg:top-20">
+            {/* Preview Control Bar */}
+            <div className="mx-auto flex max-w-[520px] flex-wrap items-center justify-between gap-2 rounded-2xl border border-stone-200 bg-white px-3 py-2 shadow-xs">
+              <div className="flex items-center gap-1 rounded-xl bg-stone-100 p-0.5">
+                <button
+                  type="button"
+                  onClick={() => setPreviewStage("cover")}
+                  className={cn(
+                    "inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-[11px] font-semibold transition",
+                    previewStage === "cover"
+                      ? "bg-white text-stone-900 shadow-xs"
+                      : "text-stone-600 hover:text-stone-900"
+                  )}
+                >
+                  <BookOpen className="h-3 w-3" />
+                  Sampul
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setPreviewStage("body")}
+                  className={cn(
+                    "inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-[11px] font-semibold transition",
+                    previewStage === "body"
+                      ? "bg-white text-stone-900 shadow-xs"
+                      : "text-stone-600 hover:text-stone-900"
+                  )}
+                >
+                  <Eye className="h-3 w-3" />
+                  Isi Undangan
+                </button>
+              </div>
+
+              <div className="flex items-center gap-1 rounded-xl bg-stone-100 p-0.5">
+                <button
+                  type="button"
+                  onClick={() => setPreviewDevice("mobile")}
+                  className={cn(
+                    "inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-[11px] font-semibold transition",
+                    previewDevice === "mobile"
+                      ? "bg-stone-900 text-amber-100"
+                      : "text-stone-600 hover:text-stone-900"
+                  )}
+                >
+                  <Smartphone className="h-3 w-3" />
+                  HP
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setPreviewDevice("wide")}
+                  className={cn(
+                    "inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-[11px] font-semibold transition",
+                    previewDevice === "wide"
+                      ? "bg-stone-900 text-amber-100"
+                      : "text-stone-600 hover:text-stone-900"
+                  )}
+                >
+                  <Monitor className="h-3 w-3" />
+                  Lebar
+                </button>
+              </div>
+            </div>
+
+            {/* Phone / Wide Preview Frame */}
+            <div
+              className={cn(
+                "mx-auto overflow-hidden border bg-white shadow-2xl transition-all duration-300",
+                previewDevice === "mobile"
+                  ? "max-w-[400px] rounded-[2.4rem] border-[8px] border-stone-900"
+                  : "max-w-[540px] rounded-3xl border-stone-300"
+              )}
+            >
+              {/* Subtle Phone Top Chrome */}
+              <div className="flex items-center justify-between border-b border-stone-200 bg-stone-50 px-4 py-2 text-[10px] text-stone-500">
+                <span className="flex items-center gap-1.5 font-semibold text-stone-700">
+                  <span className="h-2 w-2 rounded-full bg-emerald-500" />
+                  Pratinjau Langsung
                 </span>
-                <span className="font-mono">
-                  yumna.id/{invitationSlug || "preview"}?to=
-                  {encodeURIComponent(guestName)}
+                <span className="max-w-[210px] truncate font-mono">
+                  yumna.id/{invitationSlug || "undangan"}
                 </span>
               </div>
-              <div className="max-h-[75vh] overflow-y-auto">
+
+              <div className="max-h-[74vh] overflow-y-auto">
                 <TemplateRenderer
+                  key={`${activeSchema.templateSlug}-${previewStage}`}
                   schema={activeSchema}
                   data={data}
                   sectionStates={sectionStates}
                   themeConfig={themeConfig}
                   guestName={guestName}
+                  mode="studio"
+                  initialOpened={previewStage === "body"}
                 />
               </div>
             </div>

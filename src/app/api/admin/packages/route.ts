@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { auth } from "@/lib/auth";
+import { CACHE_TAGS, invalidateCacheTags } from "@/lib/cache";
 import { db } from "@/lib/db";
 import { recordAuditLog } from "@/lib/security";
 
@@ -41,5 +42,6 @@ export async function PATCH(request: Request) {
     metadata: data,
   });
 
+  invalidateCacheTags(CACHE_TAGS.packages);
   return NextResponse.json({ package: updated });
 }

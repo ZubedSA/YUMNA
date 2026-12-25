@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import type { Metadata } from "next";
 import {
   Amiri,
@@ -5,6 +6,7 @@ import {
   Great_Vibes,
   Plus_Jakarta_Sans,
 } from "next/font/google";
+import { NavigationProgressBar } from "@/components/layout/navigation-progress-bar";
 import "./globals.css";
 
 const plusJakartaSans = Plus_Jakarta_Sans({
@@ -55,7 +57,12 @@ export default function RootLayout({
       lang="id"
       className={`${plusJakartaSans.variable} ${cormorantGaramond.variable} ${greatVibes.variable} ${amiri.variable}`}
     >
-      <body className="min-h-screen font-sans antialiased">{children}</body>
+      <body className="min-h-screen font-sans antialiased">
+        <Suspense fallback={null}>
+          <NavigationProgressBar />
+        </Suspense>
+        {children}
+      </body>
     </html>
   );
 }

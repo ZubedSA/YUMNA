@@ -16,8 +16,10 @@ export interface MediaAssetItem {
 
 export function MediaManagerClient({
   initialAssets,
+  storageBackend = "neon_postgres",
 }: {
   initialAssets: MediaAssetItem[];
+  storageBackend?: "neon_object_storage" | "neon_postgres";
 }) {
   const fileRef = useRef<HTMLInputElement | null>(null);
   const [assets, setAssets] = useState<MediaAssetItem[]>(initialAssets);
@@ -83,11 +85,26 @@ export function MediaManagerClient({
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-stone-200 bg-white p-5">
         <div>
-          <p className="text-sm font-semibold text-stone-900">
-            Unggah Foto ke Neon PostgreSQL
-          </p>
-          <p className="text-xs text-stone-500">
-            Format didukung: JPG, PNG, WebP (maks. 4 MB per file).
+          <div className="flex flex-wrap items-center gap-2">
+            <p className="text-sm font-semibold text-stone-900">
+              {storageBackend === "neon_object_storage"
+                ? "Unggah Foto ke Neon Object Storage"
+                : "Unggah Foto (Mode Fallback PostgreSQL)"}
+            </p>
+            <span
+              className={`rounded-full px-2.5 py-0.5 text-[10px] font-semibold ${
+                storageBackend === "neon_object_storage"
+                  ? "bg-emerald-100 text-emerald-800"
+                  : "bg-amber-100 text-amber-900"
+              }`}
+            >
+              {storageBackend === "neon_object_storage"
+                ? "Object Storage Aktif"
+                : "PostgreSQL Fallback"}
+            </span>
+          </div>
+          <p className="mt-0.5 text-xs text-stone-500">
+            Format didukung: JPG, PNG, WebP, GIF (maks. 4 MB per file, dikompres otomatis).
           </p>
         </div>
 

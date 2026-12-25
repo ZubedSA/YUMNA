@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
+import { CACHE_TAGS, invalidateCacheTags } from "@/lib/cache";
 import { db } from "@/lib/db";
 import { recordAuditLog } from "@/lib/security";
 import { slugify } from "@/lib/utils";
@@ -124,6 +125,11 @@ export async function POST(
     metadata: { sourceTemplateId: source.id, sourceSlug: source.slug },
   });
 
+  invalidateCacheTags(
+    CACHE_TAGS.templates,
+    CACHE_TAGS.templateSchemas,
+    CACHE_TAGS.categories
+  );
   return NextResponse.json(
     {
       message: `Template berhasil diduplikasi sebagai "${cloned.name}".`,

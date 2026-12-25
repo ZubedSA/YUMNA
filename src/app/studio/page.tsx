@@ -27,7 +27,11 @@ export default async function StudioPage({ searchParams }: StudioPageProps) {
     if (!session?.user?.id) {
       redirect(`/login?callbackUrl=${encodeURIComponent(`/studio?id=${id}`)}`);
     }
-    initialInvitation = await getCustomerInvitationById(id, session.user.id);
+    initialInvitation = await getCustomerInvitationById(
+      id,
+      session.user.id,
+      session.user.role === "ADMIN"
+    );
     if (!initialInvitation) {
       redirect("/dashboard");
     }

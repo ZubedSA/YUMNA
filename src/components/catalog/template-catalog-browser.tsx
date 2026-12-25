@@ -75,32 +75,40 @@ export function TemplateCatalogBrowser({
     return list;
   }, [templates, selectedCategory, query, sort]);
 
+  const hasActiveFilter =
+    selectedCategory !== "all" || query.trim().length > 0 || sort !== "featured";
+
+  function resetFilters() {
+    setSelectedCategory("all");
+    setQuery("");
+    setSort("featured");
+  }
+
   return (
     <div>
-      {/* Filter & Search Bar */}
-      <div className="flex flex-col gap-4 rounded-2xl border border-stone-200 bg-white p-4 sm:p-5">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <div className="relative flex-1 sm:max-w-md">
+      {/* Compact Search & Filter Bar */}
+      <div className="space-y-3 rounded-2xl border border-stone-200/90 bg-white p-3 shadow-xs sm:p-4">
+        <div className="flex items-center gap-2.5">
+          <div className="relative min-w-0 flex-1">
             <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-stone-400" />
             <input
               type="search"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Cari nama template atau kategori..."
-              className="w-full rounded-lg border border-stone-300 bg-stone-50 py-2 pl-9 pr-3.5 text-sm text-stone-900 placeholder:text-stone-400 focus:border-stone-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-stone-900/10"
+              placeholder="Cari template..."
+              aria-label="Cari nama template atau kategori"
+              className="w-full rounded-xl border border-stone-200 bg-stone-50 py-2 pl-9 pr-3 text-sm text-stone-900 placeholder:text-stone-400 focus:border-[#c59b52] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#c59b52]/20"
             />
           </div>
 
-          <div className="flex items-center gap-2">
-            <SlidersHorizontal className="h-4 w-4 text-stone-500" />
-            <label htmlFor="sort-select" className="text-xs font-medium text-stone-600">
-              Urutkan:
-            </label>
+          <div className="relative shrink-0">
+            <SlidersHorizontal className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-stone-500" />
             <select
               id="sort-select"
+              aria-label="Urutkan template"
               value={sort}
               onChange={(e) => setSort(e.target.value as TemplateSortOption)}
-              className="rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm text-stone-800 focus:border-stone-900 focus:outline-none"
+              className="rounded-xl border border-stone-200 bg-stone-50 py-2 pl-8 pr-7 text-xs font-medium text-stone-800 focus:border-[#c59b52] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#c59b52]/20 sm:text-sm"
             >
               {sortLabels.map((opt) => (
                 <option key={opt.value} value={opt.value}>
@@ -111,16 +119,16 @@ export function TemplateCatalogBrowser({
           </div>
         </div>
 
-        {/* Category Pills */}
-        <div className="flex flex-wrap gap-2">
+        {/* Single-Row Scrollable Category Pills */}
+        <div className="-mx-1 flex flex-nowrap items-center gap-1.5 overflow-x-auto px-1 pb-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           <button
             type="button"
             onClick={() => setSelectedCategory("all")}
             className={cn(
-              "rounded-full px-3.5 py-1.5 text-xs font-semibold transition",
+              "shrink-0 whitespace-nowrap rounded-full border px-3 py-1.5 text-xs font-semibold transition",
               selectedCategory === "all"
-                ? "bg-stone-900 text-white"
-                : "bg-stone-100 text-stone-700 hover:bg-stone-200"
+                ? "border-[#c59b52]/70 bg-[#14100d] text-[#f6e7c4]"
+                : "border-stone-200 bg-stone-50 text-stone-700 hover:bg-stone-100"
             )}
           >
             Semua ({templates.length})
@@ -131,10 +139,10 @@ export function TemplateCatalogBrowser({
               type="button"
               onClick={() => setSelectedCategory(cat.slug)}
               className={cn(
-                "rounded-full px-3.5 py-1.5 text-xs font-semibold transition",
+                "shrink-0 whitespace-nowrap rounded-full border px-3 py-1.5 text-xs font-semibold transition",
                 selectedCategory === cat.slug
-                  ? "bg-stone-900 text-white"
-                  : "bg-stone-100 text-stone-700 hover:bg-stone-200"
+                  ? "border-[#c59b52]/70 bg-[#14100d] text-[#f6e7c4]"
+                  : "border-stone-200 bg-stone-50 text-stone-700 hover:bg-stone-100"
               )}
             >
               {cat.name}
@@ -143,14 +151,25 @@ export function TemplateCatalogBrowser({
         </div>
       </div>
 
-      {/* Results Count */}
-      <p className="mt-6 text-sm text-stone-600">
-        Menampilkan{" "}
-        <span className="font-semibold text-stone-900">
-          {filteredTemplates.length}
-        </span>{" "}
-        template
-      </p>
+      {/* Results Count + Quick Reset */}
+      <div className="mt-5 flex items-center justify-between gap-3">
+        <p className="text-xs text-stone-600 sm:text-sm">
+          Menampilkan{" "}
+          <span className="font-semibold text-stone-900">
+            {filteredTemplates.length}
+          </span>{" "}
+          template
+        </p>
+        {hasActiveFilter && (
+          <button
+            type="button"
+            onClick={resetFilters}
+            className="text-xs font-semibold text-[#9a7330] hover:underline"
+          >
+            Reset Filter
+          </button>
+        )}
+      </div>
 
       {/* Grid */}
       {filteredTemplates.length === 0 ? (

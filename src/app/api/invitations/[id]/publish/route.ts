@@ -32,6 +32,7 @@ export async function POST(
         slug: true,
         publishedAt: true,
         expiresAt: true,
+        extraData: true,
       },
     });
 
@@ -86,6 +87,17 @@ export async function POST(
       }
 
       targetExpiresAt = permission.expiresAt;
+      if (session.user.role === "ADMIN" && existing.expiresAt) {
+        targetExpiresAt = existing.expiresAt;
+      } else if (session.user.role === "ADMIN" && !existing.expiresAt) {
+        const extra = existing.extraData as {
+          clientOrder?: { activeDays?: number };
+        } | null;
+        const activeDays = extra?.clientOrder?.activeDays;
+        if (typeof activeDays === "number" && activeDays >= 1) {
+          targetExpiresAt = new Date(now.getTime() + activeDays * 24 * 60 * 60 * 1000);
+        }
+      }
     }
 
     const updated = await db.invitation.update({

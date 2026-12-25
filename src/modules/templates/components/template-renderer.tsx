@@ -69,6 +69,7 @@ export interface TemplateRendererProps {
   themeConfig: TemplateThemeConfig;
   guestName?: string;
   mode?: "full" | "studio";
+  initialOpened?: boolean;
   invitationSlug?: string;
   initialWishes?: WishEntry[];
   initialAttendanceCounts?: {
@@ -240,6 +241,7 @@ export function TemplateRenderer({
   themeConfig,
   guestName = "Bapak/Ibu Tamu Undangan",
   mode = "studio",
+  initialOpened,
   invitationSlug,
   initialWishes,
   initialAttendanceCounts,
@@ -252,7 +254,9 @@ export function TemplateRenderer({
     typeof entitlements?.maxPhotos === "number" && entitlements.maxPhotos > 0
       ? entitlements.maxPhotos
       : null;
-  const [isOpened, setIsOpened] = useState(mode === "studio");
+  const [isOpened, setIsOpened] = useState(
+    initialOpened !== undefined ? initialOpened : mode === "studio"
+  );
   const [musicPlaying, setMusicPlaying] = useState(false);
   const [envelopeOpen, setEnvelopeOpen] = useState(false);
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
@@ -330,7 +334,7 @@ export function TemplateRenderer({
   }
 
   function handleCopyAccount(key: string, text: string) {
-    navigator.clipboard?.writeText(text).catch(() => {});
+    navigator.clipboard?.writeText(text).catch(() => { });
     setCopiedKey(key);
     setTimeout(() => setCopiedKey(null), 2000);
   }
@@ -508,12 +512,12 @@ export function TemplateRenderer({
         : preset === "editorial_noir"
           ? "rounded-md"
           : preset === "atelier_silk"
-          ? "rounded-[42px]"
-          : preset === "velvet_majesty"
-            ? "rounded-t-[110px] rounded-b-[28px]"
-            : preset === "serene_sanctuary"
-              ? "rounded-t-[90px] rounded-b-[24px]"
-              : "rounded-[36px]";
+            ? "rounded-[42px]"
+            : preset === "velvet_majesty"
+              ? "rounded-t-[110px] rounded-b-[28px]"
+              : preset === "serene_sanctuary"
+                ? "rounded-t-[90px] rounded-b-[24px]"
+                : "rounded-[36px]";
 
   const portraitFrameRadius =
     themeConfig.photoFrameStyle === "oval"
@@ -535,19 +539,19 @@ export function TemplateRenderer({
   const ctaButtonStyle: React.CSSProperties =
     buttonStyle === "outline"
       ? {
-          backgroundColor: "transparent",
-          border: `1.5px solid ${accent}`,
-          color: "#faf7f2",
-        }
+        backgroundColor: "transparent",
+        border: `1.5px solid ${accent}`,
+        color: "#faf7f2",
+      }
       : buttonStyle === "gold_gradient"
         ? {
-            background: `linear-gradient(135deg, ${accent} 0%, #f0d79c 50%, ${accent} 100%)`,
-            color: "#1a120b",
-          }
+          background: `linear-gradient(135deg, ${accent} 0%, #f0d79c 50%, ${accent} 100%)`,
+          color: "#1a120b",
+        }
         : {
-            background: `linear-gradient(135deg, ${accent} 0%, #e5c687 50%, ${accent} 100%)`,
-            color: "#1a120b",
-          };
+          background: `linear-gradient(135deg, ${accent} 0%, #e5c687 50%, ${accent} 100%)`,
+          color: "#1a120b",
+        };
 
   const patternVariant =
     preset === "botanical_couture" || preset === "celestial_soiree"
@@ -747,7 +751,7 @@ export function TemplateRenderer({
         style={{ ...templateCssVars, backgroundColor: stageDark, color: "#faf7f2" }}
       >
         {perSectionOverrideCss && <style>{perSectionOverrideCss}</style>}
-      {safeCustomCss && <style>{safeCustomCss}</style>}
+        {safeCustomCss && <style>{safeCustomCss}</style>}
         {/* Full-bleed Ken Burns Portrait */}
         {isValidMediaSource(coverPhoto) && (
           <div className="absolute inset-0 overflow-hidden">
@@ -909,1799 +913,1799 @@ export function TemplateRenderer({
           );
           const resolvedBgOpacity = resolvedBg.overlayOpacity / 100;
           const renderedSection = (() => {
-          switch (section.componentKey) {
-            // ---------------------------------------------------------------
-            // COVER / CINEMATIC HERO INTRO (Unlocked Top Stage)
-            // ---------------------------------------------------------------
-            case "cover": {
-              const salutation = asString(data.salutation_arabic);
-              const dateNumeric = asString(data.event_date_numeric);
-              const isArabicSalutation = /[\u0600-\u06FF]/.test(salutation);
+            switch (section.componentKey) {
+              // ---------------------------------------------------------------
+              // COVER / CINEMATIC HERO INTRO (Unlocked Top Stage)
+              // ---------------------------------------------------------------
+              case "cover": {
+                const salutation = asString(data.salutation_arabic);
+                const dateNumeric = asString(data.event_date_numeric);
+                const isArabicSalutation = /[\u0600-\u06FF]/.test(salutation);
 
-              return (
-                <section
-                  key={section.sectionKey}
-                  id="sec-cover"
-                  className="relative overflow-hidden"
-                  style={{ backgroundColor: stageDark, color: "#faf6ef" }}
-                >
-                  {/* Top Editorial Portrait with Seamless Bottom Gradient Melt */}
-                  <div className="relative h-[430px] w-full overflow-hidden sm:h-[490px]">
-                    {isValidMediaSource(heroPhoto) && (
-                      /* eslint-disable-next-line @next/next/no-img-element */
-                      <img
-                        src={heroPhoto}
-                        alt={eventTitle}
-                        className="animate-ken-burns h-full w-full object-cover object-top"
-                      />
-                    )}
-                    <div
-                      className="absolute inset-0"
-                      style={{
-                        background: `linear-gradient(180deg, rgba(12,10,9,0.28) 0%, rgba(12,10,9,0.12) 48%, ${stageDark} 100%)`,
-                      }}
-                    />
-                    <AmbientDustOverlay color={accent} />
-
-                    {/* Top subtle crest */}
-                    <div className="absolute inset-x-0 top-5 flex justify-center">
-                      <span
-                        className="rounded-full border px-3.5 py-1 text-[9px] font-semibold uppercase tracking-[0.28em] backdrop-blur-sm"
+                return (
+                  <section
+                    key={section.sectionKey}
+                    id="sec-cover"
+                    className="relative overflow-hidden"
+                    style={{ backgroundColor: stageDark, color: "#faf6ef" }}
+                  >
+                    {/* Top Editorial Portrait with Seamless Bottom Gradient Melt */}
+                    <div className="relative h-[430px] w-full overflow-hidden sm:h-[490px]">
+                      {isValidMediaSource(heroPhoto) && (
+                        /* eslint-disable-next-line @next/next/no-img-element */
+                        <img
+                          src={heroPhoto}
+                          alt={eventTitle}
+                          className="animate-ken-burns h-full w-full object-cover object-top"
+                        />
+                      )}
+                      <div
+                        className="absolute inset-0"
                         style={{
-                          borderColor: `${accent}55`,
-                          backgroundColor: "rgba(15,12,10,0.38)",
-                          color: "#f5e6c8",
+                          background: `linear-gradient(180deg, rgba(12,10,9,0.28) 0%, rgba(12,10,9,0.12) 48%, ${stageDark} 100%)`,
                         }}
-                      >
-                        {eyebrowText}
-                      </span>
-                    </div>
+                      />
+                      <AmbientDustOverlay color={accent} />
 
-                    {/* Overlapping Script Title at the bottom of the portrait */}
-                    <div className="absolute inset-x-0 bottom-4 px-6 text-center">
-                      <h2
-                        className={cn(
-                          "drop-shadow-[0_4px_16px_rgba(0,0,0,0.6)]",
-                          preset === "editorial_noir"
-                            ? "font-display text-4xl font-semibold italic tracking-wide text-white sm:text-5xl"
-                            : "font-script text-5xl text-[#fffaf0] sm:text-6xl"
-                        )}
-                      >
-                        {eventTitle}
-                      </h2>
-                    </div>
-                  </div>
-
-                  {/* Greeting, Intro Narrative & Architectural Date Lockup */}
-                  <CinematicReveal className="relative z-10 px-7 pb-14 pt-3 text-center sm:px-10">
-                    <LuxuryDivider color={accent} variant={ornamentVariant === "minimal" ? "minimal" : "floral"} />
-
-                    {salutation && (
-                      <p
-                        className={cn(
-                          "mt-4",
-                          isArabicSalutation
-                            ? "font-arabic text-2xl leading-loose text-[#f5e4c3]"
-                            : "font-display text-lg italic tracking-wide text-[#f5e4c3]"
-                        )}
-                      >
-                        {salutation}
-                      </p>
-                    )}
-
-                    {asString(data.event_subtitle) && (
-                      <p className="mx-auto mt-3 max-w-md text-xs leading-relaxed text-white/80 sm:text-[13px]">
-                        {asString(data.event_subtitle)}
-                      </p>
-                    )}
-
-                    {(dateNumeric || asString(data.event_date_label)) && (
-                      <div className="mt-7 inline-block border-y py-3 px-6" style={{ borderColor: `${accent}45` }}>
-                        <p
-                          className="font-display text-2xl font-medium tracking-[0.22em] sm:text-3xl"
-                          style={{ color: "#fff8eb" }}
-                        >
-                          {dateNumeric || asString(data.event_date_label)}
-                        </p>
-                      </div>
-                    )}
-                  </CinematicReveal>
-                </section>
-              );
-            }
-
-            // ---------------------------------------------------------------
-            // COUPLE PROFILE — Arched Portraits, Botanical/Royal Filigree
-            // ---------------------------------------------------------------
-            case "couple_profile": {
-              const bridePhoto = asString(
-                data.bride_photo_url,
-                "/images/templates/wedding-royal-bride.jpg"
-              );
-              const groomPhoto = asString(
-                data.groom_photo_url,
-                "/images/templates/wedding-royal-groom.jpg"
-              );
-              const brideIg = asString(data.bride_instagram);
-              const groomIg = asString(data.groom_instagram);
-
-              return (
-                <section
-                  key={section.sectionKey}
-                  id="sec-profile"
-                  className="relative overflow-hidden px-5 py-14 sm:px-8"
-                  style={{ backgroundColor: bgLight }}
-                >
-                  <SectionBackgroundLayer
-                    imageUrl={resolvedBg.imageUrl}
-                    tintColor={bgLight}
-                    opacity={resolvedBgOpacity}
-                  />
-                  {!resolvedBg.imageUrl && (
-                    <OrnamentalBackdropPattern color={primary} variant={patternVariant} />
-                  )}
-
-                  <CinematicReveal
-                    className={cn(
-                      "relative mx-auto max-w-lg border px-6 py-12 text-center shadow-[0_20px_60px_rgba(0,0,0,0.07)] sm:px-10",
-                      archCardRadius
-                    )}
-                  >
-                    <div
-                      className={cn("absolute inset-0 -z-10", archCardRadius)}
-                      style={{ backgroundColor: surface }}
-                    />
-                    <div
-                      className={cn(
-                        "pointer-events-none absolute inset-2.5 border",
-                        archCardRadius
-                      )}
-                      style={{ borderColor: `${accent}38` }}
-                    />
-
-                    {/* Corner Flourishes */}
-                    {ornamentVariant !== "minimal" && (
-                      <>
-                        <div className="absolute left-2 top-2">
-                          <CornerFlourish color={accent} position="tl" variant={ornamentVariant} />
-                        </div>
-                        <div className="absolute right-2 top-2">
-                          <CornerFlourish color={accent} position="tr" variant={ornamentVariant} />
-                        </div>
-                        <div className="absolute bottom-2 left-2">
-                          <CornerFlourish color={accent} position="bl" variant={ornamentVariant} />
-                        </div>
-                        <div className="absolute bottom-2 right-2">
-                          <CornerFlourish color={accent} position="br" variant={ornamentVariant} />
-                        </div>
-                      </>
-                    )}
-
-                    <p
-                      className="text-[10px] font-semibold uppercase tracking-[0.28em]"
-                      style={{ color: accent }}
-                    >
-                      Mempelai Berbahagia
-                    </p>
-                    <LuxuryDivider color={accent} variant={ornamentVariant === "minimal" ? "minimal" : "floral"} />
-
-                    {/* Bride */}
-                    <CinematicReveal
-                      variant="slide-left"
-                      delayMs={80}
-                      className="mt-6 flex flex-col items-center"
-                    >
-                      {isValidMediaSource(bridePhoto) && (
-                        <div className="relative p-1.5">
-                          <div
-                            className={cn(
-                              "pointer-events-none absolute inset-0 border",
-                              portraitFrameRadius
-                            )}
-                            style={{ borderColor: accent }}
-                          />
-                          <div
-                            className={cn(
-                              "h-56 w-44 overflow-hidden shadow-md sm:h-64 sm:w-48",
-                              portraitFrameRadius
-                            )}
-                          >
-                            {/* eslint-disable-next-line @next/next/no-img-element */}
-                            <img
-                              src={bridePhoto}
-                              alt={asString(data.bride_full_name)}
-                              className="h-full w-full object-cover object-top transition duration-700 hover:scale-105"
-                            />
-                          </div>
-                        </div>
-                      )}
-
-                      <h3
-                        className="mt-5 font-display text-2xl font-bold tracking-tight sm:text-3xl"
-                        style={{ color: primary }}
-                      >
-                        {asString(data.bride_full_name, "Nama Mempelai Wanita")}
-                      </h3>
-                      {asString(data.bride_parents) && (
-                        <p className="mt-2 max-w-xs text-xs leading-relaxed opacity-80">
-                          {asString(data.bride_parents)}
-                        </p>
-                      )}
-                      {brideIg && (
+                      {/* Top subtle crest */}
+                      <div className="absolute inset-x-0 top-5 flex justify-center">
                         <span
-                          className="mt-3.5 inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[11px] font-medium text-white shadow-sm"
-                          style={{ backgroundColor: primary }}
-                        >
-                          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="h-3 w-3"><rect x="2" y="2" width="20" height="20" rx="5" /><circle cx="12" cy="12" r="4" /><circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none" /></svg>
-                          {brideIg}
-                        </span>
-                      )}
-                    </CinematicReveal>
-
-                    {/* Ampersand Crest */}
-                    <CinematicReveal
-                      variant="zoom-in"
-                      delayMs={120}
-                      className="my-8 flex items-center justify-center gap-4"
-                    >
-                      <span className="h-px w-12 opacity-30" style={{ backgroundColor: accent }} />
-                      <span
-                        className="font-script text-4xl"
-                        style={{ color: accent }}
-                      >
-                        &amp;
-                      </span>
-                      <span className="h-px w-12 opacity-30" style={{ backgroundColor: accent }} />
-                    </CinematicReveal>
-
-                    {/* Groom */}
-                    <CinematicReveal
-                      variant="slide-right"
-                      delayMs={160}
-                      className="flex flex-col items-center"
-                    >
-                      {isValidMediaSource(groomPhoto) && (
-                        <div className="relative p-1.5">
-                          <div
-                            className={cn(
-                              "pointer-events-none absolute inset-0 border",
-                              portraitFrameRadius
-                            )}
-                            style={{ borderColor: accent }}
-                          />
-                          <div
-                            className={cn(
-                              "h-56 w-44 overflow-hidden shadow-md sm:h-64 sm:w-48",
-                              portraitFrameRadius
-                            )}
-                          >
-                            {/* eslint-disable-next-line @next/next/no-img-element */}
-                            <img
-                              src={groomPhoto}
-                              alt={asString(data.groom_full_name)}
-                              className="h-full w-full object-cover object-top transition duration-700 hover:scale-105"
-                            />
-                          </div>
-                        </div>
-                      )}
-
-                      <h3
-                        className="mt-5 font-display text-2xl font-bold tracking-tight sm:text-3xl"
-                        style={{ color: primary }}
-                      >
-                        {asString(data.groom_full_name, "Nama Mempelai Pria")}
-                      </h3>
-                      {asString(data.groom_parents) && (
-                        <p className="mt-2 max-w-xs text-xs leading-relaxed opacity-80">
-                          {asString(data.groom_parents)}
-                        </p>
-                      )}
-                      {groomIg && (
-                        <span
-                          className="mt-3.5 inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[11px] font-medium text-white shadow-sm"
-                          style={{ backgroundColor: primary }}
-                        >
-                          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="h-3 w-3"><rect x="2" y="2" width="20" height="20" rx="5" /><circle cx="12" cy="12" r="4" /><circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none" /></svg>
-                          {groomIg}
-                        </span>
-                      )}
-                    </CinematicReveal>
-                  </CinematicReveal>
-                </section>
-              );
-            }
-
-            // ---------------------------------------------------------------
-            // MULTI-CATEGORY PROFILES (Birthday, Pengajian, Aqiqah, Khitan, Wisuda)
-            // ---------------------------------------------------------------
-            case "birthday_profile":
-            case "pengajian_info":
-            case "aqiqah_profile":
-            case "khitan_profile":
-            case "graduation_profile": {
-              const profilePhoto = asString(data.profile_photo_url, coverPhoto);
-
-              return (
-                <section
-                  key={section.sectionKey}
-                  id="sec-profile"
-                  className="relative overflow-hidden px-5 py-14 sm:px-8"
-                  style={{ backgroundColor: bgLight }}
-                >
-                  <SectionBackgroundLayer
-                    imageUrl={resolvedBg.imageUrl}
-                    tintColor={bgLight}
-                    opacity={resolvedBgOpacity}
-                  />
-                  {!resolvedBg.imageUrl && (
-                    <OrnamentalBackdropPattern color={primary} variant={patternVariant} />
-                  )}
-                  <CinematicReveal
-                    className={cn(
-                      "relative mx-auto max-w-lg border px-6 py-11 text-center shadow-[0_18px_50px_rgba(0,0,0,0.06)] sm:px-10",
-                      archCardRadius
-                    )}
-                  >
-                    <div
-                      className={cn("absolute inset-0 -z-10", archCardRadius)}
-                      style={{ backgroundColor: surface }}
-                    />
-                    <div
-                      className={cn(
-                        "pointer-events-none absolute inset-2.5 border",
-                        archCardRadius
-                      )}
-                      style={{ borderColor: `${accent}38` }}
-                    />
-
-                    {section.componentKey === "birthday_profile" && (
-                      <>
-                        <PartyPopper className="mx-auto h-5 w-5" style={{ color: accent }} />
-                        {isValidMediaSource(profilePhoto) && (
-                          <div className="mx-auto mt-4 h-44 w-44 overflow-hidden rounded-full border-2 p-1" style={{ borderColor: accent }}>
-                            {/* eslint-disable-next-line @next/next/no-img-element */}
-                            <img src={profilePhoto} alt={asString(data.celebrant_name)} className="h-full w-full rounded-full object-cover" />
-                          </div>
-                        )}
-                        <h3 className="mt-5 font-display text-3xl font-bold" style={{ color: primary }}>
-                          {asString(data.celebrant_name)}
-                        </h3>
-                        {data.celebrant_age !== undefined && data.celebrant_age !== "" && (
-                          <p className="mt-1.5 font-display text-base italic font-semibold" style={{ color: accent }}>
-                            Merayakan Usia ke-{String(data.celebrant_age)} Tahun
-                          </p>
-                        )}
-                        <LuxuryDivider color={accent} />
-                        <div className="mt-4 grid grid-cols-2 gap-3 text-xs">
-                          <div className="rounded-2xl border p-3.5" style={{ backgroundColor: bgLight, borderColor: `${accent}30` }}>
-                            <p className="text-[10px] uppercase tracking-widest opacity-60">Tema Soirée</p>
-                            <p className="mt-1 font-semibold">{asString(data.party_theme, "-")}</p>
-                          </div>
-                          <div className="rounded-2xl border p-3.5" style={{ backgroundColor: bgLight, borderColor: `${accent}30` }}>
-                            <p className="text-[10px] uppercase tracking-widest opacity-60">Dress Code</p>
-                            <p className="mt-1 font-semibold">{asString(data.dress_code, "-")}</p>
-                          </div>
-                        </div>
-                      </>
-                    )}
-
-                    {section.componentKey === "pengajian_info" && (
-                      <>
-                        <BookOpen className="mx-auto h-5 w-5" style={{ color: accent }} />
-                        <p className="mt-2 text-[10px] font-semibold uppercase tracking-[0.26em]" style={{ color: accent }}>
-                          Tausiyah &amp; Majelis Ilmu
-                        </p>
-                        {isValidMediaSource(profilePhoto) && (
-                          <div className="mx-auto mt-4 h-36 w-36 overflow-hidden rounded-t-full rounded-b-2xl border p-1" style={{ borderColor: accent }}>
-                            {/* eslint-disable-next-line @next/next/no-img-element */}
-                            <img src={profilePhoto} alt={asString(data.speaker_name)} className="h-full w-full rounded-t-full rounded-b-xl object-cover" />
-                          </div>
-                        )}
-                        <h3 className="mt-3 font-display text-2xl font-bold sm:text-3xl" style={{ color: primary }}>
-                          {asString(data.speaker_name)}
-                        </h3>
-                        <LuxuryDivider color={accent} />
-                        <p className="mt-2 font-display text-lg italic leading-relaxed" style={{ color: primary }}>
-                          &ldquo;{asString(data.kajian_topic)}&rdquo;
-                        </p>
-                        {asString(data.organizer_name) && (
-                          <p className="mt-4 text-xs opacity-80">
-                            Shahibul Hajat: <strong>{asString(data.organizer_name)}</strong>
-                          </p>
-                        )}
-                        {asString(data.contact_phone) && (
-                          <p className="mt-1 text-xs opacity-70">
-                            Narahubung: {asString(data.contact_phone)}
-                          </p>
-                        )}
-                      </>
-                    )}
-
-                    {section.componentKey === "aqiqah_profile" && (
-                      <>
-                        <p className="text-[10px] font-semibold uppercase tracking-[0.28em]" style={{ color: accent }}>
-                          Alhamdulillah Telah Lahir
-                        </p>
-                        {isValidMediaSource(profilePhoto) && (
-                          <div className="mx-auto mt-4 h-40 w-40 overflow-hidden rounded-full border p-1" style={{ borderColor: accent }}>
-                            {/* eslint-disable-next-line @next/next/no-img-element */}
-                            <img src={profilePhoto} alt={asString(data.baby_name)} className="h-full w-full rounded-full object-cover" />
-                          </div>
-                        )}
-                        <h3 className="mt-4 font-display text-3xl font-bold" style={{ color: primary }}>
-                          {asString(data.baby_name)}
-                        </h3>
-                        {asString(data.baby_birth_date) && (
-                          <p className="mt-1.5 text-xs font-medium opacity-75">
-                            {asString(data.baby_birth_date)}
-                          </p>
-                        )}
-                        <LuxuryDivider color={accent} />
-                        <p className="mx-auto mt-2 max-w-sm text-xs italic leading-relaxed opacity-85">
-                          &ldquo;{asString(data.baby_name_meaning)}&rdquo;
-                        </p>
-                        {asString(data.parents_names) && (
-                          <p className="mt-4 text-xs font-semibold" style={{ color: primary }}>
-                            Putri/Putra dari {asString(data.parents_names)}
-                          </p>
-                        )}
-                      </>
-                    )}
-
-                    {section.componentKey === "khitan_profile" && (
-                      <>
-                        <p className="text-[10px] font-semibold uppercase tracking-[0.28em]" style={{ color: accent }}>
-                          Putra Kebanggaan Kami
-                        </p>
-                        {isValidMediaSource(profilePhoto) && (
-                          <div className="mx-auto mt-4 h-44 w-36 overflow-hidden rounded-t-full rounded-b-2xl border p-1" style={{ borderColor: accent }}>
-                            {/* eslint-disable-next-line @next/next/no-img-element */}
-                            <img src={profilePhoto} alt={asString(data.child_name)} className="h-full w-full rounded-t-full rounded-b-xl object-cover object-top" />
-                          </div>
-                        )}
-                        <h3 className="mt-4 font-display text-3xl font-bold" style={{ color: primary }}>
-                          {asString(data.child_name)}
-                        </h3>
-                        {asString(data.child_parents) && (
-                          <p className="mt-1.5 text-xs font-medium opacity-80">
-                            Putra dari {asString(data.child_parents)}
-                          </p>
-                        )}
-                        <LuxuryDivider color={accent} />
-                        {asString(data.child_prayer) && (
-                          <p className="mx-auto mt-2 max-w-sm text-xs leading-relaxed opacity-85">
-                            {asString(data.child_prayer)}
-                          </p>
-                        )}
-                      </>
-                    )}
-
-                    {section.componentKey === "graduation_profile" && (
-                      <>
-                        <GraduationCap className="mx-auto h-6 w-6" style={{ color: accent }} />
-                        <p className="mt-2 text-[10px] font-semibold uppercase tracking-[0.26em]" style={{ color: accent }}>
-                          Syukuran Kelulusan
-                        </p>
-                        {isValidMediaSource(profilePhoto) && (
-                          <div className="mx-auto mt-4 h-44 w-36 overflow-hidden rounded-t-full rounded-b-2xl border p-1" style={{ borderColor: accent }}>
-                            {/* eslint-disable-next-line @next/next/no-img-element */}
-                            <img src={profilePhoto} alt={asString(data.graduate_name)} className="h-full w-full rounded-t-full rounded-b-xl object-cover object-top" />
-                          </div>
-                        )}
-                        <h3 className="mt-4 font-display text-3xl font-bold" style={{ color: primary }}>
-                          {asString(data.graduate_name)}
-                        </h3>
-                        <p className="mt-1.5 font-display text-base italic font-semibold" style={{ color: accent }}>
-                          {asString(data.study_program)}
-                        </p>
-                        <LuxuryDivider color={accent} />
-                        <p className="mx-auto mt-2 max-w-sm text-xs leading-relaxed opacity-85">
-                          {asString(data.graduation_note)}
-                        </p>
-                      </>
-                    )}
-                  </CinematicReveal>
-                </section>
-              );
-            }
-
-            // ---------------------------------------------------------------
-            // COUNTDOWN — Sculpted Velvet/Gold Medallions & Save to Calendar
-            // ---------------------------------------------------------------
-            case "countdown": {
-              const calendarUrl = buildGoogleCalendarUrl(
-                eventTitle,
-                eventDatetimeIso,
-                asString(data.event_subtitle, `Undangan ${eventTitle}`),
-                asString(data.venue_name, "Lokasi Acara")
-              );
-
-              return (
-                <section
-                  key={section.sectionKey}
-                  className="relative overflow-hidden px-5 py-12 text-center"
-                  style={{ backgroundColor: surface }}
-                >
-                  <SectionBackgroundLayer
-                    imageUrl={resolvedBg.imageUrl}
-                    tintColor={surface}
-                    opacity={resolvedBgOpacity}
-                  />
-                  <CinematicReveal className="relative z-10 mx-auto max-w-md">
-                    <h3
-                      className={cn(
-                        preset === "editorial_noir"
-                          ? "font-display text-3xl font-semibold italic"
-                          : "font-script text-4xl sm:text-5xl"
-                      )}
-                      style={{ color: primary }}
-                    >
-                      {asString(data.countdown_heading, "Simpan Tanggalnya")}
-                    </h3>
-
-                    <div className="mt-6 grid grid-cols-4 gap-2.5 sm:gap-3.5">
-                      {[
-                        { label: "Hari", value: countdown?.days ?? 0 },
-                        { label: "Jam", value: countdown?.hours ?? 0 },
-                        { label: "Menit", value: countdown?.minutes ?? 0 },
-                        { label: "Detik", value: countdown?.seconds ?? 0 },
-                      ].map((unit) => (
-                        <div
-                          key={unit.label}
-                          className="flex flex-col items-center justify-center rounded-full border py-4 shadow-md"
+                          className="rounded-full border px-3.5 py-1 text-[9px] font-semibold uppercase tracking-[0.28em] backdrop-blur-sm"
                           style={{
-                            backgroundColor: stageDark,
-                            borderColor: `${accent}65`,
-                            color: "#fff8eb",
+                            borderColor: `${accent}55`,
+                            backgroundColor: "rgba(15,12,10,0.38)",
+                            color: "#f5e6c8",
                           }}
                         >
-                          <span className="font-display text-2xl font-bold leading-none sm:text-3xl">
-                            {String(unit.value).padStart(2, "0")}
-                          </span>
-                          <span
-                            className="mt-1.5 text-[10px] font-medium uppercase tracking-widest"
-                            style={{ color: accent }}
+                          {eyebrowText}
+                        </span>
+                      </div>
+
+                      {/* Overlapping Script Title at the bottom of the portrait */}
+                      <div className="absolute inset-x-0 bottom-4 px-6 text-center">
+                        <h2
+                          className={cn(
+                            "drop-shadow-[0_4px_16px_rgba(0,0,0,0.6)]",
+                            preset === "editorial_noir"
+                              ? "font-display text-4xl font-semibold italic tracking-wide text-white sm:text-5xl"
+                              : "font-script text-5xl text-[#fffaf0] sm:text-6xl"
+                          )}
+                        >
+                          {eventTitle}
+                        </h2>
+                      </div>
+                    </div>
+
+                    {/* Greeting, Intro Narrative & Architectural Date Lockup */}
+                    <CinematicReveal className="relative z-10 px-7 pb-14 pt-3 text-center sm:px-10">
+                      <LuxuryDivider color={accent} variant={ornamentVariant === "minimal" ? "minimal" : "floral"} />
+
+                      {salutation && (
+                        <p
+                          className={cn(
+                            "mt-4",
+                            isArabicSalutation
+                              ? "font-arabic text-2xl leading-loose text-[#f5e4c3]"
+                              : "font-display text-lg italic tracking-wide text-[#f5e4c3]"
+                          )}
+                        >
+                          {salutation}
+                        </p>
+                      )}
+
+                      {asString(data.event_subtitle) && (
+                        <p className="mx-auto mt-3 max-w-md text-xs leading-relaxed text-white/80 sm:text-[13px]">
+                          {asString(data.event_subtitle)}
+                        </p>
+                      )}
+
+                      {(dateNumeric || asString(data.event_date_label)) && (
+                        <div className="mt-7 inline-block border-y py-3 px-6" style={{ borderColor: `${accent}45` }}>
+                          <p
+                            className="font-display text-2xl font-medium tracking-[0.22em] sm:text-3xl"
+                            style={{ color: "#fff8eb" }}
                           >
-                            {unit.label}
-                          </span>
+                            {dateNumeric || asString(data.event_date_label)}
+                          </p>
                         </div>
-                      ))}
-                    </div>
+                      )}
+                    </CinematicReveal>
+                  </section>
+                );
+              }
 
-                    <div className="mt-6">
-                      <a
-                        href={calendarUrl}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="inline-flex items-center gap-2 rounded-full border px-5 py-2 text-[11px] font-semibold uppercase tracking-wider transition hover:opacity-85"
-                        style={{
-                          borderColor: `${primary}35`,
-                          color: primary,
-                        }}
-                      >
-                        <CalendarPlus className="h-3.5 w-3.5" style={{ color: accent }} />
-                        Simpan ke Google Calendar
-                      </a>
-                    </div>
-                  </CinematicReveal>
-                </section>
-              );
-            }
+              // ---------------------------------------------------------------
+              // COUPLE PROFILE — Arched Portraits, Botanical/Royal Filigree
+              // ---------------------------------------------------------------
+              case "couple_profile": {
+                const bridePhoto = asString(
+                  data.bride_photo_url,
+                  "/images/templates/wedding-royal-bride.jpg"
+                );
+                const groomPhoto = asString(
+                  data.groom_photo_url,
+                  "/images/templates/wedding-royal-groom.jpg"
+                );
+                const brideIg = asString(data.bride_instagram);
+                const groomIg = asString(data.groom_instagram);
 
-            // ---------------------------------------------------------------
-            // EVENT DETAILS — Architectural Date Spine & Per-Session Maps
-            // ---------------------------------------------------------------
-            case "event_details": {
-              const sessions = asRepeater(data.event_sessions);
-              return (
-                <section
-                  key={section.sectionKey}
-                  id="sec-events"
-                  className="relative overflow-hidden px-5 py-14 sm:px-8"
-                  style={{ backgroundColor: bgLight }}
-                >
-                  <SectionBackgroundLayer
-                    imageUrl={resolvedBg.imageUrl}
-                    tintColor={bgLight}
-                    opacity={resolvedBgOpacity}
-                  />
-                  {!resolvedBg.imageUrl && (
-                    <OrnamentalBackdropPattern color={primary} variant={patternVariant} />
-                  )}
-
-                  <CinematicReveal
-                    className={cn(
-                      "relative mx-auto max-w-lg border px-6 py-12 shadow-[0_20px_60px_rgba(0,0,0,0.07)] sm:px-9",
-                      archCardRadius
-                    )}
+                return (
+                  <section
+                    key={section.sectionKey}
+                    id="sec-profile"
+                    className="relative overflow-hidden px-5 py-14 sm:px-8"
+                    style={{ backgroundColor: bgLight }}
                   >
-                    <div
-                      className={cn("absolute inset-0 -z-10", archCardRadius)}
-                      style={{ backgroundColor: surface }}
+                    <SectionBackgroundLayer
+                      imageUrl={resolvedBg.imageUrl}
+                      tintColor={bgLight}
+                      opacity={resolvedBgOpacity}
                     />
-                    <div
+                    {!resolvedBg.imageUrl && (
+                      <OrnamentalBackdropPattern color={primary} variant={patternVariant} />
+                    )}
+
+                    <CinematicReveal
                       className={cn(
-                        "pointer-events-none absolute inset-2.5 border",
+                        "relative mx-auto max-w-lg border px-6 py-12 text-center shadow-[0_20px_60px_rgba(0,0,0,0.07)] sm:px-10",
                         archCardRadius
                       )}
-                      style={{ borderColor: `${accent}40` }}
-                    />
+                    >
+                      <div
+                        className={cn("absolute inset-0 -z-10", archCardRadius)}
+                        style={{ backgroundColor: surface }}
+                      />
+                      <div
+                        className={cn(
+                          "pointer-events-none absolute inset-2.5 border",
+                          archCardRadius
+                        )}
+                        style={{ borderColor: `${accent}38` }}
+                      />
 
-                    {ornamentVariant !== "minimal" && (
-                      <>
-                        <div className="absolute left-2 top-2">
-                          <CornerFlourish color={accent} position="tl" variant={ornamentVariant} />
-                        </div>
-                        <div className="absolute right-2 top-2">
-                          <CornerFlourish color={accent} position="tr" variant={ornamentVariant} />
-                        </div>
-                      </>
+                      {/* Corner Flourishes */}
+                      {ornamentVariant !== "minimal" && (
+                        <>
+                          <div className="absolute left-2 top-2">
+                            <CornerFlourish color={accent} position="tl" variant={ornamentVariant} />
+                          </div>
+                          <div className="absolute right-2 top-2">
+                            <CornerFlourish color={accent} position="tr" variant={ornamentVariant} />
+                          </div>
+                          <div className="absolute bottom-2 left-2">
+                            <CornerFlourish color={accent} position="bl" variant={ornamentVariant} />
+                          </div>
+                          <div className="absolute bottom-2 right-2">
+                            <CornerFlourish color={accent} position="br" variant={ornamentVariant} />
+                          </div>
+                        </>
+                      )}
+
+                      <p
+                        className="text-[10px] font-semibold uppercase tracking-[0.28em]"
+                        style={{ color: accent }}
+                      >
+                        Mempelai Berbahagia
+                      </p>
+                      <LuxuryDivider color={accent} variant={ornamentVariant === "minimal" ? "minimal" : "floral"} />
+
+                      {/* Bride */}
+                      <CinematicReveal
+                        variant="slide-left"
+                        delayMs={80}
+                        className="mt-6 flex flex-col items-center"
+                      >
+                        {isValidMediaSource(bridePhoto) && (
+                          <div className="relative p-1.5">
+                            <div
+                              className={cn(
+                                "pointer-events-none absolute inset-0 border",
+                                portraitFrameRadius
+                              )}
+                              style={{ borderColor: accent }}
+                            />
+                            <div
+                              className={cn(
+                                "h-56 w-44 overflow-hidden shadow-md sm:h-64 sm:w-48",
+                                portraitFrameRadius
+                              )}
+                            >
+                              {/* eslint-disable-next-line @next/next/no-img-element */}
+                              <img
+                                src={bridePhoto}
+                                alt={asString(data.bride_full_name)}
+                                className="h-full w-full object-cover object-top transition duration-700 hover:scale-105"
+                              />
+                            </div>
+                          </div>
+                        )}
+
+                        <h3
+                          className="mt-5 font-display text-2xl font-bold tracking-tight sm:text-3xl"
+                          style={{ color: primary }}
+                        >
+                          {asString(data.bride_full_name, "Nama Mempelai Wanita")}
+                        </h3>
+                        {asString(data.bride_parents) && (
+                          <p className="mt-2 max-w-xs text-xs leading-relaxed opacity-80">
+                            {asString(data.bride_parents)}
+                          </p>
+                        )}
+                        {brideIg && (
+                          <span
+                            className="mt-3.5 inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[11px] font-medium text-white shadow-sm"
+                            style={{ backgroundColor: primary }}
+                          >
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="h-3 w-3"><rect x="2" y="2" width="20" height="20" rx="5" /><circle cx="12" cy="12" r="4" /><circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none" /></svg>
+                            {brideIg}
+                          </span>
+                        )}
+                      </CinematicReveal>
+
+                      {/* Ampersand Crest */}
+                      <CinematicReveal
+                        variant="zoom-in"
+                        delayMs={120}
+                        className="my-8 flex items-center justify-center gap-4"
+                      >
+                        <span className="h-px w-12 opacity-30" style={{ backgroundColor: accent }} />
+                        <span
+                          className="font-script text-4xl"
+                          style={{ color: accent }}
+                        >
+                          &amp;
+                        </span>
+                        <span className="h-px w-12 opacity-30" style={{ backgroundColor: accent }} />
+                      </CinematicReveal>
+
+                      {/* Groom */}
+                      <CinematicReveal
+                        variant="slide-right"
+                        delayMs={160}
+                        className="flex flex-col items-center"
+                      >
+                        {isValidMediaSource(groomPhoto) && (
+                          <div className="relative p-1.5">
+                            <div
+                              className={cn(
+                                "pointer-events-none absolute inset-0 border",
+                                portraitFrameRadius
+                              )}
+                              style={{ borderColor: accent }}
+                            />
+                            <div
+                              className={cn(
+                                "h-56 w-44 overflow-hidden shadow-md sm:h-64 sm:w-48",
+                                portraitFrameRadius
+                              )}
+                            >
+                              {/* eslint-disable-next-line @next/next/no-img-element */}
+                              <img
+                                src={groomPhoto}
+                                alt={asString(data.groom_full_name)}
+                                className="h-full w-full object-cover object-top transition duration-700 hover:scale-105"
+                              />
+                            </div>
+                          </div>
+                        )}
+
+                        <h3
+                          className="mt-5 font-display text-2xl font-bold tracking-tight sm:text-3xl"
+                          style={{ color: primary }}
+                        >
+                          {asString(data.groom_full_name, "Nama Mempelai Pria")}
+                        </h3>
+                        {asString(data.groom_parents) && (
+                          <p className="mt-2 max-w-xs text-xs leading-relaxed opacity-80">
+                            {asString(data.groom_parents)}
+                          </p>
+                        )}
+                        {groomIg && (
+                          <span
+                            className="mt-3.5 inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[11px] font-medium text-white shadow-sm"
+                            style={{ backgroundColor: primary }}
+                          >
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="h-3 w-3"><rect x="2" y="2" width="20" height="20" rx="5" /><circle cx="12" cy="12" r="4" /><circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none" /></svg>
+                            {groomIg}
+                          </span>
+                        )}
+                      </CinematicReveal>
+                    </CinematicReveal>
+                  </section>
+                );
+              }
+
+              // ---------------------------------------------------------------
+              // MULTI-CATEGORY PROFILES (Birthday, Pengajian, Aqiqah, Khitan, Wisuda)
+              // ---------------------------------------------------------------
+              case "birthday_profile":
+              case "pengajian_info":
+              case "aqiqah_profile":
+              case "khitan_profile":
+              case "graduation_profile": {
+                const profilePhoto = asString(data.profile_photo_url, coverPhoto);
+
+                return (
+                  <section
+                    key={section.sectionKey}
+                    id="sec-profile"
+                    className="relative overflow-hidden px-5 py-14 sm:px-8"
+                    style={{ backgroundColor: bgLight }}
+                  >
+                    <SectionBackgroundLayer
+                      imageUrl={resolvedBg.imageUrl}
+                      tintColor={bgLight}
+                      opacity={resolvedBgOpacity}
+                    />
+                    {!resolvedBg.imageUrl && (
+                      <OrnamentalBackdropPattern color={primary} variant={patternVariant} />
+                    )}
+                    <CinematicReveal
+                      className={cn(
+                        "relative mx-auto max-w-lg border px-6 py-11 text-center shadow-[0_18px_50px_rgba(0,0,0,0.06)] sm:px-10",
+                        archCardRadius
+                      )}
+                    >
+                      <div
+                        className={cn("absolute inset-0 -z-10", archCardRadius)}
+                        style={{ backgroundColor: surface }}
+                      />
+                      <div
+                        className={cn(
+                          "pointer-events-none absolute inset-2.5 border",
+                          archCardRadius
+                        )}
+                        style={{ borderColor: `${accent}38` }}
+                      />
+
+                      {section.componentKey === "birthday_profile" && (
+                        <>
+                          <PartyPopper className="mx-auto h-5 w-5" style={{ color: accent }} />
+                          {isValidMediaSource(profilePhoto) && (
+                            <div className="mx-auto mt-4 h-44 w-44 overflow-hidden rounded-full border-2 p-1" style={{ borderColor: accent }}>
+                              {/* eslint-disable-next-line @next/next/no-img-element */}
+                              <img src={profilePhoto} alt={asString(data.celebrant_name)} className="h-full w-full rounded-full object-cover" />
+                            </div>
+                          )}
+                          <h3 className="mt-5 font-display text-3xl font-bold" style={{ color: primary }}>
+                            {asString(data.celebrant_name)}
+                          </h3>
+                          {data.celebrant_age !== undefined && data.celebrant_age !== "" && (
+                            <p className="mt-1.5 font-display text-base italic font-semibold" style={{ color: accent }}>
+                              Merayakan Usia ke-{String(data.celebrant_age)} Tahun
+                            </p>
+                          )}
+                          <LuxuryDivider color={accent} />
+                          <div className="mt-4 grid grid-cols-2 gap-3 text-xs">
+                            <div className="rounded-2xl border p-3.5" style={{ backgroundColor: bgLight, borderColor: `${accent}30` }}>
+                              <p className="text-[10px] uppercase tracking-widest opacity-60">Tema Soirée</p>
+                              <p className="mt-1 font-semibold">{asString(data.party_theme, "-")}</p>
+                            </div>
+                            <div className="rounded-2xl border p-3.5" style={{ backgroundColor: bgLight, borderColor: `${accent}30` }}>
+                              <p className="text-[10px] uppercase tracking-widest opacity-60">Dress Code</p>
+                              <p className="mt-1 font-semibold">{asString(data.dress_code, "-")}</p>
+                            </div>
+                          </div>
+                        </>
+                      )}
+
+                      {section.componentKey === "pengajian_info" && (
+                        <>
+                          <BookOpen className="mx-auto h-5 w-5" style={{ color: accent }} />
+                          <p className="mt-2 text-[10px] font-semibold uppercase tracking-[0.26em]" style={{ color: accent }}>
+                            Tausiyah &amp; Majelis Ilmu
+                          </p>
+                          {isValidMediaSource(profilePhoto) && (
+                            <div className="mx-auto mt-4 h-36 w-36 overflow-hidden rounded-t-full rounded-b-2xl border p-1" style={{ borderColor: accent }}>
+                              {/* eslint-disable-next-line @next/next/no-img-element */}
+                              <img src={profilePhoto} alt={asString(data.speaker_name)} className="h-full w-full rounded-t-full rounded-b-xl object-cover" />
+                            </div>
+                          )}
+                          <h3 className="mt-3 font-display text-2xl font-bold sm:text-3xl" style={{ color: primary }}>
+                            {asString(data.speaker_name)}
+                          </h3>
+                          <LuxuryDivider color={accent} />
+                          <p className="mt-2 font-display text-lg italic leading-relaxed" style={{ color: primary }}>
+                            &ldquo;{asString(data.kajian_topic)}&rdquo;
+                          </p>
+                          {asString(data.organizer_name) && (
+                            <p className="mt-4 text-xs opacity-80">
+                              Shahibul Hajat: <strong>{asString(data.organizer_name)}</strong>
+                            </p>
+                          )}
+                          {asString(data.contact_phone) && (
+                            <p className="mt-1 text-xs opacity-70">
+                              Narahubung: {asString(data.contact_phone)}
+                            </p>
+                          )}
+                        </>
+                      )}
+
+                      {section.componentKey === "aqiqah_profile" && (
+                        <>
+                          <p className="text-[10px] font-semibold uppercase tracking-[0.28em]" style={{ color: accent }}>
+                            Alhamdulillah Telah Lahir
+                          </p>
+                          {isValidMediaSource(profilePhoto) && (
+                            <div className="mx-auto mt-4 h-40 w-40 overflow-hidden rounded-full border p-1" style={{ borderColor: accent }}>
+                              {/* eslint-disable-next-line @next/next/no-img-element */}
+                              <img src={profilePhoto} alt={asString(data.baby_name)} className="h-full w-full rounded-full object-cover" />
+                            </div>
+                          )}
+                          <h3 className="mt-4 font-display text-3xl font-bold" style={{ color: primary }}>
+                            {asString(data.baby_name)}
+                          </h3>
+                          {asString(data.baby_birth_date) && (
+                            <p className="mt-1.5 text-xs font-medium opacity-75">
+                              {asString(data.baby_birth_date)}
+                            </p>
+                          )}
+                          <LuxuryDivider color={accent} />
+                          <p className="mx-auto mt-2 max-w-sm text-xs italic leading-relaxed opacity-85">
+                            &ldquo;{asString(data.baby_name_meaning)}&rdquo;
+                          </p>
+                          {asString(data.parents_names) && (
+                            <p className="mt-4 text-xs font-semibold" style={{ color: primary }}>
+                              Putri/Putra dari {asString(data.parents_names)}
+                            </p>
+                          )}
+                        </>
+                      )}
+
+                      {section.componentKey === "khitan_profile" && (
+                        <>
+                          <p className="text-[10px] font-semibold uppercase tracking-[0.28em]" style={{ color: accent }}>
+                            Putra Kebanggaan Kami
+                          </p>
+                          {isValidMediaSource(profilePhoto) && (
+                            <div className="mx-auto mt-4 h-44 w-36 overflow-hidden rounded-t-full rounded-b-2xl border p-1" style={{ borderColor: accent }}>
+                              {/* eslint-disable-next-line @next/next/no-img-element */}
+                              <img src={profilePhoto} alt={asString(data.child_name)} className="h-full w-full rounded-t-full rounded-b-xl object-cover object-top" />
+                            </div>
+                          )}
+                          <h3 className="mt-4 font-display text-3xl font-bold" style={{ color: primary }}>
+                            {asString(data.child_name)}
+                          </h3>
+                          {asString(data.child_parents) && (
+                            <p className="mt-1.5 text-xs font-medium opacity-80">
+                              Putra dari {asString(data.child_parents)}
+                            </p>
+                          )}
+                          <LuxuryDivider color={accent} />
+                          {asString(data.child_prayer) && (
+                            <p className="mx-auto mt-2 max-w-sm text-xs leading-relaxed opacity-85">
+                              {asString(data.child_prayer)}
+                            </p>
+                          )}
+                        </>
+                      )}
+
+                      {section.componentKey === "graduation_profile" && (
+                        <>
+                          <GraduationCap className="mx-auto h-6 w-6" style={{ color: accent }} />
+                          <p className="mt-2 text-[10px] font-semibold uppercase tracking-[0.26em]" style={{ color: accent }}>
+                            Syukuran Kelulusan
+                          </p>
+                          {isValidMediaSource(profilePhoto) && (
+                            <div className="mx-auto mt-4 h-44 w-36 overflow-hidden rounded-t-full rounded-b-2xl border p-1" style={{ borderColor: accent }}>
+                              {/* eslint-disable-next-line @next/next/no-img-element */}
+                              <img src={profilePhoto} alt={asString(data.graduate_name)} className="h-full w-full rounded-t-full rounded-b-xl object-cover object-top" />
+                            </div>
+                          )}
+                          <h3 className="mt-4 font-display text-3xl font-bold" style={{ color: primary }}>
+                            {asString(data.graduate_name)}
+                          </h3>
+                          <p className="mt-1.5 font-display text-base italic font-semibold" style={{ color: accent }}>
+                            {asString(data.study_program)}
+                          </p>
+                          <LuxuryDivider color={accent} />
+                          <p className="mx-auto mt-2 max-w-sm text-xs leading-relaxed opacity-85">
+                            {asString(data.graduation_note)}
+                          </p>
+                        </>
+                      )}
+                    </CinematicReveal>
+                  </section>
+                );
+              }
+
+              // ---------------------------------------------------------------
+              // COUNTDOWN — Sculpted Velvet/Gold Medallions & Save to Calendar
+              // ---------------------------------------------------------------
+              case "countdown": {
+                const calendarUrl = buildGoogleCalendarUrl(
+                  eventTitle,
+                  eventDatetimeIso,
+                  asString(data.event_subtitle, `Undangan ${eventTitle}`),
+                  asString(data.venue_name, "Lokasi Acara")
+                );
+
+                return (
+                  <section
+                    key={section.sectionKey}
+                    className="relative overflow-hidden px-5 py-12 text-center"
+                    style={{ backgroundColor: surface }}
+                  >
+                    <SectionBackgroundLayer
+                      imageUrl={resolvedBg.imageUrl}
+                      tintColor={surface}
+                      opacity={resolvedBgOpacity}
+                    />
+                    <CinematicReveal className="relative z-10 mx-auto max-w-md">
+                      <h3
+                        className={cn(
+                          preset === "editorial_noir"
+                            ? "font-display text-3xl font-semibold italic"
+                            : "font-script text-4xl sm:text-5xl"
+                        )}
+                        style={{ color: primary }}
+                      >
+                        {asString(data.countdown_heading, "Simpan Tanggalnya")}
+                      </h3>
+
+                      <div className="mt-6 grid grid-cols-4 gap-2.5 sm:gap-3.5">
+                        {[
+                          { label: "Hari", value: countdown?.days ?? 0 },
+                          { label: "Jam", value: countdown?.hours ?? 0 },
+                          { label: "Menit", value: countdown?.minutes ?? 0 },
+                          { label: "Detik", value: countdown?.seconds ?? 0 },
+                        ].map((unit) => (
+                          <div
+                            key={unit.label}
+                            className="flex flex-col items-center justify-center rounded-full border py-4 shadow-md"
+                            style={{
+                              backgroundColor: stageDark,
+                              borderColor: `${accent}65`,
+                              color: "#fff8eb",
+                            }}
+                          >
+                            <span className="font-display text-2xl font-bold leading-none sm:text-3xl">
+                              {String(unit.value).padStart(2, "0")}
+                            </span>
+                            <span
+                              className="mt-1.5 text-[10px] font-medium uppercase tracking-widest"
+                              style={{ color: accent }}
+                            >
+                              {unit.label}
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+
+                      <div className="mt-6">
+                        <a
+                          href={calendarUrl}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="inline-flex items-center gap-2 rounded-full border px-5 py-2 text-[11px] font-semibold uppercase tracking-wider transition hover:opacity-85"
+                          style={{
+                            borderColor: `${primary}35`,
+                            color: primary,
+                          }}
+                        >
+                          <CalendarPlus className="h-3.5 w-3.5" style={{ color: accent }} />
+                          Simpan ke Google Calendar
+                        </a>
+                      </div>
+                    </CinematicReveal>
+                  </section>
+                );
+              }
+
+              // ---------------------------------------------------------------
+              // EVENT DETAILS — Architectural Date Spine & Per-Session Maps
+              // ---------------------------------------------------------------
+              case "event_details": {
+                const sessions = asRepeater(data.event_sessions);
+                return (
+                  <section
+                    key={section.sectionKey}
+                    id="sec-events"
+                    className="relative overflow-hidden px-5 py-14 sm:px-8"
+                    style={{ backgroundColor: bgLight }}
+                  >
+                    <SectionBackgroundLayer
+                      imageUrl={resolvedBg.imageUrl}
+                      tintColor={bgLight}
+                      opacity={resolvedBgOpacity}
+                    />
+                    {!resolvedBg.imageUrl && (
+                      <OrnamentalBackdropPattern color={primary} variant={patternVariant} />
                     )}
 
-                    <div className="space-y-8">
-                      {sessions.map((item, idx) => {
-                        const dayNum =
-                          item.dayNumber ||
-                          asString(data.event_date_numeric).split(/[|·/]/)[0]?.trim() ||
-                          String(idx + 1).padStart(2, "0");
+                    <CinematicReveal
+                      className={cn(
+                        "relative mx-auto max-w-lg border px-6 py-12 shadow-[0_20px_60px_rgba(0,0,0,0.07)] sm:px-9",
+                        archCardRadius
+                      )}
+                    >
+                      <div
+                        className={cn("absolute inset-0 -z-10", archCardRadius)}
+                        style={{ backgroundColor: surface }}
+                      />
+                      <div
+                        className={cn(
+                          "pointer-events-none absolute inset-2.5 border",
+                          archCardRadius
+                        )}
+                        style={{ borderColor: `${accent}40` }}
+                      />
 
-                        return (
-                          <div key={idx}>
-                            {idx > 0 && (
-                              <div className="mb-8 flex items-center justify-center gap-3">
-                                <span
-                                  className="h-px flex-1 opacity-25"
-                                  style={{ backgroundColor: primary }}
-                                />
-                                <Heart
-                                  className="h-3.5 w-3.5 fill-current"
-                                  style={{ color: accent }}
-                                />
-                                <span
-                                  className="h-px flex-1 opacity-25"
-                                  style={{ backgroundColor: primary }}
-                                />
-                              </div>
-                            )}
+                      {ornamentVariant !== "minimal" && (
+                        <>
+                          <div className="absolute left-2 top-2">
+                            <CornerFlourish color={accent} position="tl" variant={ornamentVariant} />
+                          </div>
+                          <div className="absolute right-2 top-2">
+                            <CornerFlourish color={accent} position="tr" variant={ornamentVariant} />
+                          </div>
+                        </>
+                      )}
 
-                            <h3
-                              className={cn(
-                                "text-center",
-                                preset === "editorial_noir"
-                                  ? "font-display text-3xl font-semibold italic"
-                                  : "font-script text-4xl sm:text-5xl"
-                              )}
-                              style={{ color: primary }}
-                            >
-                              {item.label || `Sesi Acara ${idx + 1}`}
-                            </h3>
+                      <div className="space-y-8">
+                        {sessions.map((item, idx) => {
+                          const dayNum =
+                            item.dayNumber ||
+                            asString(data.event_date_numeric).split(/[|·/]/)[0]?.trim() ||
+                            String(idx + 1).padStart(2, "0");
 
-                            <div className="mt-5 flex items-stretch gap-4 sm:gap-5">
-                              {/* Left Architectural Date Numeral Column */}
-                              <div
-                                className="flex w-16 shrink-0 flex-col items-center justify-center border-r pr-4"
-                                style={{ borderColor: `${accent}55` }}
-                              >
-                                <span
-                                  className="font-display text-4xl font-bold leading-none"
-                                  style={{ color: primary }}
-                                >
-                                  {dayNum}
-                                </span>
-                              </div>
-
-                              {/* Right Details */}
-                              <div className="flex-1 space-y-2 text-left text-xs">
-                                <div className="flex items-start gap-2">
-                                  <Calendar
-                                    className="mt-0.5 h-3.5 w-3.5 shrink-0"
+                          return (
+                            <div key={idx}>
+                              {idx > 0 && (
+                                <div className="mb-8 flex items-center justify-center gap-3">
+                                  <span
+                                    className="h-px flex-1 opacity-25"
+                                    style={{ backgroundColor: primary }}
+                                  />
+                                  <Heart
+                                    className="h-3.5 w-3.5 fill-current"
                                     style={{ color: accent }}
                                   />
-                                  <span className="font-medium">
-                                    {item.dateText || asString(data.event_date_label)}
+                                  <span
+                                    className="h-px flex-1 opacity-25"
+                                    style={{ backgroundColor: primary }}
+                                  />
+                                </div>
+                              )}
+
+                              <h3
+                                className={cn(
+                                  "text-center",
+                                  preset === "editorial_noir"
+                                    ? "font-display text-3xl font-semibold italic"
+                                    : "font-script text-4xl sm:text-5xl"
+                                )}
+                                style={{ color: primary }}
+                              >
+                                {item.label || `Sesi Acara ${idx + 1}`}
+                              </h3>
+
+                              <div className="mt-5 flex items-stretch gap-4 sm:gap-5">
+                                {/* Left Architectural Date Numeral Column */}
+                                <div
+                                  className="flex w-16 shrink-0 flex-col items-center justify-center border-r pr-4"
+                                  style={{ borderColor: `${accent}55` }}
+                                >
+                                  <span
+                                    className="font-display text-4xl font-bold leading-none"
+                                    style={{ color: primary }}
+                                  >
+                                    {dayNum}
                                   </span>
                                 </div>
-                                {item.time && (
-                                  <div className="flex items-start gap-2">
-                                    <Clock
-                                      className="mt-0.5 h-3.5 w-3.5 shrink-0"
-                                      style={{ color: accent }}
-                                    />
-                                    <span>{item.time}</span>
-                                  </div>
-                                )}
-                                {(item.venue || item.detail) && (
-                                  <div className="flex items-start gap-2">
-                                    <MapPin
-                                      className="mt-0.5 h-3.5 w-3.5 shrink-0"
-                                      style={{ color: accent }}
-                                    />
-                                    <div>
-                                      <p className="font-semibold" style={{ color: primary }}>
-                                        {item.venue || item.detail}
-                                      </p>
-                                      {item.address && (
-                                        <p className="mt-0.5 leading-relaxed opacity-75">
-                                          {item.address}
-                                        </p>
-                                      )}
-                                    </div>
-                                  </div>
-                                )}
 
-                                <div className="pt-2">
-                                  <a
-                                    href={
-                                      item.mapsUrl && /^https?:\/\/.+/.test(item.mapsUrl)
-                                        ? item.mapsUrl
-                                        : asString(data.maps_url, "https://maps.google.com")
-                                    }
-                                    target="_blank"
-                                    rel="noreferrer"
-                                    className="inline-flex items-center gap-1.5 rounded-lg px-4 py-2 text-[11px] font-semibold text-white shadow-sm transition hover:opacity-90"
-                                    style={{ backgroundColor: stageDark }}
-                                  >
-                                    <MapPin className="h-3 w-3" style={{ color: accent }} />
-                                    Peta Lokasi
-                                  </a>
+                                {/* Right Details */}
+                                <div className="flex-1 space-y-2 text-left text-xs">
+                                  <div className="flex items-start gap-2">
+                                    <Calendar
+                                      className="mt-0.5 h-3.5 w-3.5 shrink-0"
+                                      style={{ color: accent }}
+                                    />
+                                    <span className="font-medium">
+                                      {item.dateText || asString(data.event_date_label)}
+                                    </span>
+                                  </div>
+                                  {item.time && (
+                                    <div className="flex items-start gap-2">
+                                      <Clock
+                                        className="mt-0.5 h-3.5 w-3.5 shrink-0"
+                                        style={{ color: accent }}
+                                      />
+                                      <span>{item.time}</span>
+                                    </div>
+                                  )}
+                                  {(item.venue || item.detail) && (
+                                    <div className="flex items-start gap-2">
+                                      <MapPin
+                                        className="mt-0.5 h-3.5 w-3.5 shrink-0"
+                                        style={{ color: accent }}
+                                      />
+                                      <div>
+                                        <p className="font-semibold" style={{ color: primary }}>
+                                          {item.venue || item.detail}
+                                        </p>
+                                        {item.address && (
+                                          <p className="mt-0.5 leading-relaxed opacity-75">
+                                            {item.address}
+                                          </p>
+                                        )}
+                                      </div>
+                                    </div>
+                                  )}
+
+                                  <div className="pt-2">
+                                    <a
+                                      href={
+                                        item.mapsUrl && /^https?:\/\/.+/.test(item.mapsUrl)
+                                          ? item.mapsUrl
+                                          : asString(data.maps_url, "https://maps.google.com")
+                                      }
+                                      target="_blank"
+                                      rel="noreferrer"
+                                      className="inline-flex items-center gap-1.5 rounded-lg px-4 py-2 text-[11px] font-semibold text-white shadow-sm transition hover:opacity-90"
+                                      style={{ backgroundColor: stageDark }}
+                                    >
+                                      <MapPin className="h-3 w-3" style={{ color: accent }} />
+                                      Peta Lokasi
+                                    </a>
+                                  </div>
                                 </div>
                               </div>
                             </div>
-                          </div>
-                        );
-                      })}
-                    </div>
-                  </CinematicReveal>
-                </section>
-              );
-            }
+                          );
+                        })}
+                      </div>
+                    </CinematicReveal>
+                  </section>
+                );
+              }
 
-            // ---------------------------------------------------------------
-            // STANDALONE LOCATION (When toggled visible by user)
-            // ---------------------------------------------------------------
-            case "location": {
-              const mapsUrl = asString(data.maps_url);
-              return (
-                <section
-                  key={section.sectionKey}
-                  className="relative overflow-hidden px-5 py-10 text-center"
-                  style={{ backgroundColor: surface }}
-                >
-                  <SectionBackgroundLayer
-                    imageUrl={resolvedBg.imageUrl}
-                    tintColor={surface}
-                    opacity={resolvedBgOpacity}
-                  />
-                  <CinematicReveal className="relative z-10 mx-auto max-w-md rounded-3xl border p-6" >
-                    <MapPin className="mx-auto h-5 w-5" style={{ color: accent }} />
-                    <h3 className="mt-2 font-display text-2xl font-bold" style={{ color: primary }}>
-                      {asString(data.venue_name, "Lokasi Acara")}
-                    </h3>
-                    <p className="mt-2 text-xs leading-relaxed opacity-80">
-                      {asString(data.venue_address)}
-                    </p>
-                    {mapsUrl && /^https?:\/\/.+/.test(mapsUrl) && (
-                      <a
-                        href={mapsUrl}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="mt-4 inline-flex items-center gap-1.5 rounded-full px-5 py-2 text-xs font-semibold text-white"
-                        style={{ backgroundColor: stageDark }}
+              // ---------------------------------------------------------------
+              // STANDALONE LOCATION (When toggled visible by user)
+              // ---------------------------------------------------------------
+              case "location": {
+                const mapsUrl = asString(data.maps_url);
+                return (
+                  <section
+                    key={section.sectionKey}
+                    className="relative overflow-hidden px-5 py-10 text-center"
+                    style={{ backgroundColor: surface }}
+                  >
+                    <SectionBackgroundLayer
+                      imageUrl={resolvedBg.imageUrl}
+                      tintColor={surface}
+                      opacity={resolvedBgOpacity}
+                    />
+                    <CinematicReveal className="relative z-10 mx-auto max-w-md rounded-3xl border p-6" >
+                      <MapPin className="mx-auto h-5 w-5" style={{ color: accent }} />
+                      <h3 className="mt-2 font-display text-2xl font-bold" style={{ color: primary }}>
+                        {asString(data.venue_name, "Lokasi Acara")}
+                      </h3>
+                      <p className="mt-2 text-xs leading-relaxed opacity-80">
+                        {asString(data.venue_address)}
+                      </p>
+                      {mapsUrl && /^https?:\/\/.+/.test(mapsUrl) && (
+                        <a
+                          href={mapsUrl}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="mt-4 inline-flex items-center gap-1.5 rounded-full px-5 py-2 text-xs font-semibold text-white"
+                          style={{ backgroundColor: stageDark }}
+                        >
+                          Buka Google Maps
+                          <ExternalLink className="h-3.5 w-3.5" />
+                        </a>
+                      )}
+                    </CinematicReveal>
+                  </section>
+                );
+              }
+
+              // ---------------------------------------------------------------
+              // GALLERY — Dark Theater Editorial Grid + Fullscreen Lightbox
+              // ---------------------------------------------------------------
+              case "gallery": {
+                const allRawItems = asRepeater(data.gallery_items);
+                const rawItems = maxGalleryPhotos
+                  ? allRawItems.slice(0, maxGalleryPhotos)
+                  : allRawItems;
+                if (rawItems.length === 0) return null;
+
+                return (
+                  <section
+                    key={section.sectionKey}
+                    id="sec-gallery"
+                    className="relative overflow-hidden px-4 py-14 sm:px-7"
+                    style={{ backgroundColor: stageDark, color: "#faf6ef" }}
+                  >
+                    <SectionBackgroundLayer
+                      imageUrl={resolvedBg.imageUrl}
+                      tintColor={stageDark}
+                      opacity={resolvedBgOpacity}
+                    />
+                    <CinematicReveal variant="blur-in" className="relative z-10 text-center">
+                      <h3 className="font-display text-2xl font-semibold tracking-wide text-white sm:text-3xl">
+                        {asString(data.gallery_heading, "Momen-momen")}
+                      </h3>
+                      <p
+                        className="mt-1 font-script text-3xl sm:text-4xl"
+                        style={{ color: "#f3dfb9" }}
                       >
-                        Buka Google Maps
-                        <ExternalLink className="h-3.5 w-3.5" />
-                      </a>
-                    )}
-                  </CinematicReveal>
-                </section>
-              );
-            }
+                        {asString(data.gallery_subtitle, eventTitle)}
+                      </p>
+                    </CinematicReveal>
 
-            // ---------------------------------------------------------------
-            // GALLERY — Dark Theater Editorial Grid + Fullscreen Lightbox
-            // ---------------------------------------------------------------
-            case "gallery": {
-              const allRawItems = asRepeater(data.gallery_items);
-              const rawItems = maxGalleryPhotos
-                ? allRawItems.slice(0, maxGalleryPhotos)
-                : allRawItems;
-              if (rawItems.length === 0) return null;
-
-              return (
-                <section
-                  key={section.sectionKey}
-                  id="sec-gallery"
-                  className="relative overflow-hidden px-4 py-14 sm:px-7"
-                  style={{ backgroundColor: stageDark, color: "#faf6ef" }}
-                >
-                  <SectionBackgroundLayer
-                    imageUrl={resolvedBg.imageUrl}
-                    tintColor={stageDark}
-                    opacity={resolvedBgOpacity}
-                  />
-                  <CinematicReveal variant="blur-in" className="relative z-10 text-center">
-                    <h3 className="font-display text-2xl font-semibold tracking-wide text-white sm:text-3xl">
-                      {asString(data.gallery_heading, "Momen-momen")}
-                    </h3>
-                    <p
-                      className="mt-1 font-script text-3xl sm:text-4xl"
-                      style={{ color: "#f3dfb9" }}
-                    >
-                      {asString(data.gallery_subtitle, eventTitle)}
-                    </p>
-                  </CinematicReveal>
-
-                  <div className="mt-8 grid grid-cols-2 gap-2.5 sm:gap-3.5">
-                    {rawItems.map((item, idx) => {
-                      const hasImg =
-                        item.imageUrl && isValidMediaSource(item.imageUrl);
-                      const validIndex = hasImg
-                        ? galleryItems.findIndex(
+                    <div className="mt-8 grid grid-cols-2 gap-2.5 sm:gap-3.5">
+                      {rawItems.map((item, idx) => {
+                        const hasImg =
+                          item.imageUrl && isValidMediaSource(item.imageUrl);
+                        const validIndex = hasImg
+                          ? galleryItems.findIndex(
                             (g) =>
                               g.imageUrl === item.imageUrl &&
                               g.caption === item.caption
                           )
-                        : -1;
+                          : -1;
 
-                      return (
-                        <CinematicReveal
-                          key={idx}
-                          delayMs={(idx % 4) * 110}
-                          variant="zoom-in"
-                        >
-                          <button
-                            type="button"
-                            onClick={() => {
-                              if (validIndex >= 0) setLightboxIndex(validIndex);
-                            }}
-                            className="group relative block aspect-[3/4] w-full overflow-hidden rounded-xl border text-left focus:outline-none"
-                            style={{
-                              borderColor: `${accent}35`,
-                              backgroundColor: "rgba(255,255,255,0.05)",
-                            }}
+                        return (
+                          <CinematicReveal
+                            key={idx}
+                            delayMs={(idx % 4) * 110}
+                            variant="zoom-in"
                           >
-                            {hasImg ? (
-                              /* eslint-disable-next-line @next/next/no-img-element */
-                              <img
-                                src={item.imageUrl}
-                                alt={item.caption || `Momen ${idx + 1}`}
-                                className="h-full w-full object-cover object-top transition duration-700 group-hover:scale-105"
-                              />
-                            ) : (
-                              <div className="flex h-full items-center justify-center p-4 text-center text-xs text-white/50">
-                                {item.caption || `Foto ${idx + 1}`}
-                              </div>
-                            )}
-                            <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 via-black/25 to-transparent p-3 opacity-90 transition group-hover:opacity-100">
-                              <p className="font-display text-xs italic tracking-wide text-white/95">
-                                {item.caption || `Momen ${idx + 1}`}
-                              </p>
-                            </div>
-                          </button>
-                        </CinematicReveal>
-                      );
-                    })}
-                  </div>
-                </section>
-              );
-            }
-
-            // ---------------------------------------------------------------
-            // LOVE STORY / JOURNEY TIMELINE
-            // ---------------------------------------------------------------
-            case "love_story": {
-              const chapters = asRepeater(data.story_chapters);
-              if (chapters.length === 0) return null;
-
-              return (
-                <section
-                  key={section.sectionKey}
-                  className="relative overflow-hidden px-5 py-14 sm:px-8"
-                  style={{ backgroundColor: bgLight }}
-                >
-                  <SectionBackgroundLayer
-                    imageUrl={resolvedBg.imageUrl}
-                    tintColor={bgLight}
-                    opacity={resolvedBgOpacity}
-                  />
-                  {!resolvedBg.imageUrl && (
-                    <OrnamentalBackdropPattern color={primary} variant={patternVariant} />
-                  )}
-
-                  <CinematicReveal variant="blur-in" className="relative text-center">
-                    <h3
-                      className="font-display text-3xl font-bold tracking-tight"
-                      style={{ color: primary }}
-                    >
-                      {asString(data.story_heading, "Kisah Cinta")}
-                    </h3>
-                    <LuxuryDivider color={accent} />
-                  </CinematicReveal>
-
-                  <CinematicReveal
-                    variant="zoom-in"
-                    className="relative mx-auto mt-6 max-w-lg rounded-3xl border px-6 py-10 text-center shadow-[0_18px_50px_rgba(0,0,0,0.06)] sm:px-9"
-                  >
-                    <div
-                      className="absolute inset-0 -z-10 rounded-3xl"
-                      style={{ backgroundColor: surface }}
-                    />
-                    <div
-                      className="pointer-events-none absolute inset-2.5 rounded-2xl border"
-                      style={{ borderColor: `${accent}35` }}
-                    />
-
-                    <div className="space-y-8">
-                      {chapters.map((chapter, idx) => (
-                        <CinematicReveal
-                          key={idx}
-                          variant={idx % 2 === 0 ? "slide-left" : "slide-right"}
-                          delayMs={idx * 100}
-                          className="relative"
-                        >
-                          {idx > 0 && (
-                            <div
-                              className="mx-auto mb-6 h-7 w-px opacity-40"
-                              style={{ backgroundColor: accent }}
-                            />
-                          )}
-                          {chapter.period && (
-                            <span
-                              className="inline-block rounded-full px-3 py-0.5 text-[10px] font-semibold uppercase tracking-[0.2em]"
+                            <button
+                              type="button"
+                              onClick={() => {
+                                if (validIndex >= 0) setLightboxIndex(validIndex);
+                              }}
+                              className="group relative block aspect-[3/4] w-full overflow-hidden rounded-xl border text-left focus:outline-none"
                               style={{
-                                backgroundColor: bgLight,
-                                color: accent,
+                                borderColor: `${accent}35`,
+                                backgroundColor: "rgba(255,255,255,0.05)",
                               }}
                             >
-                              {chapter.period}
-                            </span>
-                          )}
-                          <h4
-                            className="mt-2 font-display text-2xl font-semibold italic"
-                            style={{ color: primary }}
-                          >
-                            {chapter.title || `Babak ${idx + 1}`}
-                          </h4>
-                          <p className="mt-2.5 text-xs leading-relaxed opacity-85 sm:text-[13px]">
-                            {chapter.story}
-                          </p>
-                        </CinematicReveal>
-                      ))}
+                              {hasImg ? (
+                                /* eslint-disable-next-line @next/next/no-img-element */
+                                <img
+                                  src={item.imageUrl}
+                                  alt={item.caption || `Momen ${idx + 1}`}
+                                  className="h-full w-full object-cover object-top transition duration-700 group-hover:scale-105"
+                                />
+                              ) : (
+                                <div className="flex h-full items-center justify-center p-4 text-center text-xs text-white/50">
+                                  {item.caption || `Foto ${idx + 1}`}
+                                </div>
+                              )}
+                              <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 via-black/25 to-transparent p-3 opacity-90 transition group-hover:opacity-100">
+                                <p className="font-display text-xs italic tracking-wide text-white/95">
+                                  {item.caption || `Momen ${idx + 1}`}
+                                </p>
+                              </div>
+                            </button>
+                          </CinematicReveal>
+                        );
+                      })}
                     </div>
-                  </CinematicReveal>
-                </section>
-              );
-            }
+                  </section>
+                );
+              }
 
-            // ---------------------------------------------------------------
-            // UNIFIED RSVP & LIVE WISHES SUITE
-            // ---------------------------------------------------------------
-            case "rsvp": {
-              const allowMaybe = asBoolean(data.rsvp_allow_maybe, true);
-              const maxGuests = Number(data.rsvp_max_guests ?? 4) || 4;
+              // ---------------------------------------------------------------
+              // LOVE STORY / JOURNEY TIMELINE
+              // ---------------------------------------------------------------
+              case "love_story": {
+                const chapters = asRepeater(data.story_chapters);
+                if (chapters.length === 0) return null;
 
-              return (
-                <section
-                  key={section.sectionKey}
-                  id="sec-rsvp"
-                  className="relative overflow-hidden px-4 py-14 sm:px-7"
-                  style={{ backgroundColor: bgLight }}
-                >
-                  <SectionBackgroundLayer
-                    imageUrl={resolvedBg.imageUrl}
-                    tintColor={bgLight}
-                    opacity={resolvedBgOpacity}
-                  />
-                  <CinematicReveal
-                    className="relative z-10 mx-auto max-w-lg overflow-hidden rounded-3xl border px-5 py-10 shadow-2xl sm:px-8"
+                return (
+                  <section
+                    key={section.sectionKey}
+                    className="relative overflow-hidden px-5 py-14 sm:px-8"
+                    style={{ backgroundColor: bgLight }}
                   >
-                    <div
-                      className="-mx-5 -my-10 px-5 py-10 sm:-mx-8 sm:px-8"
-                      style={{ backgroundColor: stageDark, color: "#faf6ef" }}
-                    >
-                      <div className="text-center">
-                        <h3 className="font-display text-3xl font-bold text-white">
-                          {asString(data.rsvp_heading, "Ucapan & RSVP")}
-                        </h3>
-                        <p className="mx-auto mt-2 max-w-sm text-xs leading-relaxed text-white/75">
-                          {asString(
-                            data.rsvp_subheading,
-                            "Sampaikan doa tulus serta konfirmasi kehadiran Anda untuk hari bahagia kami."
-                          )}
-                        </p>
-                        <p
-                          className="mt-4 text-[11px] font-semibold uppercase tracking-[0.2em]"
-                          style={{ color: accent }}
-                        >
-                          {wishes.length} Ucapan Terverifikasi
-                        </p>
-                      </div>
+                    <SectionBackgroundLayer
+                      imageUrl={resolvedBg.imageUrl}
+                      tintColor={bgLight}
+                      opacity={resolvedBgOpacity}
+                    />
+                    {!resolvedBg.imageUrl && (
+                      <OrnamentalBackdropPattern color={primary} variant={patternVariant} />
+                    )}
 
-                      {/* Sculpted Attendance Scoreboard */}
-                      <div
-                        className={cn(
-                          "mt-5 grid gap-2.5",
-                          allowMaybe ? "grid-cols-3" : "grid-cols-2"
-                        )}
+                    <CinematicReveal variant="blur-in" className="relative text-center">
+                      <h3
+                        className="font-display text-3xl font-bold tracking-tight"
+                        style={{ color: primary }}
                       >
-                        <div className="rounded-2xl border border-emerald-400/30 bg-emerald-500/15 px-3 py-3 text-center backdrop-blur-sm">
-                          <p className="font-display text-2xl font-bold text-emerald-300">
-                            {hadirCount}
-                          </p>
-                          <p className="mt-0.5 text-[11px] font-medium text-emerald-100/90">
-                            Hadir
-                          </p>
-                        </div>
-                        <div className="rounded-2xl border border-rose-400/30 bg-rose-500/15 px-3 py-3 text-center backdrop-blur-sm">
-                          <p className="font-display text-2xl font-bold text-rose-300">
-                            {tidakHadirCount}
-                          </p>
-                          <p className="mt-0.5 text-[11px] font-medium text-rose-100/90">
-                            Berhalangan
-                          </p>
-                        </div>
-                        {allowMaybe && (
-                          <div className="rounded-2xl border border-amber-300/30 bg-amber-500/15 px-3 py-3 text-center backdrop-blur-sm">
-                            <p className="font-display text-2xl font-bold text-amber-200">
-                              {raguCount}
+                        {asString(data.story_heading, "Kisah Cinta")}
+                      </h3>
+                      <LuxuryDivider color={accent} />
+                    </CinematicReveal>
+
+                    <CinematicReveal
+                      variant="zoom-in"
+                      className="relative mx-auto mt-6 max-w-lg rounded-3xl border px-6 py-10 text-center shadow-[0_18px_50px_rgba(0,0,0,0.06)] sm:px-9"
+                    >
+                      <div
+                        className="absolute inset-0 -z-10 rounded-3xl"
+                        style={{ backgroundColor: surface }}
+                      />
+                      <div
+                        className="pointer-events-none absolute inset-2.5 rounded-2xl border"
+                        style={{ borderColor: `${accent}35` }}
+                      />
+
+                      <div className="space-y-8">
+                        {chapters.map((chapter, idx) => (
+                          <CinematicReveal
+                            key={idx}
+                            variant={idx % 2 === 0 ? "slide-left" : "slide-right"}
+                            delayMs={idx * 100}
+                            className="relative"
+                          >
+                            {idx > 0 && (
+                              <div
+                                className="mx-auto mb-6 h-7 w-px opacity-40"
+                                style={{ backgroundColor: accent }}
+                              />
+                            )}
+                            {chapter.period && (
+                              <span
+                                className="inline-block rounded-full px-3 py-0.5 text-[10px] font-semibold uppercase tracking-[0.2em]"
+                                style={{
+                                  backgroundColor: bgLight,
+                                  color: accent,
+                                }}
+                              >
+                                {chapter.period}
+                              </span>
+                            )}
+                            <h4
+                              className="mt-2 font-display text-2xl font-semibold italic"
+                              style={{ color: primary }}
+                            >
+                              {chapter.title || `Babak ${idx + 1}`}
+                            </h4>
+                            <p className="mt-2.5 text-xs leading-relaxed opacity-85 sm:text-[13px]">
+                              {chapter.story}
                             </p>
-                            <p className="mt-0.5 text-[11px] font-medium text-amber-100/90">
-                              Masih Ragu
+                          </CinematicReveal>
+                        ))}
+                      </div>
+                    </CinematicReveal>
+                  </section>
+                );
+              }
+
+              // ---------------------------------------------------------------
+              // UNIFIED RSVP & LIVE WISHES SUITE
+              // ---------------------------------------------------------------
+              case "rsvp": {
+                const allowMaybe = asBoolean(data.rsvp_allow_maybe, true);
+                const maxGuests = Number(data.rsvp_max_guests ?? 4) || 4;
+
+                return (
+                  <section
+                    key={section.sectionKey}
+                    id="sec-rsvp"
+                    className="relative overflow-hidden px-4 py-14 sm:px-7"
+                    style={{ backgroundColor: bgLight }}
+                  >
+                    <SectionBackgroundLayer
+                      imageUrl={resolvedBg.imageUrl}
+                      tintColor={bgLight}
+                      opacity={resolvedBgOpacity}
+                    />
+                    <CinematicReveal
+                      className="relative z-10 mx-auto max-w-lg overflow-hidden rounded-3xl border px-5 py-10 shadow-2xl sm:px-8"
+                    >
+                      <div
+                        className="-mx-5 -my-10 px-5 py-10 sm:-mx-8 sm:px-8"
+                        style={{ backgroundColor: stageDark, color: "#faf6ef" }}
+                      >
+                        <div className="text-center">
+                          <h3 className="font-display text-3xl font-bold text-white">
+                            {asString(data.rsvp_heading, "Ucapan & RSVP")}
+                          </h3>
+                          <p className="mx-auto mt-2 max-w-sm text-xs leading-relaxed text-white/75">
+                            {asString(
+                              data.rsvp_subheading,
+                              "Sampaikan doa tulus serta konfirmasi kehadiran Anda untuk hari bahagia kami."
+                            )}
+                          </p>
+                          <p
+                            className="mt-4 text-[11px] font-semibold uppercase tracking-[0.2em]"
+                            style={{ color: accent }}
+                          >
+                            {wishes.length} Ucapan Terverifikasi
+                          </p>
+                        </div>
+
+                        {/* Sculpted Attendance Scoreboard */}
+                        <div
+                          className={cn(
+                            "mt-5 grid gap-2.5",
+                            allowMaybe ? "grid-cols-3" : "grid-cols-2"
+                          )}
+                        >
+                          <div className="rounded-2xl border border-emerald-400/30 bg-emerald-500/15 px-3 py-3 text-center backdrop-blur-sm">
+                            <p className="font-display text-2xl font-bold text-emerald-300">
+                              {hadirCount}
+                            </p>
+                            <p className="mt-0.5 text-[11px] font-medium text-emerald-100/90">
+                              Hadir
                             </p>
                           </div>
-                        )}
-                      </div>
+                          <div className="rounded-2xl border border-rose-400/30 bg-rose-500/15 px-3 py-3 text-center backdrop-blur-sm">
+                            <p className="font-display text-2xl font-bold text-rose-300">
+                              {tidakHadirCount}
+                            </p>
+                            <p className="mt-0.5 text-[11px] font-medium text-rose-100/90">
+                              Berhalangan
+                            </p>
+                          </div>
+                          {allowMaybe && (
+                            <div className="rounded-2xl border border-amber-300/30 bg-amber-500/15 px-3 py-3 text-center backdrop-blur-sm">
+                              <p className="font-display text-2xl font-bold text-amber-200">
+                                {raguCount}
+                              </p>
+                              <p className="mt-0.5 text-[11px] font-medium text-amber-100/90">
+                                Masih Ragu
+                              </p>
+                            </div>
+                          )}
+                        </div>
 
-                      {/* Interactive Form */}
-                      <form onSubmit={handleRsvpSubmit} className="mt-6 space-y-3">
-                        <input
-                          type="text"
-                          required
-                          value={rsvpName}
-                          onChange={(e) => setRsvpName(e.target.value)}
-                          placeholder="Nama Lengkap Anda"
-                          className="w-full rounded-xl border border-white/15 bg-white/95 px-3.5 py-2.5 text-xs font-medium text-stone-900 placeholder:text-stone-400 focus:outline-none"
-                        />
-                        <textarea
-                          rows={3}
-                          value={rsvpMessage}
-                          onChange={(e) => setRsvpMessage(e.target.value)}
-                          placeholder="Tuliskan ucapan & doa restu..."
-                          className="w-full rounded-xl border border-white/15 bg-white/95 px-3.5 py-2.5 text-xs text-stone-900 placeholder:text-stone-400 focus:outline-none"
-                        />
-                        <div className="grid grid-cols-2 gap-2.5">
-                          <select
-                            value={rsvpAttendance}
-                            onChange={(e) =>
-                              setRsvpAttendance(
-                                e.target.value as
+                        {/* Interactive Form */}
+                        <form onSubmit={handleRsvpSubmit} className="mt-6 space-y-3">
+                          <input
+                            type="text"
+                            required
+                            value={rsvpName}
+                            onChange={(e) => setRsvpName(e.target.value)}
+                            placeholder="Nama Lengkap Anda"
+                            className="w-full rounded-xl border border-white/15 bg-white/95 px-3.5 py-2.5 text-xs font-medium text-stone-900 placeholder:text-stone-400 focus:outline-none"
+                          />
+                          <textarea
+                            rows={3}
+                            value={rsvpMessage}
+                            onChange={(e) => setRsvpMessage(e.target.value)}
+                            placeholder="Tuliskan ucapan & doa restu..."
+                            className="w-full rounded-xl border border-white/15 bg-white/95 px-3.5 py-2.5 text-xs text-stone-900 placeholder:text-stone-400 focus:outline-none"
+                          />
+                          <div className="grid grid-cols-2 gap-2.5">
+                            <select
+                              value={rsvpAttendance}
+                              onChange={(e) =>
+                                setRsvpAttendance(
+                                  e.target.value as
                                   | "HADIR"
                                   | "TIDAK_HADIR"
                                   | "MASIH_RAGU"
-                              )
-                            }
-                            className="w-full rounded-xl border border-white/15 bg-white/95 px-3 py-2.5 text-xs font-medium text-stone-900 focus:outline-none"
-                          >
-                            <option value="HADIR">InsyaAllah Hadir</option>
-                            <option value="TIDAK_HADIR">Maaf Berhalangan</option>
-                            {allowMaybe && (
-                              <option value="MASIH_RAGU">Masih Ragu</option>
-                            )}
-                          </select>
-
-                          <select
-                            value={rsvpGuests}
-                            disabled={rsvpAttendance !== "HADIR"}
-                            onChange={(e) => setRsvpGuests(Number(e.target.value))}
-                            className="w-full rounded-xl border border-white/15 bg-white/95 px-3 py-2.5 text-xs font-medium text-stone-900 disabled:opacity-50 focus:outline-none"
-                          >
-                            {Array.from({ length: maxGuests }).map((_, idx) => (
-                              <option key={idx + 1} value={idx + 1}>
-                                {idx + 1} Orang
-                              </option>
-                            ))}
-                          </select>
-                        </div>
-
-                        <button
-                          type="submit"
-                          disabled={rsvpSubmitting}
-                          className="inline-flex w-full items-center justify-center gap-2 rounded-xl px-5 py-3 text-xs font-bold uppercase tracking-wider shadow-lg transition hover:opacity-95 disabled:opacity-60"
-                          style={{
-                            background: `linear-gradient(135deg, ${accent} 0%, #e5c687 50%, ${accent} 100%)`,
-                            color: "#1a120b",
-                          }}
-                        >
-                          <Send className="h-3.5 w-3.5" />
-                          {rsvpSubmitting ? "Mengirim..." : "Kirim Konfirmasi & Doa"}
-                        </button>
-                      </form>
-
-                      {rsvpError && (
-                        <p className="mt-3 rounded-xl border border-rose-400/30 bg-rose-500/15 px-3 py-2 text-center text-xs text-rose-200">
-                          {rsvpError}
-                        </p>
-                      )}
-
-                      {rsvpSubmittedNotice && (
-                        <p className="mt-3 rounded-xl border border-emerald-400/30 bg-emerald-500/15 px-3 py-2 text-center text-xs text-emerald-200">
-                          Terima kasih! Konfirmasi dan doa Anda telah tercatat.
-                        </p>
-                      )}
-
-                      {/* Verified Guest Wishes Feed */}
-                      {hasGuestbookVisible && (
-                        <div className="luxury-scrollbar mt-7 max-h-72 space-y-3 overflow-y-auto border-t border-white/10 pt-5 pr-1">
-                          {wishes.map((w) => (
-                            <div
-                              key={w.id}
-                              className="rounded-2xl border border-white/10 bg-white/[0.06] p-3.5"
+                                )
+                              }
+                              className="w-full rounded-xl border border-white/15 bg-white/95 px-3 py-2.5 text-xs font-medium text-stone-900 focus:outline-none"
                             >
-                              <div className="flex items-center justify-between gap-2">
-                                <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-white">
-                                  {w.name}
-                                  <BadgeCheck className="h-3.5 w-3.5 text-emerald-400" />
-                                </span>
-                                <span
-                                  className={cn(
-                                    "rounded-full px-2 py-0.5 text-[10px] font-semibold",
-                                    w.attendance === "HADIR"
-                                      ? "bg-emerald-500/20 text-emerald-200"
+                              <option value="HADIR">InsyaAllah Hadir</option>
+                              <option value="TIDAK_HADIR">Maaf Berhalangan</option>
+                              {allowMaybe && (
+                                <option value="MASIH_RAGU">Masih Ragu</option>
+                              )}
+                            </select>
+
+                            <select
+                              value={rsvpGuests}
+                              disabled={rsvpAttendance !== "HADIR"}
+                              onChange={(e) => setRsvpGuests(Number(e.target.value))}
+                              className="w-full rounded-xl border border-white/15 bg-white/95 px-3 py-2.5 text-xs font-medium text-stone-900 disabled:opacity-50 focus:outline-none"
+                            >
+                              {Array.from({ length: maxGuests }).map((_, idx) => (
+                                <option key={idx + 1} value={idx + 1}>
+                                  {idx + 1} Orang
+                                </option>
+                              ))}
+                            </select>
+                          </div>
+
+                          <button
+                            type="submit"
+                            disabled={rsvpSubmitting}
+                            className="inline-flex w-full items-center justify-center gap-2 rounded-xl px-5 py-3 text-xs font-bold uppercase tracking-wider shadow-lg transition hover:opacity-95 disabled:opacity-60"
+                            style={{
+                              background: `linear-gradient(135deg, ${accent} 0%, #e5c687 50%, ${accent} 100%)`,
+                              color: "#1a120b",
+                            }}
+                          >
+                            <Send className="h-3.5 w-3.5" />
+                            {rsvpSubmitting ? "Mengirim..." : "Kirim Konfirmasi & Doa"}
+                          </button>
+                        </form>
+
+                        {rsvpError && (
+                          <p className="mt-3 rounded-xl border border-rose-400/30 bg-rose-500/15 px-3 py-2 text-center text-xs text-rose-200">
+                            {rsvpError}
+                          </p>
+                        )}
+
+                        {rsvpSubmittedNotice && (
+                          <p className="mt-3 rounded-xl border border-emerald-400/30 bg-emerald-500/15 px-3 py-2 text-center text-xs text-emerald-200">
+                            Terima kasih! Konfirmasi dan doa Anda telah tercatat.
+                          </p>
+                        )}
+
+                        {/* Verified Guest Wishes Feed */}
+                        {hasGuestbookVisible && (
+                          <div className="luxury-scrollbar mt-7 max-h-72 space-y-3 overflow-y-auto border-t border-white/10 pt-5 pr-1">
+                            {wishes.map((w) => (
+                              <div
+                                key={w.id}
+                                className="rounded-2xl border border-white/10 bg-white/[0.06] p-3.5"
+                              >
+                                <div className="flex items-center justify-between gap-2">
+                                  <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-white">
+                                    {w.name}
+                                    <BadgeCheck className="h-3.5 w-3.5 text-emerald-400" />
+                                  </span>
+                                  <span
+                                    className={cn(
+                                      "rounded-full px-2 py-0.5 text-[10px] font-semibold",
+                                      w.attendance === "HADIR"
+                                        ? "bg-emerald-500/20 text-emerald-200"
+                                        : w.attendance === "TIDAK_HADIR"
+                                          ? "bg-rose-500/20 text-rose-200"
+                                          : "bg-amber-500/20 text-amber-200"
+                                    )}
+                                  >
+                                    {w.attendance === "HADIR"
+                                      ? "Hadir"
                                       : w.attendance === "TIDAK_HADIR"
-                                        ? "bg-rose-500/20 text-rose-200"
-                                        : "bg-amber-500/20 text-amber-200"
-                                  )}
-                                >
-                                  {w.attendance === "HADIR"
-                                    ? "Hadir"
-                                    : w.attendance === "TIDAK_HADIR"
-                                      ? "Berhalangan"
-                                      : "Masih Ragu"}
-                                </span>
-                              </div>
-                              <p className="mt-1.5 text-xs leading-relaxed text-white/85">
-                                {w.message}
-                              </p>
-                              <p className="mt-2 text-[10px] text-white/45">
-                                {w.timeLabel}
-                              </p>
-                            </div>
-                          ))}
-                        </div>
-                      )}
-                    </div>
-                  </CinematicReveal>
-                </section>
-              );
-            }
-
-            // Guestbook is integrated seamlessly inside RSVP suite when RSVP is visible;
-            // render standalone only if RSVP was hidden by the user!
-            case "guestbook": {
-              const rsvpAlsoVisible = orderedVisibleSections.some(
-                (s) => s.componentKey === "rsvp"
-              );
-              if (rsvpAlsoVisible) return null;
-
-              return (
-                <section
-                  key={section.sectionKey}
-                  className="px-5 py-10"
-                  style={{ backgroundColor: surface }}
-                >
-                  <div className="mx-auto max-w-md space-y-3">
-                    <h3
-                      className="text-center font-display text-2xl font-bold"
-                      style={{ color: primary }}
-                    >
-                      {asString(data.guestbook_heading, "Doa & Restu Sahabat")}
-                    </h3>
-                    {wishes.map((w) => (
-                      <div
-                        key={w.id}
-                        className="rounded-2xl border p-4 text-xs"
-                        style={{ backgroundColor: bgLight, borderColor: `${accent}30` }}
-                      >
-                        <p className="font-semibold">{w.name}</p>
-                        <p className="mt-1 opacity-80">{w.message}</p>
-                      </div>
-                    ))}
-                  </div>
-                </section>
-              );
-            }
-
-            // ---------------------------------------------------------------
-            // OPENING QUOTE / SACRED VERSE MEDALLION
-            // ---------------------------------------------------------------
-            case "opening_quote": {
-              const arabic = asString(data.quote_arabic);
-              const quote = asString(data.opening_quote);
-              const source = asString(data.quote_source);
-
-              return (
-                <section
-                  key={section.sectionKey}
-                  className="relative overflow-hidden px-6 py-16 text-center sm:px-10"
-                  style={{ backgroundColor: stageDark, color: "#f6efe4" }}
-                >
-                  <SectionBackgroundLayer
-                    imageUrl={resolvedBg.imageUrl}
-                    tintColor={stageDark}
-                    opacity={resolvedBgOpacity}
-                  />
-                  <AmbientDustOverlay color={accent} />
-                  <CinematicReveal variant="blur-in" className="relative z-10 mx-auto max-w-md">
-                    <LuxuryDivider color={accent} />
-
-                    {arabic && (
-                      <p
-                        dir="rtl"
-                        className="mt-5 font-arabic text-2xl leading-[2.1] text-[#f5e3bf] sm:text-[26px]"
-                      >
-                        {arabic}
-                      </p>
-                    )}
-
-                    {quote && (
-                      <p className="mt-5 font-display text-base italic leading-relaxed text-white/85 sm:text-lg">
-                        &ldquo;{quote}&rdquo;
-                      </p>
-                    )}
-
-                    {source && (
-                      <p
-                        className="mt-5 font-script text-2xl sm:text-3xl"
-                        style={{ color: "#f3dfb9" }}
-                      >
-                        - {source} -
-                      </p>
-                    )}
-                  </CinematicReveal>
-                </section>
-              );
-            }
-
-            // ---------------------------------------------------------------
-            // DIGITAL GIFT — Interactive Drawer & Embossed Gold ATM Cards
-            // ---------------------------------------------------------------
-            case "digital_gift": {
-              if (!allowDigitalGift || !asBoolean(data.enable_digital_gift, true)) {
-                return null;
-              }
-              const bank1 = asString(data.gift_bank_name, "BCA");
-              const num1 = asString(data.gift_account_number);
-              const holder = asString(data.gift_account_holder, eventTitle);
-              const bank2 = asString(data.gift_secondary_bank);
-              const num2 = asString(data.gift_secondary_number);
-
-              const accounts = [
-                ...(num1 ? [{ key: "acc-1", bank: bank1, number: num1, holder }] : []),
-                ...(bank2 && num2
-                  ? [{ key: "acc-2", bank: bank2, number: num2, holder }]
-                  : []),
-              ];
-
-              return (
-                <section
-                  key={section.sectionKey}
-                  className="relative overflow-hidden px-5 py-14 sm:px-8"
-                  style={{ backgroundColor: surface }}
-                >
-                  <SectionBackgroundLayer
-                    imageUrl={resolvedBg.imageUrl}
-                    tintColor={surface}
-                    opacity={resolvedBgOpacity}
-                  />
-                  <CinematicReveal
-                    variant="zoom-in"
-                    className="relative z-10 mx-auto max-w-lg rounded-3xl border px-6 py-10 text-center shadow-xl sm:px-9"
-                  >
-                    <div
-                      className="-mx-6 -my-10 rounded-3xl px-6 py-10 sm:-mx-9 sm:px-9"
-                      style={{ backgroundColor: stageDark, color: "#faf6ef" }}
-                    >
-                      <h3 className="font-display text-3xl font-bold text-white">
-                        Amplop Digital
-                      </h3>
-                      <p className="mx-auto mt-3 max-w-sm text-xs leading-relaxed text-white/80">
-                        {asString(
-                          data.gift_intro,
-                          "Tanpa mengurangi rasa hormat, bagi Bapak/Ibu/Saudara/i yang ingin memberikan tanda kasih dapat melalui rekening berikut:"
-                        )}
-                      </p>
-
-                      <button
-                        type="button"
-                        onClick={() => setEnvelopeOpen((prev) => !prev)}
-                        className="mt-6 inline-flex items-center gap-2 rounded-full bg-white px-6 py-2.5 text-xs font-bold text-stone-900 shadow-md transition hover:bg-stone-100"
-                      >
-                        <Gift className="h-3.5 w-3.5" style={{ color: primary }} />
-                        {envelopeOpen ? "Tutup Amplop Digital" : "Klik di sini"}
-                      </button>
-
-                      {envelopeOpen && accounts.length > 0 && (
-                        <div className="mt-7 space-y-4 text-left">
-                          {accounts.map((acc) => (
-                            <div
-                              key={acc.key}
-                              className="relative overflow-hidden rounded-2xl border p-5 shadow-lg"
-                              style={{
-                                borderColor: `${accent}60`,
-                                background:
-                                  "linear-gradient(135deg, rgba(255,255,255,0.12) 0%, rgba(255,255,255,0.03) 100%)",
-                              }}
-                            >
-                              <div className="flex items-center justify-between">
-                                {/* Metallic Chip SVG */}
-                                <span
-                                  className="inline-block h-7 w-9 rounded-md border"
-                                  style={{
-                                    borderColor: `${accent}80`,
-                                    background: `linear-gradient(135deg, #e8cfa0 0%, ${accent} 100%)`,
-                                  }}
-                                />
-                                <span
-                                  className="font-display text-lg font-bold tracking-wider"
-                                  style={{ color: "#f5e3bf" }}
-                                >
-                                  {acc.bank}
-                                </span>
-                              </div>
-
-                              <p className="mt-5 font-mono text-lg font-bold tracking-[0.16em] text-white">
-                                {acc.number}
-                              </p>
-                              <div className="mt-3 flex items-center justify-between gap-2">
-                                <div>
-                                  <p className="text-[9px] uppercase tracking-widest text-white/50">
-                                    Atas Nama
-                                  </p>
-                                  <p className="text-xs font-semibold text-white/90">
-                                    {acc.holder}
-                                  </p>
+                                        ? "Berhalangan"
+                                        : "Masih Ragu"}
+                                  </span>
                                 </div>
-                                <button
-                                  type="button"
-                                  onClick={() =>
-                                    handleCopyAccount(acc.key, acc.number)
-                                  }
-                                  className="inline-flex items-center gap-1.5 rounded-lg border border-white/20 bg-white/10 px-3 py-1.5 text-[11px] font-semibold text-white transition hover:bg-white/20"
-                                >
-                                  {copiedKey === acc.key ? (
-                                    <>
-                                      <Check className="h-3.5 w-3.5 text-emerald-400" />
-                                      Tersalin
-                                    </>
-                                  ) : (
-                                    <>
-                                      <Copy className="h-3.5 w-3.5" />
-                                      Salin
-                                    </>
-                                  )}
-                                </button>
+                                <p className="mt-1.5 text-xs leading-relaxed text-white/85">
+                                  {w.message}
+                                </p>
+                                <p className="mt-2 text-[10px] text-white/45">
+                                  {w.timeLabel}
+                                </p>
                               </div>
-                            </div>
-                          ))}
-                        </div>
-                      )}
-                    </div>
-                  </CinematicReveal>
-                </section>
-              );
-            }
-
-            // ---------------------------------------------------------------
-            // CLOSING — Full-Bleed Portrait Melt & YUMNA Boutique Credit
-            // ---------------------------------------------------------------
-            case "closing": {
-              const closingPhoto =
-                resolvedBg.source === "none"
-                  ? ""
-                  : resolvedBg.imageUrl || asString(data.closing_photo_url, coverPhoto);
-              const signature = asString(data.closing_signature, eventTitle);
-
-              return (
-                <section
-                  key={section.sectionKey}
-                  className="relative overflow-hidden pb-20"
-                  style={{ backgroundColor: stageDark, color: "#faf6ef" }}
-                >
-                  {isValidMediaSource(closingPhoto) && (
-                    <div className="relative h-[400px] w-full overflow-hidden sm:h-[460px]">
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img
-                        src={closingPhoto}
-                        alt={signature}
-                        className="h-full w-full object-cover object-top"
-                      />
-                      <div
-                        className="absolute inset-0"
-                        style={{
-                          background: `linear-gradient(180deg, rgba(12,10,9,${(resolvedBgOpacity * 0.35).toFixed(2)}) 0%, rgba(12,10,9,${(resolvedBgOpacity * 0.65).toFixed(2)}) 55%, ${stageDark} 100%)`,
-                        }}
-                      />
-                      <div className="absolute inset-x-0 bottom-5 px-6 text-center">
-                        <p
-                          className={cn(
-                            "drop-shadow-[0_4px_16px_rgba(0,0,0,0.65)]",
-                            preset === "editorial_noir"
-                              ? "font-display text-4xl font-semibold italic text-white"
-                              : "font-script text-5xl text-[#fffaf0]"
-                          )}
-                        >
-                          {signature}
-                        </p>
-                      </div>
-                    </div>
-                  )}
-
-                  <CinematicReveal variant="blur-in" className="px-7 pt-4 text-center sm:px-10">
-                    <p className="mx-auto max-w-md text-xs leading-relaxed text-white/80 sm:text-[13px]">
-                      &ldquo;{asString(data.closing_message)}&rdquo;
-                    </p>
-
-                    <div className="mt-10 flex flex-col items-center border-t border-white/10 pt-8">
-                      <MonogramCrest
-                        title={eventTitle}
-                        accentColor={accent}
-                        textColor="#f5e3bf"
-                        className="h-12 w-12"
-                      />
-                      <p className="mt-4 text-[10px] uppercase tracking-[0.26em] text-white/50">
-                        Dibuat dengan Cinta melalui
-                      </p>
-                      <p
-                        className="mt-1 font-display text-lg font-bold tracking-[0.24em]"
-                        style={{ color: "#f5e3bf" }}
-                      >
-                        YUMNA
-                      </p>
-                    </div>
-                  </CinematicReveal>
-                </section>
-              );
-            }
-
-            // ---------------------------------------------------------------
-            // CUSTOM FLEXIBLE BLOCK: BANNER (TEXT + IMAGE + CTA)
-            // ---------------------------------------------------------------
-            case "custom_banner": {
-              const prefix = section.sectionKey;
-              const styleCfg = section.styleConfig;
-              const isDarkTone = styleCfg?.themeTone === "dark";
-              const isAccentTone = styleCfg?.themeTone === "accent";
-              const sectionBg =
-                styleCfg?.backgroundColor ||
-                (isDarkTone ? stageDark : isAccentTone ? primary : bgLight);
-              const sectionText =
-                isDarkTone || isAccentTone ? "#faf6ef" : textMain;
-              const eyebrow = asString(data[`${prefix}_eyebrow`]);
-              const title = asString(data[`${prefix}_title`], section.label);
-              const body = asString(data[`${prefix}_body`]);
-              const imageUrl = asString(data[`${prefix}_image`]);
-              const ctaLabel = asString(data[`${prefix}_cta_label`]);
-              const ctaUrl = asString(data[`${prefix}_cta_url`]);
-              const alignClass =
-                styleCfg?.textAlign === "left" ? "text-left" : "text-center";
-
-              return (
-                <section
-                  key={section.sectionKey}
-                  id={`sec-${section.sectionKey}`}
-                  className={cn(
-                    "relative overflow-hidden",
-                    getPaddingClass(styleCfg?.paddingSize)
-                  )}
-                  style={{
-                    backgroundColor: sectionBg,
-                    backgroundImage: styleCfg?.backgroundGradient || undefined,
-                    color: sectionText,
-                  }}
-                >
-                  {resolvedBg.imageUrl && (
-                    <SectionBackgroundLayer
-                      imageUrl={resolvedBg.imageUrl}
-                      tintColor={sectionBg}
-                      opacity={resolvedBgOpacity}
-                    />
-                  )}
-                  <CinematicReveal className={cn("relative z-10 mx-auto max-w-2xl", alignClass)}>
-                    {eyebrow && (
-                      <p
-                        className="text-[10px] font-semibold uppercase tracking-[0.26em]"
-                        style={{ color: accent }}
-                      >
-                        {eyebrow}
-                      </p>
-                    )}
-                    <h2 className="mt-2 font-display text-3xl font-semibold sm:text-4xl">
-                      {title}
-                    </h2>
-                    {showOrnaments && styleCfg?.showOrnament !== false && (
-                      <LuxuryDivider
-                        color={accent}
-                        variant={
-                          ornamentVariant === "arch"
-                            ? "arch"
-                            : ornamentVariant === "minimal"
-                              ? "minimal"
-                              : "floral"
-                        }
-                        className="my-5"
-                      />
-                    )}
-                    {imageUrl && isValidMediaSource(imageUrl) && (
-                      <div
-                        className={cn(
-                          "mx-auto my-6 max-w-md overflow-hidden border shadow-xl",
-                          portraitFrameRadius
+                            ))}
+                          </div>
                         )}
-                        style={{ borderColor: `${accent}45` }}
-                      >
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img
-                          src={imageUrl}
-                          alt={title}
-                          className="aspect-[4/3] w-full object-cover"
-                        />
                       </div>
-                    )}
-                    {body && (
-                      <p className="whitespace-pre-line text-sm leading-relaxed opacity-85 sm:text-base">
-                        {body}
-                      </p>
-                    )}
-                    {ctaLabel && ctaUrl && /^https?:\/\//i.test(ctaUrl) && (
-                      <div className="mt-6">
-                        <a
-                          href={ctaUrl}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className={cn(
-                            "inline-flex items-center gap-2 px-6 py-3 text-xs font-semibold uppercase tracking-[0.16em] shadow-lg transition hover:opacity-90",
-                            ctaButtonShape
-                          )}
-                          style={ctaButtonStyle}
-                        >
-                          <ExternalLink className="h-3.5 w-3.5" />
-                          {ctaLabel}
-                        </a>
-                      </div>
-                    )}
-                  </CinematicReveal>
-                </section>
-              );
-            }
+                    </CinematicReveal>
+                  </section>
+                );
+              }
 
-            // ---------------------------------------------------------------
-            // CUSTOM FLEXIBLE BLOCK: CARDS / GRID (RUNDOWN, FAQ, DLL)
-            // ---------------------------------------------------------------
-            case "custom_cards": {
-              const prefix = section.sectionKey;
-              const styleCfg = section.styleConfig;
-              const isDarkTone = styleCfg?.themeTone === "dark";
-              const isAccentTone = styleCfg?.themeTone === "accent";
-              const sectionBg =
-                styleCfg?.backgroundColor ||
-                (isDarkTone ? stageDark : isAccentTone ? primary : surface);
-              const sectionText =
-                isDarkTone || isAccentTone ? "#faf6ef" : textMain;
-              const eyebrow = asString(data[`${prefix}_eyebrow`]);
-              const title = asString(data[`${prefix}_title`], section.label);
-              const subtitle = asString(data[`${prefix}_subtitle`]);
-              const items = asRepeater(data[`${prefix}_items`]);
+              // Guestbook is integrated seamlessly inside RSVP suite when RSVP is visible;
+              // render standalone only if RSVP was hidden by the user!
+              case "guestbook": {
+                const rsvpAlsoVisible = orderedVisibleSections.some(
+                  (s) => s.componentKey === "rsvp"
+                );
+                if (rsvpAlsoVisible) return null;
 
-              return (
-                <section
-                  key={section.sectionKey}
-                  id={`sec-${section.sectionKey}`}
-                  className={cn(
-                    "relative overflow-hidden",
-                    getPaddingClass(styleCfg?.paddingSize)
-                  )}
-                  style={{
-                    backgroundColor: sectionBg,
-                    backgroundImage: styleCfg?.backgroundGradient || undefined,
-                    color: sectionText,
-                  }}
-                >
-                  {resolvedBg.imageUrl && (
-                    <SectionBackgroundLayer
-                      imageUrl={resolvedBg.imageUrl}
-                      tintColor={sectionBg}
-                      opacity={resolvedBgOpacity}
-                    />
-                  )}
-                  <CinematicReveal className="relative z-10 mx-auto max-w-3xl text-center">
-                    {eyebrow && (
-                      <p
-                        className="text-[10px] font-semibold uppercase tracking-[0.26em]"
-                        style={{ color: accent }}
+                return (
+                  <section
+                    key={section.sectionKey}
+                    className="px-5 py-10"
+                    style={{ backgroundColor: surface }}
+                  >
+                    <div className="mx-auto max-w-md space-y-3">
+                      <h3
+                        className="text-center font-display text-2xl font-bold"
+                        style={{ color: primary }}
                       >
-                        {eyebrow}
-                      </p>
-                    )}
-                    <h2 className="mt-2 font-display text-3xl font-semibold sm:text-4xl">
-                      {title}
-                    </h2>
-                    {subtitle && (
-                      <p className="mx-auto mt-2 max-w-xl text-sm opacity-80">
-                        {subtitle}
-                      </p>
-                    )}
-                    {showOrnaments && styleCfg?.showOrnament !== false && (
-                      <LuxuryDivider
-                        color={accent}
-                        variant={
-                          ornamentVariant === "arch"
-                            ? "arch"
-                            : ornamentVariant === "minimal"
-                              ? "minimal"
-                              : "floral"
-                        }
-                        className="my-5"
-                      />
-                    )}
-                    <div className="mt-6 grid gap-4 text-left sm:grid-cols-2">
-                      {items.map((item, idx) => (
+                        {asString(data.guestbook_heading, "Doa & Restu Sahabat")}
+                      </h3>
+                      {wishes.map((w) => (
                         <div
-                          key={idx}
-                          className={cn(
-                            "rounded-2xl border p-5 transition",
-                            cardStyle === "glass"
-                              ? "backdrop-blur-md"
-                              : cardStyle === "elevated"
-                                ? "shadow-md"
-                                : ""
-                          )}
-                          style={{
-                            backgroundColor:
-                              isDarkTone || isAccentTone
-                                ? "rgba(255,255,255,0.06)"
-                                : cardStyle === "glass"
-                                  ? "rgba(255,255,255,0.68)"
-                                  : bgLight,
-                            borderColor: `${accent}35`,
-                          }}
+                          key={w.id}
+                          className="rounded-2xl border p-4 text-xs"
+                          style={{ backgroundColor: bgLight, borderColor: `${accent}30` }}
                         >
-                          {item.badge && (
-                            <span
-                              className="inline-block rounded-full px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-[0.16em]"
-                              style={{
-                                backgroundColor: `${accent}20`,
-                                color: accent,
-                              }}
-                            >
-                              {item.badge}
-                            </span>
-                          )}
-                          {item.title && (
-                            <h3 className="mt-2 font-display text-lg font-semibold">
-                              {item.title}
-                            </h3>
-                          )}
-                          {item.description && (
-                            <p className="mt-1.5 whitespace-pre-line text-xs leading-relaxed opacity-80">
-                              {item.description}
-                            </p>
-                          )}
+                          <p className="font-semibold">{w.name}</p>
+                          <p className="mt-1 opacity-80">{w.message}</p>
                         </div>
                       ))}
                     </div>
-                  </CinematicReveal>
-                </section>
-              );
-            }
+                  </section>
+                );
+              }
 
-            // ---------------------------------------------------------------
-            // CUSTOM FLEXIBLE BLOCK: VIDEO & LIVE STREAMING
-            // ---------------------------------------------------------------
-            case "custom_video": {
-              if (!allowVideo) return null;
-              const prefix = section.sectionKey;
-              const styleCfg = section.styleConfig;
-              const isDarkTone = styleCfg?.themeTone !== "light";
-              const sectionBg =
-                styleCfg?.backgroundColor || (isDarkTone ? stageDark : bgLight);
-              const sectionText = isDarkTone ? "#faf6ef" : textMain;
-              const eyebrow = asString(data[`${prefix}_eyebrow`]);
-              const title = asString(data[`${prefix}_title`], section.label);
-              const description = asString(data[`${prefix}_description`]);
-              const videoUrl = asString(data[`${prefix}_video_url`]);
-              const ctaLabel = asString(
-                data[`${prefix}_cta_label`],
-                "Buka Siaran Langsung"
-              );
-              const embedUrl = extractVideoEmbedUrl(videoUrl);
+              // ---------------------------------------------------------------
+              // OPENING QUOTE / SACRED VERSE MEDALLION
+              // ---------------------------------------------------------------
+              case "opening_quote": {
+                const arabic = asString(data.quote_arabic);
+                const quote = asString(data.opening_quote);
+                const source = asString(data.quote_source);
 
-              return (
-                <section
-                  key={section.sectionKey}
-                  id={`sec-${section.sectionKey}`}
-                  className={cn(
-                    "relative overflow-hidden",
-                    getPaddingClass(styleCfg?.paddingSize)
-                  )}
-                  style={{
-                    backgroundColor: sectionBg,
-                    backgroundImage: styleCfg?.backgroundGradient || undefined,
-                    color: sectionText,
-                  }}
-                >
-                  {resolvedBg.imageUrl && (
+                return (
+                  <section
+                    key={section.sectionKey}
+                    className="relative overflow-hidden px-6 py-16 text-center sm:px-10"
+                    style={{ backgroundColor: stageDark, color: "#f6efe4" }}
+                  >
                     <SectionBackgroundLayer
                       imageUrl={resolvedBg.imageUrl}
-                      tintColor={sectionBg}
+                      tintColor={stageDark}
                       opacity={resolvedBgOpacity}
                     />
-                  )}
-                  <CinematicReveal className="relative z-10 mx-auto max-w-2xl text-center">
-                    {eyebrow && (
-                      <p
-                        className="text-[10px] font-semibold uppercase tracking-[0.26em]"
-                        style={{ color: accent }}
-                      >
-                        {eyebrow}
-                      </p>
-                    )}
-                    <h2 className="mt-2 font-display text-3xl font-semibold sm:text-4xl">
-                      {title}
-                    </h2>
-                    {description && (
-                      <p className="mx-auto mt-3 max-w-lg text-sm leading-relaxed opacity-80">
-                        {description}
-                      </p>
-                    )}
-                    {embedUrl ? (
+                    <AmbientDustOverlay color={accent} />
+                    <CinematicReveal variant="blur-in" className="relative z-10 mx-auto max-w-md">
+                      <LuxuryDivider color={accent} />
+
+                      {arabic && (
+                        <p
+                          dir="rtl"
+                          className="mt-5 font-arabic text-2xl leading-[2.1] text-[#f5e3bf] sm:text-[26px]"
+                        >
+                          {arabic}
+                        </p>
+                      )}
+
+                      {quote && (
+                        <p className="mt-5 font-display text-base italic leading-relaxed text-white/85 sm:text-lg">
+                          &ldquo;{quote}&rdquo;
+                        </p>
+                      )}
+
+                      {source && (
+                        <p
+                          className="mt-5 font-script text-2xl sm:text-3xl"
+                          style={{ color: "#f3dfb9" }}
+                        >
+                          - {source} -
+                        </p>
+                      )}
+                    </CinematicReveal>
+                  </section>
+                );
+              }
+
+              // ---------------------------------------------------------------
+              // DIGITAL GIFT — Interactive Drawer & Embossed Gold ATM Cards
+              // ---------------------------------------------------------------
+              case "digital_gift": {
+                if (!allowDigitalGift || !asBoolean(data.enable_digital_gift, true)) {
+                  return null;
+                }
+                const bank1 = asString(data.gift_bank_name, "BCA");
+                const num1 = asString(data.gift_account_number);
+                const holder = asString(data.gift_account_holder, eventTitle);
+                const bank2 = asString(data.gift_secondary_bank);
+                const num2 = asString(data.gift_secondary_number);
+
+                const accounts = [
+                  ...(num1 ? [{ key: "acc-1", bank: bank1, number: num1, holder }] : []),
+                  ...(bank2 && num2
+                    ? [{ key: "acc-2", bank: bank2, number: num2, holder }]
+                    : []),
+                ];
+
+                return (
+                  <section
+                    key={section.sectionKey}
+                    className="relative overflow-hidden px-5 py-14 sm:px-8"
+                    style={{ backgroundColor: surface }}
+                  >
+                    <SectionBackgroundLayer
+                      imageUrl={resolvedBg.imageUrl}
+                      tintColor={surface}
+                      opacity={resolvedBgOpacity}
+                    />
+                    <CinematicReveal
+                      variant="zoom-in"
+                      className="relative z-10 mx-auto max-w-lg rounded-3xl border px-6 py-10 text-center shadow-xl sm:px-9"
+                    >
                       <div
-                        className="mt-6 aspect-video w-full overflow-hidden rounded-2xl border shadow-2xl"
-                        style={{ borderColor: `${accent}45` }}
+                        className="-mx-6 -my-10 rounded-3xl px-6 py-10 sm:-mx-9 sm:px-9"
+                        style={{ backgroundColor: stageDark, color: "#faf6ef" }}
                       >
-                        <iframe
-                          src={embedUrl}
-                          title={title}
-                          className="h-full w-full"
-                          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                          allowFullScreen
-                        />
+                        <h3 className="font-display text-3xl font-bold text-white">
+                          Amplop Digital
+                        </h3>
+                        <p className="mx-auto mt-3 max-w-sm text-xs leading-relaxed text-white/80">
+                          {asString(
+                            data.gift_intro,
+                            "Tanpa mengurangi rasa hormat, bagi Bapak/Ibu/Saudara/i yang ingin memberikan tanda kasih dapat melalui rekening berikut:"
+                          )}
+                        </p>
+
+                        <button
+                          type="button"
+                          onClick={() => setEnvelopeOpen((prev) => !prev)}
+                          className="mt-6 inline-flex items-center gap-2 rounded-full bg-white px-6 py-2.5 text-xs font-bold text-stone-900 shadow-md transition hover:bg-stone-100"
+                        >
+                          <Gift className="h-3.5 w-3.5" style={{ color: primary }} />
+                          {envelopeOpen ? "Tutup Amplop Digital" : "Klik di sini"}
+                        </button>
+
+                        {envelopeOpen && accounts.length > 0 && (
+                          <div className="mt-7 space-y-4 text-left">
+                            {accounts.map((acc) => (
+                              <div
+                                key={acc.key}
+                                className="relative overflow-hidden rounded-2xl border p-5 shadow-lg"
+                                style={{
+                                  borderColor: `${accent}60`,
+                                  background:
+                                    "linear-gradient(135deg, rgba(255,255,255,0.12) 0%, rgba(255,255,255,0.03) 100%)",
+                                }}
+                              >
+                                <div className="flex items-center justify-between">
+                                  {/* Metallic Chip SVG */}
+                                  <span
+                                    className="inline-block h-7 w-9 rounded-md border"
+                                    style={{
+                                      borderColor: `${accent}80`,
+                                      background: `linear-gradient(135deg, #e8cfa0 0%, ${accent} 100%)`,
+                                    }}
+                                  />
+                                  <span
+                                    className="font-display text-lg font-bold tracking-wider"
+                                    style={{ color: "#f5e3bf" }}
+                                  >
+                                    {acc.bank}
+                                  </span>
+                                </div>
+
+                                <p className="mt-5 font-mono text-lg font-bold tracking-[0.16em] text-white">
+                                  {acc.number}
+                                </p>
+                                <div className="mt-3 flex items-center justify-between gap-2">
+                                  <div>
+                                    <p className="text-[9px] uppercase tracking-widest text-white/50">
+                                      Atas Nama
+                                    </p>
+                                    <p className="text-xs font-semibold text-white/90">
+                                      {acc.holder}
+                                    </p>
+                                  </div>
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      handleCopyAccount(acc.key, acc.number)
+                                    }
+                                    className="inline-flex items-center gap-1.5 rounded-lg border border-white/20 bg-white/10 px-3 py-1.5 text-[11px] font-semibold text-white transition hover:bg-white/20"
+                                  >
+                                    {copiedKey === acc.key ? (
+                                      <>
+                                        <Check className="h-3.5 w-3.5 text-emerald-400" />
+                                        Tersalin
+                                      </>
+                                    ) : (
+                                      <>
+                                        <Copy className="h-3.5 w-3.5" />
+                                        Salin
+                                      </>
+                                    )}
+                                  </button>
+                                </div>
+                              </div>
+                            ))}
+                          </div>
+                        )}
                       </div>
-                    ) : (
-                      <div
-                        className="mt-6 flex flex-col items-center justify-center rounded-2xl border border-dashed px-6 py-10"
-                        style={{ borderColor: `${accent}45` }}
-                      >
-                        <Play className="h-8 w-8 opacity-60" style={{ color: accent }} />
-                        <p className="mt-2 text-xs opacity-70">
-                          Masukkan tautan YouTube / Vimeo untuk menampilkan pemutar video.
+                    </CinematicReveal>
+                  </section>
+                );
+              }
+
+              // ---------------------------------------------------------------
+              // CLOSING — Full-Bleed Portrait Melt & YUMNA Boutique Credit
+              // ---------------------------------------------------------------
+              case "closing": {
+                const closingPhoto =
+                  resolvedBg.source === "none"
+                    ? ""
+                    : resolvedBg.imageUrl || asString(data.closing_photo_url, coverPhoto);
+                const signature = asString(data.closing_signature, eventTitle);
+
+                return (
+                  <section
+                    key={section.sectionKey}
+                    className="relative overflow-hidden pb-20"
+                    style={{ backgroundColor: stageDark, color: "#faf6ef" }}
+                  >
+                    {isValidMediaSource(closingPhoto) && (
+                      <div className="relative h-[400px] w-full overflow-hidden sm:h-[460px]">
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img
+                          src={closingPhoto}
+                          alt={signature}
+                          className="h-full w-full object-cover object-top"
+                        />
+                        <div
+                          className="absolute inset-0"
+                          style={{
+                            background: `linear-gradient(180deg, rgba(12,10,9,${(resolvedBgOpacity * 0.35).toFixed(2)}) 0%, rgba(12,10,9,${(resolvedBgOpacity * 0.65).toFixed(2)}) 55%, ${stageDark} 100%)`,
+                          }}
+                        />
+                        <div className="absolute inset-x-0 bottom-5 px-6 text-center">
+                          <p
+                            className={cn(
+                              "drop-shadow-[0_4px_16px_rgba(0,0,0,0.65)]",
+                              preset === "editorial_noir"
+                                ? "font-display text-4xl font-semibold italic text-white"
+                                : "font-script text-5xl text-[#fffaf0]"
+                            )}
+                          >
+                            {signature}
+                          </p>
+                        </div>
+                      </div>
+                    )}
+
+                    <CinematicReveal variant="blur-in" className="px-7 pt-4 text-center sm:px-10">
+                      <p className="mx-auto max-w-md text-xs leading-relaxed text-white/80 sm:text-[13px]">
+                        &ldquo;{asString(data.closing_message)}&rdquo;
+                      </p>
+
+                      <div className="mt-10 flex flex-col items-center border-t border-white/10 pt-8">
+                        <MonogramCrest
+                          title={eventTitle}
+                          accentColor={accent}
+                          textColor="#f5e3bf"
+                          className="h-12 w-12"
+                        />
+                        <p className="mt-4 text-[10px] uppercase tracking-[0.26em] text-white/50">
+                          Dibuat dengan Cinta melalui
+                        </p>
+                        <p
+                          className="mt-1 font-display text-lg font-bold tracking-[0.24em]"
+                          style={{ color: "#f5e3bf" }}
+                        >
+                          YUMNA
                         </p>
                       </div>
-                    )}
-                    {videoUrl && /^https?:\/\//i.test(videoUrl) && (
-                      <div className="mt-5">
-                        <a
-                          href={videoUrl}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className={cn(
-                            "inline-flex items-center gap-2 px-6 py-3 text-xs font-semibold uppercase tracking-[0.16em] shadow-lg transition hover:opacity-90",
-                            ctaButtonShape
-                          )}
-                          style={ctaButtonStyle}
-                        >
-                          <Play className="h-3.5 w-3.5" />
-                          {ctaLabel}
-                        </a>
-                      </div>
-                    )}
-                  </CinematicReveal>
-                </section>
-              );
-            }
+                    </CinematicReveal>
+                  </section>
+                );
+              }
 
-            default:
-              return null;
-          }
+              // ---------------------------------------------------------------
+              // CUSTOM FLEXIBLE BLOCK: BANNER (TEXT + IMAGE + CTA)
+              // ---------------------------------------------------------------
+              case "custom_banner": {
+                const prefix = section.sectionKey;
+                const styleCfg = section.styleConfig;
+                const isDarkTone = styleCfg?.themeTone === "dark";
+                const isAccentTone = styleCfg?.themeTone === "accent";
+                const sectionBg =
+                  styleCfg?.backgroundColor ||
+                  (isDarkTone ? stageDark : isAccentTone ? primary : bgLight);
+                const sectionText =
+                  isDarkTone || isAccentTone ? "#faf6ef" : textMain;
+                const eyebrow = asString(data[`${prefix}_eyebrow`]);
+                const title = asString(data[`${prefix}_title`], section.label);
+                const body = asString(data[`${prefix}_body`]);
+                const imageUrl = asString(data[`${prefix}_image`]);
+                const ctaLabel = asString(data[`${prefix}_cta_label`]);
+                const ctaUrl = asString(data[`${prefix}_cta_url`]);
+                const alignClass =
+                  styleCfg?.textAlign === "left" ? "text-left" : "text-center";
+
+                return (
+                  <section
+                    key={section.sectionKey}
+                    id={`sec-${section.sectionKey}`}
+                    className={cn(
+                      "relative overflow-hidden",
+                      getPaddingClass(styleCfg?.paddingSize)
+                    )}
+                    style={{
+                      backgroundColor: sectionBg,
+                      backgroundImage: styleCfg?.backgroundGradient || undefined,
+                      color: sectionText,
+                    }}
+                  >
+                    {resolvedBg.imageUrl && (
+                      <SectionBackgroundLayer
+                        imageUrl={resolvedBg.imageUrl}
+                        tintColor={sectionBg}
+                        opacity={resolvedBgOpacity}
+                      />
+                    )}
+                    <CinematicReveal className={cn("relative z-10 mx-auto max-w-2xl", alignClass)}>
+                      {eyebrow && (
+                        <p
+                          className="text-[10px] font-semibold uppercase tracking-[0.26em]"
+                          style={{ color: accent }}
+                        >
+                          {eyebrow}
+                        </p>
+                      )}
+                      <h2 className="mt-2 font-display text-3xl font-semibold sm:text-4xl">
+                        {title}
+                      </h2>
+                      {showOrnaments && styleCfg?.showOrnament !== false && (
+                        <LuxuryDivider
+                          color={accent}
+                          variant={
+                            ornamentVariant === "arch"
+                              ? "arch"
+                              : ornamentVariant === "minimal"
+                                ? "minimal"
+                                : "floral"
+                          }
+                          className="my-5"
+                        />
+                      )}
+                      {imageUrl && isValidMediaSource(imageUrl) && (
+                        <div
+                          className={cn(
+                            "mx-auto my-6 max-w-md overflow-hidden border shadow-xl",
+                            portraitFrameRadius
+                          )}
+                          style={{ borderColor: `${accent}45` }}
+                        >
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img
+                            src={imageUrl}
+                            alt={title}
+                            className="aspect-[4/3] w-full object-cover"
+                          />
+                        </div>
+                      )}
+                      {body && (
+                        <p className="whitespace-pre-line text-sm leading-relaxed opacity-85 sm:text-base">
+                          {body}
+                        </p>
+                      )}
+                      {ctaLabel && ctaUrl && /^https?:\/\//i.test(ctaUrl) && (
+                        <div className="mt-6">
+                          <a
+                            href={ctaUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className={cn(
+                              "inline-flex items-center gap-2 px-6 py-3 text-xs font-semibold uppercase tracking-[0.16em] shadow-lg transition hover:opacity-90",
+                              ctaButtonShape
+                            )}
+                            style={ctaButtonStyle}
+                          >
+                            <ExternalLink className="h-3.5 w-3.5" />
+                            {ctaLabel}
+                          </a>
+                        </div>
+                      )}
+                    </CinematicReveal>
+                  </section>
+                );
+              }
+
+              // ---------------------------------------------------------------
+              // CUSTOM FLEXIBLE BLOCK: CARDS / GRID (RUNDOWN, FAQ, DLL)
+              // ---------------------------------------------------------------
+              case "custom_cards": {
+                const prefix = section.sectionKey;
+                const styleCfg = section.styleConfig;
+                const isDarkTone = styleCfg?.themeTone === "dark";
+                const isAccentTone = styleCfg?.themeTone === "accent";
+                const sectionBg =
+                  styleCfg?.backgroundColor ||
+                  (isDarkTone ? stageDark : isAccentTone ? primary : surface);
+                const sectionText =
+                  isDarkTone || isAccentTone ? "#faf6ef" : textMain;
+                const eyebrow = asString(data[`${prefix}_eyebrow`]);
+                const title = asString(data[`${prefix}_title`], section.label);
+                const subtitle = asString(data[`${prefix}_subtitle`]);
+                const items = asRepeater(data[`${prefix}_items`]);
+
+                return (
+                  <section
+                    key={section.sectionKey}
+                    id={`sec-${section.sectionKey}`}
+                    className={cn(
+                      "relative overflow-hidden",
+                      getPaddingClass(styleCfg?.paddingSize)
+                    )}
+                    style={{
+                      backgroundColor: sectionBg,
+                      backgroundImage: styleCfg?.backgroundGradient || undefined,
+                      color: sectionText,
+                    }}
+                  >
+                    {resolvedBg.imageUrl && (
+                      <SectionBackgroundLayer
+                        imageUrl={resolvedBg.imageUrl}
+                        tintColor={sectionBg}
+                        opacity={resolvedBgOpacity}
+                      />
+                    )}
+                    <CinematicReveal className="relative z-10 mx-auto max-w-3xl text-center">
+                      {eyebrow && (
+                        <p
+                          className="text-[10px] font-semibold uppercase tracking-[0.26em]"
+                          style={{ color: accent }}
+                        >
+                          {eyebrow}
+                        </p>
+                      )}
+                      <h2 className="mt-2 font-display text-3xl font-semibold sm:text-4xl">
+                        {title}
+                      </h2>
+                      {subtitle && (
+                        <p className="mx-auto mt-2 max-w-xl text-sm opacity-80">
+                          {subtitle}
+                        </p>
+                      )}
+                      {showOrnaments && styleCfg?.showOrnament !== false && (
+                        <LuxuryDivider
+                          color={accent}
+                          variant={
+                            ornamentVariant === "arch"
+                              ? "arch"
+                              : ornamentVariant === "minimal"
+                                ? "minimal"
+                                : "floral"
+                          }
+                          className="my-5"
+                        />
+                      )}
+                      <div className="mt-6 grid gap-4 text-left sm:grid-cols-2">
+                        {items.map((item, idx) => (
+                          <div
+                            key={idx}
+                            className={cn(
+                              "rounded-2xl border p-5 transition",
+                              cardStyle === "glass"
+                                ? "backdrop-blur-md"
+                                : cardStyle === "elevated"
+                                  ? "shadow-md"
+                                  : ""
+                            )}
+                            style={{
+                              backgroundColor:
+                                isDarkTone || isAccentTone
+                                  ? "rgba(255,255,255,0.06)"
+                                  : cardStyle === "glass"
+                                    ? "rgba(255,255,255,0.68)"
+                                    : bgLight,
+                              borderColor: `${accent}35`,
+                            }}
+                          >
+                            {item.badge && (
+                              <span
+                                className="inline-block rounded-full px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-[0.16em]"
+                                style={{
+                                  backgroundColor: `${accent}20`,
+                                  color: accent,
+                                }}
+                              >
+                                {item.badge}
+                              </span>
+                            )}
+                            {item.title && (
+                              <h3 className="mt-2 font-display text-lg font-semibold">
+                                {item.title}
+                              </h3>
+                            )}
+                            {item.description && (
+                              <p className="mt-1.5 whitespace-pre-line text-xs leading-relaxed opacity-80">
+                                {item.description}
+                              </p>
+                            )}
+                          </div>
+                        ))}
+                      </div>
+                    </CinematicReveal>
+                  </section>
+                );
+              }
+
+              // ---------------------------------------------------------------
+              // CUSTOM FLEXIBLE BLOCK: VIDEO & LIVE STREAMING
+              // ---------------------------------------------------------------
+              case "custom_video": {
+                if (!allowVideo) return null;
+                const prefix = section.sectionKey;
+                const styleCfg = section.styleConfig;
+                const isDarkTone = styleCfg?.themeTone !== "light";
+                const sectionBg =
+                  styleCfg?.backgroundColor || (isDarkTone ? stageDark : bgLight);
+                const sectionText = isDarkTone ? "#faf6ef" : textMain;
+                const eyebrow = asString(data[`${prefix}_eyebrow`]);
+                const title = asString(data[`${prefix}_title`], section.label);
+                const description = asString(data[`${prefix}_description`]);
+                const videoUrl = asString(data[`${prefix}_video_url`]);
+                const ctaLabel = asString(
+                  data[`${prefix}_cta_label`],
+                  "Buka Siaran Langsung"
+                );
+                const embedUrl = extractVideoEmbedUrl(videoUrl);
+
+                return (
+                  <section
+                    key={section.sectionKey}
+                    id={`sec-${section.sectionKey}`}
+                    className={cn(
+                      "relative overflow-hidden",
+                      getPaddingClass(styleCfg?.paddingSize)
+                    )}
+                    style={{
+                      backgroundColor: sectionBg,
+                      backgroundImage: styleCfg?.backgroundGradient || undefined,
+                      color: sectionText,
+                    }}
+                  >
+                    {resolvedBg.imageUrl && (
+                      <SectionBackgroundLayer
+                        imageUrl={resolvedBg.imageUrl}
+                        tintColor={sectionBg}
+                        opacity={resolvedBgOpacity}
+                      />
+                    )}
+                    <CinematicReveal className="relative z-10 mx-auto max-w-2xl text-center">
+                      {eyebrow && (
+                        <p
+                          className="text-[10px] font-semibold uppercase tracking-[0.26em]"
+                          style={{ color: accent }}
+                        >
+                          {eyebrow}
+                        </p>
+                      )}
+                      <h2 className="mt-2 font-display text-3xl font-semibold sm:text-4xl">
+                        {title}
+                      </h2>
+                      {description && (
+                        <p className="mx-auto mt-3 max-w-lg text-sm leading-relaxed opacity-80">
+                          {description}
+                        </p>
+                      )}
+                      {embedUrl ? (
+                        <div
+                          className="mt-6 aspect-video w-full overflow-hidden rounded-2xl border shadow-2xl"
+                          style={{ borderColor: `${accent}45` }}
+                        >
+                          <iframe
+                            src={embedUrl}
+                            title={title}
+                            className="h-full w-full"
+                            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                            allowFullScreen
+                          />
+                        </div>
+                      ) : (
+                        <div
+                          className="mt-6 flex flex-col items-center justify-center rounded-2xl border border-dashed px-6 py-10"
+                          style={{ borderColor: `${accent}45` }}
+                        >
+                          <Play className="h-8 w-8 opacity-60" style={{ color: accent }} />
+                          <p className="mt-2 text-xs opacity-70">
+                            Masukkan tautan YouTube / Vimeo untuk menampilkan pemutar video.
+                          </p>
+                        </div>
+                      )}
+                      {videoUrl && /^https?:\/\//i.test(videoUrl) && (
+                        <div className="mt-5">
+                          <a
+                            href={videoUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className={cn(
+                              "inline-flex items-center gap-2 px-6 py-3 text-xs font-semibold uppercase tracking-[0.16em] shadow-lg transition hover:opacity-90",
+                              ctaButtonShape
+                            )}
+                            style={ctaButtonStyle}
+                          >
+                            <Play className="h-3.5 w-3.5" />
+                            {ctaLabel}
+                          </a>
+                        </div>
+                      )}
+                    </CinematicReveal>
+                  </section>
+                );
+              }
+
+              default:
+                return null;
+            }
           })();
           if (!renderedSection) return null;
           return (
@@ -2718,31 +2722,31 @@ export function TemplateRenderer({
 
       {/* Floating Audio Vinyl Button */}
       {allowMusic && (
-      <div
-        className={cn(
-          mode === "full"
-            ? "fixed bottom-16 right-4 z-30 sm:right-6"
-            : "pointer-events-none sticky bottom-4 z-20 flex justify-end px-4 pb-2"
-        )}
-      >
-        <button
-          type="button"
-          onClick={() => toggleMusic()}
-          aria-label={musicPlaying ? "Matikan musik latar" : "Putar musik latar"}
-          className="pointer-events-auto flex h-10 w-10 items-center justify-center rounded-full border shadow-xl backdrop-blur-md transition hover:scale-105"
-          style={{
-            backgroundColor: "rgba(18, 14, 12, 0.84)",
-            borderColor: `${accent}80`,
-            color: "#fff8eb",
-          }}
-        >
-          {musicPlaying ? (
-            <Disc3 className="animate-spin-vinyl h-5 w-5" style={{ color: accent }} />
-          ) : (
-            <VolumeX className="h-4 w-4 text-white/70" />
+        <div
+          className={cn(
+            mode === "full"
+              ? "fixed bottom-16 right-4 z-30 sm:right-6"
+              : "pointer-events-none sticky bottom-4 z-20 flex justify-end px-4 pb-2"
           )}
-        </button>
-      </div>
+        >
+          <button
+            type="button"
+            onClick={() => toggleMusic()}
+            aria-label={musicPlaying ? "Matikan musik latar" : "Putar musik latar"}
+            className="pointer-events-auto flex h-10 w-10 items-center justify-center rounded-full border shadow-xl backdrop-blur-md transition hover:scale-105"
+            style={{
+              backgroundColor: "rgba(18, 14, 12, 0.84)",
+              borderColor: `${accent}80`,
+              color: "#fff8eb",
+            }}
+          >
+            {musicPlaying ? (
+              <Disc3 className="animate-spin-vinyl h-5 w-5" style={{ color: accent }} />
+            ) : (
+              <VolumeX className="h-4 w-4 text-white/70" />
+            )}
+          </button>
+        </div>
       )}
 
       {/* Sleek Floating Quick Section Navigation Dock (Full Demo Mode) */}
@@ -2813,7 +2817,7 @@ export function TemplateRenderer({
                 onClick={() =>
                   setLightboxIndex(
                     (lightboxIndex - 1 + galleryItems.length) %
-                      galleryItems.length
+                    galleryItems.length
                   )
                 }
                 className="inline-flex items-center gap-1 rounded-full border border-white/20 bg-white/10 px-4 py-2 text-xs font-medium text-white hover:bg-white/20"

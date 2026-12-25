@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { auth } from "@/lib/auth";
+import { CACHE_TAGS, invalidateCacheTags } from "@/lib/cache";
 import { db } from "@/lib/db";
 import { recordAuditLog } from "@/lib/security";
 import { slugify } from "@/lib/utils";
@@ -257,6 +258,11 @@ export async function POST(request: Request) {
     metadata: { name: created.name, slug: created.slug },
   });
 
+  invalidateCacheTags(
+    CACHE_TAGS.templates,
+    CACHE_TAGS.templateSchemas,
+    CACHE_TAGS.categories
+  );
   return NextResponse.json({ template: created }, { status: 201 });
 }
 
@@ -286,5 +292,10 @@ export async function PATCH(request: Request) {
     metadata: rest,
   });
 
+  invalidateCacheTags(
+    CACHE_TAGS.templates,
+    CACHE_TAGS.templateSchemas,
+    CACHE_TAGS.categories
+  );
   return NextResponse.json({ template: updated });
 }

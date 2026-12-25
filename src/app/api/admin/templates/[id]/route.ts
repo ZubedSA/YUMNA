@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { auth } from "@/lib/auth";
+import { CACHE_TAGS, invalidateCacheTags } from "@/lib/cache";
 import { db } from "@/lib/db";
 import { recordAuditLog } from "@/lib/security";
 import {
@@ -295,6 +296,11 @@ export async function PUT(
     },
   });
 
+  invalidateCacheTags(
+    CACHE_TAGS.templates,
+    CACHE_TAGS.templateSchemas,
+    CACHE_TAGS.categories
+  );
   return NextResponse.json({
     message: payload.createNewVersion
       ? `Versi baru v${savedResult.targetVersionLabel} berhasil diterbitkan!`
@@ -369,6 +375,7 @@ export async function PATCH(
     },
   });
 
+  invalidateCacheTags(CACHE_TAGS.templates, CACHE_TAGS.templateSchemas);
   return NextResponse.json({
     message: `Versi v${targetVersion.version} sekarang aktif sebagai versi publikasi utama.`,
     versionId: targetVersion.id,

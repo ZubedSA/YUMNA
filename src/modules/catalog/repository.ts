@@ -1,4 +1,6 @@
-import { db } from "@/lib/db";
+import { unstable_cache } from "next/cache";
+import { CACHE_TAGS } from "@/lib/cache";
+import { db, withDbRetry } from "@/lib/db";
 import {
   FALLBACK_CATEGORIES,
   FALLBACK_FAQS,
@@ -64,23 +66,21 @@ function buildFallbackDemoData(name: string, categoryName: string): TemplateDemo
   };
 }
 
-export async function getActiveCategories(): Promise<CatalogCategory[]> {
-  if (!hasDatabaseUrl()) {
-    return FALLBACK_CATEGORIES;
-  }
-
-  try {
-    const rows = await db.category.findMany({
-      where: { status: "ACTIVE", deletedAt: null },
-      orderBy: [{ sortOrder: "asc" }, { name: "asc" }],
-      include: {
-        _count: {
-          select: {
-            templates: { where: { status: "ACTIVE", deletedAt: null } },
+const fetchActiveCategoriesCached = unstable_cache(
+  async (): Promise<CatalogCategory[]> => {
+    const rows = await withDbRetry(() =>
+      db.category.findMany({
+        where: { status: "ACTIVE", deletedAt: null },
+        orderBy: [{ sortOrder: "asc" }, { name: "asc" }],
+        include: {
+          _count: {
+            select: {
+              templates: { where: { status: "ACTIVE", deletedAt: null } },
+            },
           },
         },
-      },
-    });
+      })
+    );
 
     if (rows.length === 0) return FALLBACK_CATEGORIES;
 
@@ -97,6 +97,18 @@ export async function getActiveCategories(): Promise<CatalogCategory[]> {
         accentColor: fallbackCat?.accentColor ?? getAccentForSlug(row.slug),
       };
     });
+  },
+  ["catalog-active-categories-v1"],
+  { revalidate: 300, tags: [CACHE_TAGS.categories, CACHE_TAGS.templates] }
+);
+
+export async function getActiveCategories(): Promise<CatalogCategory[]> {
+  if (!hasDatabaseUrl()) {
+    return FALLBACK_CATEGORIES;
+  }
+
+  try {
+    return await fetchActiveCategoriesCached();
   } catch {
     return FALLBACK_CATEGORIES;
   }
@@ -107,16 +119,10 @@ export async function getCategoryBySlug(slug: string): Promise<CatalogCategory |
   return categories.find((c) => c.slug === slug) ?? null;
 }
 
-export async function getTemplates(
-  filters: TemplateFilterParams = {}
-): Promise<CatalogTemplate[]> {
-  let items: CatalogTemplate[];
-
-  if (!hasDatabaseUrl()) {
-    items = [...FALLBACK_TEMPLATES];
-  } else {
-    try {
-      const rows = await db.template.findMany({
+const fetchActiveTemplatesCached = unstable_cache(
+  async (): Promise<CatalogTemplate[]> => {
+    const rows = await withDbRetry(() =>
+      db.template.findMany({
         where: {
           status: "ACTIVE",
           deletedAt: null,
@@ -131,56 +137,72 @@ export async function getTemplates(
             take: 1,
           },
         },
-      });
+      })
+    );
 
-      if (rows.length === 0) {
-        items = [...FALLBACK_TEMPLATES];
-      } else {
-        items = rows.map((row) => {
-          const fallbackMatch = FALLBACK_TEMPLATES.find((t) => t.slug === row.slug);
-          const demoConfig = row.demoConfig as Partial<TemplateDemoData> | null;
-          return {
-            id: row.id,
-            categoryId: row.categoryId,
-            categoryName: row.category.name,
-            categorySlug: row.category.slug,
-            name: row.name,
-            slug: row.slug,
-            description: row.description,
-            thumbnailUrl: row.thumbnailUrl ?? fallbackMatch?.thumbnailUrl ?? null,
-            basePrice: row.basePrice,
-            isFeatured: row.isFeatured,
-            viewCount: row.viewCount,
-            usageCount: row.usageCount,
-            version: row.versions[0]?.version ?? "2.0.0",
-            createdAt: row.createdAt.toISOString(),
-            features: row.features
-              .filter((f) => f.isEnabled)
-              .map((f) => ({
-                featureKey: f.featureKey,
-                label: f.label,
-                description: f.description,
-              })),
-            demoData:
-              demoConfig && demoConfig.title
-                ? {
-                    ...buildFallbackDemoData(row.name, row.category.name),
-                    ...(fallbackMatch?.demoData ?? {}),
-                    ...demoConfig,
-                    coverImageUrl:
-                      demoConfig.coverImageUrl ??
-                      fallbackMatch?.demoData.coverImageUrl,
-                    styleLabel:
-                      demoConfig.styleLabel ?? fallbackMatch?.demoData.styleLabel,
-                    stageDarkColor:
-                      demoConfig.stageDarkColor ??
-                      fallbackMatch?.demoData.stageDarkColor,
-                  }
-                : fallbackMatch?.demoData ??
-                  buildFallbackDemoData(row.name, row.category.name),
-          };
-        });
-      }
+    if (rows.length === 0) {
+      return [...FALLBACK_TEMPLATES];
+    }
+
+    return rows.map((row) => {
+      const fallbackMatch = FALLBACK_TEMPLATES.find((t) => t.slug === row.slug);
+      const demoConfig = row.demoConfig as Partial<TemplateDemoData> | null;
+      return {
+        id: row.id,
+        categoryId: row.categoryId,
+        categoryName: row.category.name,
+        categorySlug: row.category.slug,
+        name: row.name,
+        slug: row.slug,
+        description: row.description,
+        thumbnailUrl: row.thumbnailUrl ?? fallbackMatch?.thumbnailUrl ?? null,
+        basePrice: row.basePrice,
+        isFeatured: row.isFeatured,
+        viewCount: row.viewCount,
+        usageCount: row.usageCount,
+        version: row.versions[0]?.version ?? "2.0.0",
+        createdAt: row.createdAt.toISOString(),
+        features: row.features
+          .filter((f) => f.isEnabled)
+          .map((f) => ({
+            featureKey: f.featureKey,
+            label: f.label,
+            description: f.description,
+          })),
+        demoData:
+          demoConfig && demoConfig.title
+            ? {
+                ...buildFallbackDemoData(row.name, row.category.name),
+                ...(fallbackMatch?.demoData ?? {}),
+                ...demoConfig,
+                coverImageUrl:
+                  demoConfig.coverImageUrl ??
+                  fallbackMatch?.demoData.coverImageUrl,
+                styleLabel:
+                  demoConfig.styleLabel ?? fallbackMatch?.demoData.styleLabel,
+                stageDarkColor:
+                  demoConfig.stageDarkColor ??
+                  fallbackMatch?.demoData.stageDarkColor,
+              }
+            : fallbackMatch?.demoData ??
+              buildFallbackDemoData(row.name, row.category.name),
+      };
+    });
+  },
+  ["catalog-active-templates-v1"],
+  { revalidate: 300, tags: [CACHE_TAGS.templates, CACHE_TAGS.categories] }
+);
+
+export async function getTemplates(
+  filters: TemplateFilterParams = {}
+): Promise<CatalogTemplate[]> {
+  let items: CatalogTemplate[];
+
+  if (!hasDatabaseUrl()) {
+    items = [...FALLBACK_TEMPLATES];
+  } else {
+    try {
+      items = [...(await fetchActiveTemplatesCached())];
     } catch {
       items = [...FALLBACK_TEMPLATES];
     }
@@ -240,17 +262,15 @@ export async function getTemplateBySlug(slug: string): Promise<CatalogTemplate |
   return templates.find((t) => t.slug === slug) ?? null;
 }
 
-export async function getActivePackages(): Promise<CatalogPackage[]> {
-  if (!hasDatabaseUrl()) {
-    return FALLBACK_PACKAGES;
-  }
-
-  try {
-    const rows = await db.package.findMany({
-      where: { status: "ACTIVE", deletedAt: null },
-      orderBy: [{ sortOrder: "asc" }, { price: "asc" }],
-      include: { features: true },
-    });
+const fetchActivePackagesCached = unstable_cache(
+  async (): Promise<CatalogPackage[]> => {
+    const rows = await withDbRetry(() =>
+      db.package.findMany({
+        where: { status: "ACTIVE", deletedAt: null },
+        orderBy: [{ sortOrder: "asc" }, { price: "asc" }],
+        include: { features: true },
+      })
+    );
 
     if (rows.length === 0) return FALLBACK_PACKAGES;
 
@@ -272,21 +292,31 @@ export async function getActivePackages(): Promise<CatalogPackage[]> {
         isEnabled: f.isEnabled,
       })),
     }));
+  },
+  ["catalog-active-packages-v1"],
+  { revalidate: 300, tags: [CACHE_TAGS.packages] }
+);
+
+export async function getActivePackages(): Promise<CatalogPackage[]> {
+  if (!hasDatabaseUrl()) {
+    return FALLBACK_PACKAGES;
+  }
+
+  try {
+    return await fetchActivePackagesCached();
   } catch {
     return FALLBACK_PACKAGES;
   }
 }
 
-export async function getActiveFaqs(): Promise<CatalogFaq[]> {
-  if (!hasDatabaseUrl()) {
-    return FALLBACK_FAQS;
-  }
-
-  try {
-    const rows = await db.fAQ.findMany({
-      where: { isActive: true },
-      orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }],
-    });
+const fetchActiveFaqsCached = unstable_cache(
+  async (): Promise<CatalogFaq[]> => {
+    const rows = await withDbRetry(() =>
+      db.fAQ.findMany({
+        where: { isActive: true },
+        orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }],
+      })
+    );
 
     if (rows.length === 0) return FALLBACK_FAQS;
 
@@ -296,21 +326,31 @@ export async function getActiveFaqs(): Promise<CatalogFaq[]> {
       answer: row.answer,
       sortOrder: row.sortOrder,
     }));
+  },
+  ["catalog-active-faqs-v1"],
+  { revalidate: 300, tags: [CACHE_TAGS.faqs] }
+);
+
+export async function getActiveFaqs(): Promise<CatalogFaq[]> {
+  if (!hasDatabaseUrl()) {
+    return FALLBACK_FAQS;
+  }
+
+  try {
+    return await fetchActiveFaqsCached();
   } catch {
     return FALLBACK_FAQS;
   }
 }
 
-export async function getApprovedTestimonials(): Promise<CatalogTestimonial[]> {
-  if (!hasDatabaseUrl()) {
-    return FALLBACK_TESTIMONIALS;
-  }
-
-  try {
-    const rows = await db.testimonial.findMany({
-      where: { isApproved: true },
-      orderBy: [{ sortOrder: "asc" }, { createdAt: "desc" }],
-    });
+const fetchApprovedTestimonialsCached = unstable_cache(
+  async (): Promise<CatalogTestimonial[]> => {
+    const rows = await withDbRetry(() =>
+      db.testimonial.findMany({
+        where: { isApproved: true },
+        orderBy: [{ sortOrder: "asc" }, { createdAt: "desc" }],
+      })
+    );
 
     if (rows.length === 0) return FALLBACK_TESTIMONIALS;
 
@@ -321,6 +361,18 @@ export async function getApprovedTestimonials(): Promise<CatalogTestimonial[]> {
       content: row.content,
       rating: row.rating,
     }));
+  },
+  ["catalog-approved-testimonials-v1"],
+  { revalidate: 300, tags: [CACHE_TAGS.testimonials] }
+);
+
+export async function getApprovedTestimonials(): Promise<CatalogTestimonial[]> {
+  if (!hasDatabaseUrl()) {
+    return FALLBACK_TESTIMONIALS;
+  }
+
+  try {
+    return await fetchApprovedTestimonialsCached();
   } catch {
     return FALLBACK_TESTIMONIALS;
   }
