@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { isOwnerOrAdmin } from "@/lib/auth-helpers";
 import { db } from "@/lib/db";
+import { collectGlobalProtectedMediaIds } from "@/modules/invitations/retention";
 import {
   deleteObjectFromStorage,
   getObjectFromStorage,
@@ -120,6 +121,18 @@ export async function DELETE(_request: Request, context: RouteContext) {
 
     if (!asset.userId || !isOwnerOrAdmin(session.user, asset.userId)) {
       return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+    }
+
+    // Protect media actively used in invitations, payment proofs, QRIS, categories, or templates
+    const protectedIds = await collectGlobalProtectedMediaIds();
+    if (protectedIds.has(asset.id)) {
+      return NextResponse.json(
+        {
+          error:
+            "Media ini masih digunakan oleh undangan aktif, bukti pembayaran, QRIS, atau template sehingga tidak dapat dihapus.",
+        },
+        { status: 409 }
+      );
     }
 
     if (isObjectStorageKey(asset.storageKey) && isObjectStorageConfigured()) {

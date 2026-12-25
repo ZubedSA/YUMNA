@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Menu, X } from "lucide-react";
@@ -14,9 +14,45 @@ const navItems = [
   { href: "/about", label: "Tentang" },
 ];
 
+interface SessionSummary {
+  user?: {
+    id?: string;
+    role?: string;
+  };
+}
+
 export function SiteHeader() {
   const pathname = usePathname();
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [authState, setAuthState] = useState<{
+    checked: boolean;
+    loggedIn: boolean;
+    isAdmin: boolean;
+  }>({ checked: false, loggedIn: false, isAdmin: false });
+
+  useEffect(() => {
+    let active = true;
+    fetch("/api/auth/session", { cache: "no-store" })
+      .then((res) => (res.ok ? (res.json() as Promise<SessionSummary>) : null))
+      .then((data) => {
+        if (!active) return;
+        const userId = data?.user?.id;
+        setAuthState({
+          checked: true,
+          loggedIn: Boolean(userId),
+          isAdmin: data?.user?.role === "ADMIN",
+        });
+      })
+      .catch(() => {
+        if (active) setAuthState({ checked: true, loggedIn: false, isAdmin: false });
+      });
+    return () => {
+      active = false;
+    };
+  }, [pathname]);
+
+  const accountHref = authState.isAdmin ? "/admin" : "/dashboard";
+  const accountLabel = authState.isAdmin ? "Panel Admin" : "Dashboard";
 
   return (
     <header className="sticky top-0 z-40 border-b border-stone-200/80 bg-white/95 backdrop-blur">
@@ -55,12 +91,21 @@ export function SiteHeader() {
         </nav>
 
         <div className="hidden items-center gap-2.5 md:flex">
-          <Link
-            href="/login"
-            className="rounded-lg px-3.5 py-2 text-sm font-medium text-stone-700 transition hover:bg-stone-100 hover:text-stone-900"
-          >
-            Masuk
-          </Link>
+          {authState.loggedIn ? (
+            <Link
+              href={accountHref}
+              className="rounded-lg px-3.5 py-2 text-sm font-semibold text-stone-800 transition hover:bg-stone-100"
+            >
+              {accountLabel}
+            </Link>
+          ) : (
+            <Link
+              href="/login"
+              className="rounded-lg px-3.5 py-2 text-sm font-medium text-stone-700 transition hover:bg-stone-100 hover:text-stone-900"
+            >
+              Masuk
+            </Link>
+          )}
           <Link
             href="/templates"
             className="rounded-lg bg-stone-900 px-4 py-2 text-sm font-semibold text-white transition hover:bg-stone-800"
@@ -105,13 +150,23 @@ export function SiteHeader() {
             })}
           </nav>
           <div className="mt-4 flex flex-col gap-2 border-t border-stone-200 pt-4">
-            <Link
-              href="/login"
-              onClick={() => setMobileOpen(false)}
-              className="rounded-lg border border-stone-300 px-4 py-2.5 text-center text-sm font-medium text-stone-800"
-            >
-              Masuk
-            </Link>
+            {authState.loggedIn ? (
+              <Link
+                href={accountHref}
+                onClick={() => setMobileOpen(false)}
+                className="rounded-lg border border-stone-300 px-4 py-2.5 text-center text-sm font-semibold text-stone-900"
+              >
+                {accountLabel}
+              </Link>
+            ) : (
+              <Link
+                href="/login"
+                onClick={() => setMobileOpen(false)}
+                className="rounded-lg border border-stone-300 px-4 py-2.5 text-center text-sm font-medium text-stone-800"
+              >
+                Masuk
+              </Link>
+            )}
             <Link
               href="/templates"
               onClick={() => setMobileOpen(false)}

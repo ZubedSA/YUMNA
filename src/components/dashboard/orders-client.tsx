@@ -14,6 +14,7 @@ export interface CustomerOrderItem {
   status: string;
   paymentMethod: string | null;
   proofImageUrl: string | null;
+  note?: string | null;
   createdAt: string;
 }
 
@@ -48,6 +49,22 @@ export function CustomerOrdersClient({
     }
   }
 
+  function resetProofDraft() {
+    setProofUrl("");
+    setSenderName("");
+    setError(null);
+  }
+
+  function openProofForm(orderId: string) {
+    resetProofDraft();
+    setActiveOrderId(orderId);
+  }
+
+  function closeProofForm() {
+    resetProofDraft();
+    setActiveOrderId(null);
+  }
+
   async function handleSubmitProof(orderId: string) {
     if (!proofUrl || !senderName.trim()) return;
     setSubmitting(true);
@@ -72,9 +89,7 @@ export function CustomerOrdersClient({
               : o
           )
         );
-        setActiveOrderId(null);
-        setProofUrl("");
-        setSenderName("");
+        closeProofForm();
       }
     } finally {
       setSubmitting(false);
@@ -191,27 +206,52 @@ export function CustomerOrdersClient({
                       <UploadCloud className="h-3.5 w-3.5" />
                       {submitting ? "Mengirim..." : "Kirim Bukti"}
                     </button>
-                    <button
-                      type="button"
-                      onClick={() => setActiveOrderId(null)}
-                      className="rounded-lg border border-stone-300 bg-white px-3 py-2 font-medium"
-                    >
-                      Batal
-                    </button>
-                  </div>
+                  <button
+                    type="button"
+                    onClick={closeProofForm}
+                    className="rounded-lg border border-stone-300 bg-white px-3 py-2 font-medium"
+                  >
+                    Batal
+                  </button>
                 </div>
-              ) : (
-                <button
-                  type="button"
-                  onClick={() => setActiveOrderId(order.id)}
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-stone-900 px-4 py-2 text-xs font-semibold text-amber-100 hover:bg-stone-800"
-                >
-                  <UploadCloud className="h-3.5 w-3.5" />
-                  Unggah Bukti Pembayaran
-                </button>
-              )}
-            </div>
-          )}
+              </div>
+            ) : (
+              <button
+                type="button"
+                onClick={() => openProofForm(order.id)}
+                className="inline-flex items-center gap-1.5 rounded-lg bg-stone-900 px-4 py-2 text-xs font-semibold text-amber-100 hover:bg-stone-800"
+              >
+                <UploadCloud className="h-3.5 w-3.5" />
+                Unggah Bukti Pembayaran
+              </button>
+            )}
+          </div>
+        )}
+
+        {order.status === "CANCELLED" && order.note && (
+          <div className="mt-3 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs text-rose-800">
+            <strong>Alasan Pembatalan:</strong> {order.note}
+          </div>
+        )}
+
+        {order.proofImageUrl && order.status !== "PENDING_PAYMENT" && (
+          <div className="mt-3 flex items-center gap-3 border-t border-stone-100 pt-3">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={order.proofImageUrl}
+              alt="Bukti pembayaran"
+              className="h-12 w-12 rounded-lg border border-stone-200 object-cover"
+            />
+            <a
+              href={order.proofImageUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-xs font-semibold text-amber-800 hover:underline"
+            >
+              Lihat Bukti Pembayaran &rarr;
+            </a>
+          </div>
+        )}
         </div>
       ))}
     </div>

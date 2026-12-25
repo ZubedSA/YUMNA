@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import Link from "next/link";
 import { ArrowLeft, Monitor, Smartphone, Sparkles, UserCheck } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { getStartingPackagePrice } from "@/modules/catalog/pricing-helper";
 import {
   buildInitialInvitationData,
   buildInitialSectionStates,
@@ -121,7 +122,7 @@ export function TemplateDemoViewer({
                   name: template.name,
                   slug: template.slug,
                   categoryName: template.categoryName,
-                  basePrice: template.basePrice,
+                  startingPrice: getStartingPackagePrice(packages),
                 }}
                 packages={packages}
                 variant="compact"

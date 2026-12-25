@@ -1,10 +1,24 @@
 import { NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
 import { db } from "@/lib/db";
+import { checkRateLimit } from "@/lib/security";
 import { registerSchema } from "@/lib/validation";
 
 export async function POST(request: Request) {
   try {
+    const ip =
+      request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
+      "unknown";
+    if (!checkRateLimit(`register:${ip}`, 8, 10 * 60_000)) {
+      return NextResponse.json(
+        {
+          error:
+            "Terlalu banyak percobaan pendaftaran. Silakan tunggu beberapa menit.",
+        },
+        { status: 429 }
+      );
+    }
+
     const body = await request.json();
     const parsed = registerSchema.safeParse(body);
 

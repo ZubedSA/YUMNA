@@ -3,7 +3,12 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 import { TemplateCard } from "@/components/catalog/template-card";
-import { getCategoryBySlug, getTemplates } from "@/modules/catalog/repository";
+import {
+  getActivePackages,
+  getCategoryBySlug,
+  getTemplates,
+} from "@/modules/catalog/repository";
+import { getStartingPackagePrice } from "@/modules/catalog/pricing-helper";
 
 interface CategoryDetailPageProps {
   params: Promise<{ slug: string }>;
@@ -28,10 +33,12 @@ export default async function CategoryDetailPage({
   params,
 }: CategoryDetailPageProps) {
   const { slug } = await params;
-  const [category, templates] = await Promise.all([
+  const [category, templates, packages] = await Promise.all([
     getCategoryBySlug(slug),
     getTemplates({ categorySlug: slug, sort: "featured" }),
+    getActivePackages(),
   ]);
+  const startingPrice = getStartingPackagePrice(packages);
 
   if (!category) {
     notFound();
@@ -88,7 +95,11 @@ export default async function CategoryDetailPage({
       ) : (
         <div className="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
           {templates.map((template) => (
-            <TemplateCard key={template.id} template={template} />
+            <TemplateCard
+              key={template.id}
+              template={template}
+              startingPrice={startingPrice}
+            />
           ))}
         </div>
       )}

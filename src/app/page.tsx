@@ -27,6 +27,7 @@ import {
   getApprovedTestimonials,
   getFeaturedTemplates,
 } from "@/modules/catalog/repository";
+import { getStartingPackagePrice } from "@/modules/catalog/pricing-helper";
 import { getWhatsappConciergeSettings } from "@/modules/commerce/whatsapp-concierge";
 
 const steps = [
@@ -103,6 +104,8 @@ export default async function HomePage() {
     getActiveFaqs(),
     getWhatsappConciergeSettings(),
   ]);
+
+  const startingPrice = getStartingPackagePrice(packages);
 
   return (
     <div className="flex min-h-screen flex-col bg-[#faf8f5] text-stone-900">
@@ -258,7 +261,11 @@ export default async function HomePage() {
 
           <div className="mt-10 grid gap-7 sm:grid-cols-2 lg:grid-cols-4">
             {featuredTemplates.map((template) => (
-              <TemplateCard key={template.id} template={template} />
+              <TemplateCard
+                key={template.id}
+                template={template}
+                startingPrice={startingPrice}
+              />
             ))}
           </div>
         </section>

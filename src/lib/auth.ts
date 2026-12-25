@@ -59,11 +59,44 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
       if (user) {
         token.id = user.id as string;
         token.role = ((user as { role?: UserRole }).role ?? "CUSTOMER") as UserRole;
+        token.status = "ACTIVE";
+        token.checkedAt = Date.now();
+        return token;
       }
+
+      // Periodically re-verify user status against Neon so suspended users lose access quickly
+      const userId = typeof token.id === "string" ? token.id : null;
+      const lastChecked =
+        typeof token.checkedAt === "number" ? token.checkedAt : 0;
+      const FIVE_MINUTES_MS = 5 * 60 * 1000;
+
+      if (userId && Date.now() - lastChecked > FIVE_MINUTES_MS) {
+        try {
+          const freshUser = await db.user.findUnique({
+            where: { id: userId },
+            select: { role: true, status: true, deletedAt: true },
+          });
+          if (!freshUser || freshUser.deletedAt || freshUser.status !== "ACTIVE") {
+            token.status = "SUSPENDED";
+          } else {
+            token.role = freshUser.role;
+            token.status = "ACTIVE";
+          }
+          token.checkedAt = Date.now();
+        } catch {
+          // Keep existing token temporarily on transient DB hiccup
+        }
+      }
+
       return token;
     },
     async session({ session, token }) {
       if (session.user) {
+        if (token.status === "SUSPENDED") {
+          session.user.id = "";
+          session.user.role = "CUSTOMER";
+          return session;
+        }
         session.user.id = token.id as string;
         session.user.role = (token.role as UserRole) ?? "CUSTOMER";
       }

@@ -4,6 +4,7 @@ import { useState } from "react";
 import { getSession, signIn } from "next-auth/react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { AlertCircle, Loader2 } from "lucide-react";
+import { sanitizeRedirectPath } from "@/lib/safe-url";
 
 export function LoginForm() {
   const router = useRouter();
@@ -34,7 +35,9 @@ export function LoginForm() {
         return;
       }
 
-      let targetUrl = explicitCallbackUrl;
+      let targetUrl = explicitCallbackUrl
+        ? sanitizeRedirectPath(explicitCallbackUrl, "")
+        : "";
       if (!targetUrl) {
         const session = await getSession();
         targetUrl =

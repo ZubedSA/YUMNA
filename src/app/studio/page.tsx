@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { getCurrentSession } from "@/lib/auth-helpers";
+import { getInvitationEntitlements } from "@/modules/commerce/entitlements";
 import { getCustomerInvitationById } from "@/modules/invitations/repository";
 import { getAllTemplateSchemas } from "@/modules/templates/repository";
 import { StudioWorkbench } from "@/modules/templates/components/studio-workbench";
@@ -23,18 +24,21 @@ export default async function StudioPage({ searchParams }: StudioPageProps) {
   ]);
 
   let initialInvitation = null;
+  let initialPackageInfo = null;
   if (id) {
     if (!session?.user?.id) {
       redirect(`/login?callbackUrl=${encodeURIComponent(`/studio?id=${id}`)}`);
     }
+    const isAdmin = session.user.role === "ADMIN";
     initialInvitation = await getCustomerInvitationById(
       id,
       session.user.id,
-      session.user.role === "ADMIN"
+      isAdmin
     );
     if (!initialInvitation) {
       redirect("/dashboard");
     }
+    initialPackageInfo = await getInvitationEntitlements(id).catch(() => null);
   }
 
   return (
@@ -42,7 +46,9 @@ export default async function StudioPage({ searchParams }: StudioPageProps) {
       templates={templates}
       initialTemplateSlug={initialInvitation?.templateSlug ?? template}
       initialInvitation={initialInvitation}
+      initialPackageInfo={initialPackageInfo}
       isAuthenticated={Boolean(session?.user?.id)}
+      isAdmin={session?.user?.role === "ADMIN"}
       userEmail={session?.user?.email}
     />
   );

@@ -217,6 +217,7 @@ export async function getCustomerOrders(userId: string) {
           status: true,
           paymentType: true,
           paidAt: true,
+          rawResponse: true,
         },
       },
     },

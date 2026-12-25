@@ -72,7 +72,7 @@ export function buildWhatsappOrderMessage(
         : "";
     lines.push(`*Paket:* ${params.packageName}${pricePart}${durationPart}`);
   } else if (typeof params.basePrice === "number" && params.basePrice > 0) {
-    lines.push(`*Harga Template:* Mulai ${formatRupiah(params.basePrice)}`);
+    lines.push(`*Harga Paket:* Mulai ${formatRupiah(params.basePrice)}`);
   }
 
   if (params.demoUrl) {

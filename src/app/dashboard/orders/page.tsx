@@ -54,16 +54,20 @@ export default async function DashboardOrdersPage() {
       ) : (
         <CustomerOrdersClient
           paymentSettings={paymentSettings}
-          initialOrders={orders.map((o) => ({
-            id: o.id,
-            orderNumber: o.orderNumber,
-            itemName: o.items[0]?.itemName ?? "Paket Undangan YUMNA",
-            totalAmount: o.totalAmount,
-            status: o.status,
-            paymentMethod: o.payments[0]?.paymentType ?? null,
-            proofImageUrl: null,
-            createdAt: o.createdAt.toISOString(),
-          }))}
+          initialOrders={orders.map((o) => {
+            const raw = o.payments[0]?.rawResponse as { proofImageUrl?: string } | null;
+            return {
+              id: o.id,
+              orderNumber: o.orderNumber,
+              itemName: o.items[0]?.itemName ?? "Paket Undangan YUMNA",
+              totalAmount: o.totalAmount,
+              status: o.status,
+              paymentMethod: o.payments[0]?.paymentType ?? null,
+              proofImageUrl: raw?.proofImageUrl ?? null,
+              note: o.notes ?? null,
+              createdAt: o.createdAt.toISOString(),
+            };
+          })}
         />
       )}
     </DashboardShell>

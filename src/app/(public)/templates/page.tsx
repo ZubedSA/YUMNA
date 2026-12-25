@@ -1,6 +1,11 @@
 import type { Metadata } from "next";
 import { TemplateCatalogBrowser } from "@/components/catalog/template-catalog-browser";
-import { getActiveCategories, getTemplates } from "@/modules/catalog/repository";
+import {
+  getActiveCategories,
+  getActivePackages,
+  getTemplates,
+} from "@/modules/catalog/repository";
+import { getStartingPackagePrice } from "@/modules/catalog/pricing-helper";
 
 export const metadata: Metadata = {
   title: "Katalog Template",
@@ -14,10 +19,12 @@ interface TemplatesPageProps {
 
 export default async function TemplatesPage({ searchParams }: TemplatesPageProps) {
   const { category } = await searchParams;
-  const [categories, templates] = await Promise.all([
+  const [categories, templates, packages] = await Promise.all([
     getActiveCategories(),
     getTemplates({ sort: "featured" }),
+    getActivePackages(),
   ]);
+  const startingPrice = getStartingPackagePrice(packages);
 
   return (
     <main className="mx-auto max-w-6xl px-4 py-12 sm:px-6 sm:py-16">
@@ -39,6 +46,7 @@ export default async function TemplatesPage({ searchParams }: TemplatesPageProps
           categories={categories}
           templates={templates}
           initialCategory={category || "all"}
+          startingPrice={startingPrice}
         />
       </div>
     </main>

@@ -24,7 +24,7 @@ interface WhatsappConciergeButtonProps {
     name: string;
     slug: string;
     categoryName: string;
-    basePrice: number;
+    startingPrice?: number;
   };
   packages: ConciergePackageOption[];
   variant?: "default" | "compact";
@@ -87,7 +87,7 @@ export function WhatsappConciergeButton({
       templateName: template.name,
       templateSlug: template.slug,
       categoryName: template.categoryName,
-      basePrice: template.basePrice,
+      basePrice: template.startingPrice,
       demoUrl,
       packageName: selectedPkg?.name,
       packagePrice: selectedPkg?.price,
@@ -180,7 +180,11 @@ export function WhatsappConciergeButton({
                 </div>
                 <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2.5 py-1 text-[11px] font-semibold text-amber-900">
                   <Sparkles className="h-3 w-3" />
-                  Mulai {formatRupiah(template.basePrice)}
+                  {selectedPkg
+                    ? `${selectedPkg.name} • ${formatRupiah(selectedPkg.price)}`
+                    : template.startingPrice
+                      ? `Mulai ${formatRupiah(template.startingPrice)}`
+                      : "Sesuai Paket"}
                 </span>
               </div>
 

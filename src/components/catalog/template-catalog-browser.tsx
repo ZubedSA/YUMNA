@@ -14,20 +14,20 @@ interface TemplateCatalogBrowserProps {
   categories: CatalogCategory[];
   templates: CatalogTemplate[];
   initialCategory?: string;
+  startingPrice?: number;
 }
 
 const sortLabels: Array<{ value: TemplateSortOption; label: string }> = [
   { value: "featured", label: "Unggulan" },
   { value: "popular", label: "Terpopuler" },
   { value: "newest", label: "Terbaru" },
-  { value: "price_asc", label: "Harga Terendah" },
-  { value: "price_desc", label: "Harga Tertinggi" },
 ];
 
 export function TemplateCatalogBrowser({
   categories,
   templates,
   initialCategory = "all",
+  startingPrice,
 }: TemplateCatalogBrowserProps) {
   const [selectedCategory, setSelectedCategory] = useState(initialCategory);
   const [query, setQuery] = useState("");
@@ -56,12 +56,6 @@ export function TemplateCatalogBrowser({
         break;
       case "newest":
         list.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
-        break;
-      case "price_asc":
-        list.sort((a, b) => a.basePrice - b.basePrice);
-        break;
-      case "price_desc":
-        list.sort((a, b) => b.basePrice - a.basePrice);
         break;
       case "featured":
       default:
@@ -192,7 +186,11 @@ export function TemplateCatalogBrowser({
       ) : (
         <div className="mt-6 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
           {filteredTemplates.map((template) => (
-            <TemplateCard key={template.id} template={template} />
+            <TemplateCard
+              key={template.id}
+              template={template}
+              startingPrice={startingPrice}
+            />
           ))}
         </div>
       )}

@@ -2,9 +2,18 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { auth } from "@/lib/auth";
 import { db } from "@/lib/db";
+import { isSafeProofImageUrl } from "@/lib/safe-url";
+import { checkRateLimit, sanitizePlainText } from "@/lib/security";
+import { notifyAdmins } from "@/modules/notifications/service";
 
 const proofSchema = z.object({
-  proofImageUrl: z.string().trim().min(1, "Bukti transfer wajib diunggah."),
+  proofImageUrl: z
+    .string()
+    .trim()
+    .min(1, "Bukti transfer wajib diunggah.")
+    .refine((val) => isSafeProofImageUrl(val), {
+      message: "URL bukti transfer harus berasal dari unggahan media YUMNA.",
+    }),
   senderName: z
     .string()
     .trim()
@@ -23,6 +32,13 @@ export async function POST(
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
+    if (!checkRateLimit(`proof:${session.user.id}`, 10, 60_000)) {
+      return NextResponse.json(
+        { error: "Terlalu banyak percobaan unggah bukti. Coba sebentar lagi." },
+        { status: 429 }
+      );
+    }
+
     const { id } = await context.params;
     const order = await db.order.findFirst({
       where: { id, userId: session.user.id },
@@ -38,9 +54,14 @@ export async function POST(
       );
     }
 
-    if (order.status === "PAID" || order.status === "COMPLETED") {
+    if (order.status !== "PENDING_PAYMENT" && order.status !== "PROCESSING") {
       return NextResponse.json(
-        { error: "Pesanan ini sudah lunas." },
+        {
+          error:
+            order.status === "PAID" || order.status === "COMPLETED"
+              ? "Pesanan ini sudah lunas."
+              : "Pesanan ini sudah dibatalkan atau kedaluwarsa. Silakan buat pesanan baru.",
+        },
         { status: 400 }
       );
     }
@@ -49,13 +70,19 @@ export async function POST(
     const parsed = proofSchema.safeParse(body);
     if (!parsed.success) {
       return NextResponse.json(
-        { error: "Mohon lengkapi bukti transfer dan nama pengirim." },
+        {
+          error:
+            parsed.error.issues[0]?.message ||
+            "Mohon lengkapi bukti transfer dan nama pengirim.",
+        },
         { status: 400 }
       );
     }
 
     const payment = order.payments[0];
     const now = new Date();
+    const cleanSender = sanitizePlainText(parsed.data.senderName);
+    const cleanNote = parsed.data.note ? sanitizePlainText(parsed.data.note) : null;
 
     await db.$transaction(async (tx) => {
       await tx.payment.update({
@@ -63,8 +90,8 @@ export async function POST(
         data: {
           rawResponse: {
             proofImageUrl: parsed.data.proofImageUrl,
-            senderName: parsed.data.senderName,
-            note: parsed.data.note || null,
+            senderName: cleanSender,
+            note: cleanNote,
             submittedAt: now.toISOString(),
           },
         },
@@ -82,11 +109,18 @@ export async function POST(
           eventType: "MANUAL_PROOF_UPLOADED",
           status: "PROCESSING",
           payload: {
-            senderName: parsed.data.senderName,
+            senderName: cleanSender,
             proofImageUrl: parsed.data.proofImageUrl,
           },
         },
       });
+    });
+
+    await notifyAdmins({
+      type: "PAYMENT_PROOF_SUBMITTED",
+      title: `Bukti Transfer Masuk #${order.orderNumber}`,
+      body: `${cleanSender} mengunggah bukti pembayaran untuk pesanan #${order.orderNumber}. Segera verifikasi di halaman Pesanan Admin.`,
+      data: { orderId: order.id, orderNumber: order.orderNumber },
     });
 
     return NextResponse.json({

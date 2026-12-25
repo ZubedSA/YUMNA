@@ -618,15 +618,14 @@ export function TemplateSimpleEditor({
           <div className="grid gap-4 sm:grid-cols-3">
             <div>
               <label className="block font-semibold text-stone-700">
-                Harga Dasar (IDR)
+                Harga
               </label>
-              <input
-                type="number"
-                min={0}
-                value={basePrice}
-                onChange={(e) => setBasePrice(Number(e.target.value))}
-                className="mt-1 w-full rounded-xl border border-stone-300 px-3 py-2 text-sm"
-              />
+              <div className="mt-1 rounded-xl border border-amber-200 bg-amber-50/70 px-3 py-2 text-[11px] leading-snug text-amber-900">
+                Mengikuti harga <strong>Paket</strong> aktif.{" "}
+                <a href="/admin/packages" className="font-bold underline">
+                  Atur Paket
+                </a>
+              </div>
             </div>
 
             <div>

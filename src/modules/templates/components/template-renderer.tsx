@@ -57,6 +57,7 @@ export interface WishEntry {
 
 export interface TemplateEntitlementLimits {
   maxPhotos?: number;
+  maxVideos?: number;
   allowMusic?: boolean;
   allowDigitalGift?: boolean;
   allowVideo?: boolean;
@@ -250,6 +251,10 @@ export function TemplateRenderer({
   const allowMusic = entitlements?.allowMusic !== false;
   const allowDigitalGift = entitlements?.allowDigitalGift !== false;
   const allowVideo = entitlements?.allowVideo !== false;
+  const maxVideoSlots =
+    typeof entitlements?.maxVideos === "number" && entitlements.maxVideos >= 0
+      ? entitlements.maxVideos
+      : null;
   const maxGalleryPhotos =
     typeof entitlements?.maxPhotos === "number" && entitlements.maxPhotos > 0
       ? entitlements.maxPhotos
@@ -572,6 +577,19 @@ export function TemplateRenderer({
     asString(data.hero_photo_url, coverPhoto);
   const eventTitle = asString(data.event_title, schema.templateName);
   const eyebrowText = asString(data.eyebrow_text, schema.categoryName);
+
+  // Track which custom_video blocks fit within the active package maxVideos quota
+  const allowedVideoSectionKeys = useMemo(() => {
+    const keys = new Set<string>();
+    const videoSections = schema.sections
+      .filter((s) => s.componentKey === "custom_video")
+      .sort((a, b) => a.sortOrder - b.sortOrder);
+    const limit = maxVideoSlots === null ? videoSections.length : maxVideoSlots;
+    for (let i = 0; i < Math.min(videoSections.length, limit); i++) {
+      keys.add(videoSections[i].sectionKey);
+    }
+    return keys;
+  }, [schema.sections, maxVideoSlots]);
 
   // Gallery items for Lightbox (respects active package maxPhotos when provided)
   const galleryItems = useMemo(() => {
@@ -2602,7 +2620,9 @@ export function TemplateRenderer({
               // CUSTOM FLEXIBLE BLOCK: VIDEO & LIVE STREAMING
               // ---------------------------------------------------------------
               case "custom_video": {
-                if (!allowVideo) return null;
+                if (!allowVideo || !allowedVideoSectionKeys.has(section.sectionKey)) {
+                  return null;
+                }
                 const prefix = section.sectionKey;
                 const styleCfg = section.styleConfig;
                 const isDarkTone = styleCfg?.themeTone !== "light";

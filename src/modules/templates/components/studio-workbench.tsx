@@ -28,6 +28,7 @@ import {
   X,
 } from "lucide-react";
 import { cn, slugify } from "@/lib/utils";
+import type { InvitationPackageInfo } from "@/modules/commerce/entitlements";
 import type { CustomerInvitationDetail } from "@/modules/invitations/repository";
 import {
   buildInitialInvitationData,
@@ -51,7 +52,9 @@ interface StudioWorkbenchProps {
   templates: TemplateVersionSchema[];
   initialTemplateSlug?: string;
   initialInvitation?: CustomerInvitationDetail | null;
+  initialPackageInfo?: InvitationPackageInfo | null;
   isAuthenticated: boolean;
+  isAdmin?: boolean;
   userEmail?: string | null;
 }
 
@@ -95,7 +98,9 @@ export function StudioWorkbench({
   templates,
   initialTemplateSlug,
   initialInvitation,
+  initialPackageInfo = null,
   isAuthenticated,
+  isAdmin = false,
   userEmail,
 }: StudioWorkbenchProps) {
   const initialSchema =
@@ -777,6 +782,80 @@ export function StudioWorkbench({
             mobileView !== "editor" && "hidden lg:block"
           )}
         >
+          {/* Package Entitlement Indicator Bar */}
+          {!isAdmin && invitationId && (
+            <div
+              className={cn(
+                "rounded-2xl border px-4 py-3 text-xs shadow-xs",
+                initialPackageInfo?.isPaidActive && initialPackageInfo.entitlements
+                  ? "border-emerald-200 bg-emerald-50/75 text-emerald-950"
+                  : initialPackageInfo?.hasPendingOrder
+                    ? "border-sky-200 bg-sky-50/80 text-sky-950"
+                    : "border-amber-200 bg-amber-50/80 text-amber-950"
+              )}
+            >
+              {initialPackageInfo?.isPaidActive && initialPackageInfo.entitlements ? (
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="space-y-0.5">
+                    <p className="font-bold">
+                      Paket {initialPackageInfo.entitlements.packageName} Aktif
+                    </p>
+                    <p className="text-[11px] opacity-85">
+                      Maks. {initialPackageInfo.entitlements.maxPhotos} foto
+                      {" • "}Musik:{" "}
+                      {initialPackageInfo.entitlements.allowMusic ? "Aktif" : "Terkunci"}
+                      {" • "}Amplop:{" "}
+                      {initialPackageInfo.entitlements.allowDigitalGift
+                        ? "Aktif"
+                        : "Terkunci"}
+                      {" • "}Video:{" "}
+                      {initialPackageInfo.entitlements.allowVideo
+                        ? `${initialPackageInfo.entitlements.maxVideos} slot`
+                        : "Terkunci"}
+                    </p>
+                  </div>
+                  {initialPackageInfo.entitlements.packageSlug !== "exclusive" && (
+                    <Link
+                      href={`/dashboard/checkout?invitationId=${invitationId}`}
+                      className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-stone-900 px-3 py-1.5 text-[11px] font-semibold text-amber-100 hover:bg-stone-800"
+                    >
+                      <CreditCard className="h-3 w-3" />
+                      Upgrade
+                    </Link>
+                  )}
+                </div>
+              ) : initialPackageInfo?.hasPendingOrder ? (
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <p className="font-medium">
+                    Pembayaran paket sedang <strong>menunggu verifikasi admin</strong>.
+                    Preview menampilkan seluruh fitur template.
+                  </p>
+                  <Link
+                    href="/dashboard/orders"
+                    className="shrink-0 font-bold underline"
+                  >
+                    Cek Pesanan
+                  </Link>
+                </div>
+              ) : (
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <p className="text-[11px] leading-snug">
+                    <strong>Belum ada paket aktif.</strong> Anda bebas mencoba
+                    edit semua bagian. Saat terbit, fitur mengikuti paket yang
+                    dipilih.
+                  </p>
+                  <Link
+                    href={`/dashboard/checkout?invitationId=${invitationId}`}
+                    className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-stone-900 px-3 py-1.5 text-[11px] font-semibold text-amber-100 hover:bg-stone-800"
+                  >
+                    <CreditCard className="h-3 w-3" />
+                    Pilih Paket
+                  </Link>
+                </div>
+              )}
+            </div>
+          )}
+
           {/* 3 Simple Tabs */}
           <div className="grid grid-cols-3 gap-1 rounded-2xl border border-stone-200 bg-white p-1.5 shadow-xs">
             {[
@@ -1327,6 +1406,20 @@ export function StudioWorkbench({
                   guestName={guestName}
                   mode="studio"
                   initialOpened={previewStage === "body"}
+                  entitlements={
+                    !isAdmin &&
+                    initialPackageInfo?.isPaidActive &&
+                    initialPackageInfo.entitlements
+                      ? {
+                          maxPhotos: initialPackageInfo.entitlements.maxPhotos,
+                          maxVideos: initialPackageInfo.entitlements.maxVideos,
+                          allowMusic: initialPackageInfo.entitlements.allowMusic,
+                          allowDigitalGift:
+                            initialPackageInfo.entitlements.allowDigitalGift,
+                          allowVideo: initialPackageInfo.entitlements.allowVideo,
+                        }
+                      : undefined
+                  }
                 />
               </div>
             </div>

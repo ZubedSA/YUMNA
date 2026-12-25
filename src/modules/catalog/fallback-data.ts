@@ -915,7 +915,7 @@ export const FALLBACK_FAQS: CatalogFaq[] = [
     id: "faq-4",
     question: "Metode pembayaran apa saja yang didukung?",
     answer:
-      "Pembayaran diproses melalui payment gateway Midtrans (QRIS, Virtual Account, e-wallet, dan metode aktif lainnya) dengan verifikasi server-side otomatis.",
+      "Saat ini YUMNA mendukung pembayaran manual melalui DANA dan QRIS. Setelah transfer, unggah bukti pembayaran di halaman Checkout atau Riwayat Pesanan agar segera diverifikasi oleh admin.",
     sortOrder: 4,
   },
   {

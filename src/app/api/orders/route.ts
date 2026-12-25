@@ -69,58 +69,71 @@ export async function POST(request: Request) {
     }
 
     const rawSubtotal = pkg.price;
-    let couponForCalc: {
-      discountType: "PERCENTAGE" | "FIXED";
-      discountValue: number;
-      maxDiscount?: number | null;
-    } | null = null;
-    let couponId: string | null = null;
-
-    if (parsed.data.couponCode) {
-      const coupon = await db.coupon.findUnique({
-        where: { code: parsed.data.couponCode },
-      });
-
-      const now = new Date();
-      if (
-        !coupon ||
-        !coupon.isActive ||
-        (coupon.startsAt && coupon.startsAt > now) ||
-        (coupon.expiresAt && coupon.expiresAt < now) ||
-        (coupon.usageLimit !== null && coupon.usedCount >= coupon.usageLimit) ||
-        rawSubtotal < coupon.minTransaction
-      ) {
-        return NextResponse.json(
-          { error: "Kode kupon tidak valid atau sudah kedaluwarsa." },
-          { status: 400 }
-        );
-      }
-
-      const userUsage = await db.couponUsage.count({
-        where: { couponId: coupon.id, userId: session.user.id },
-      });
-      if (userUsage >= coupon.perUserLimit) {
-        return NextResponse.json(
-          { error: "Batas penggunaan kupon untuk akun Anda telah tercapai." },
-          { status: 400 }
-        );
-      }
-
-      couponForCalc = {
-        discountType: coupon.discountType,
-        discountValue: coupon.discountValue,
-        maxDiscount: coupon.maxDiscount,
-      };
-      couponId = coupon.id;
-    }
-
-    const { subtotalAmount, discountAmount, totalAmount } =
-      calculateOrderTotals(rawSubtotal, couponForCalc);
     const orderNumber = `YMN-${Date.now().toString().slice(-6)}-${randomBytes(2)
       .toString("hex")
       .toUpperCase()}`;
 
     const created = await db.$transaction(async (tx) => {
+      let couponForCalc: {
+        discountType: "PERCENTAGE" | "FIXED";
+        discountValue: number;
+        maxDiscount?: number | null;
+      } | null = null;
+      let couponId: string | null = null;
+
+      if (parsed.data.couponCode) {
+        const coupon = await tx.coupon.findUnique({
+          where: { code: parsed.data.couponCode },
+        });
+
+        const now = new Date();
+        if (
+          !coupon ||
+          !coupon.isActive ||
+          (coupon.startsAt && coupon.startsAt > now) ||
+          (coupon.expiresAt && coupon.expiresAt < now) ||
+          rawSubtotal < coupon.minTransaction
+        ) {
+          throw new Error("COUPON_INVALID");
+        }
+
+        const userUsage = await tx.couponUsage.count({
+          where: { couponId: coupon.id, userId: session.user.id },
+        });
+        if (userUsage >= coupon.perUserLimit) {
+          throw new Error("COUPON_USER_LIMIT");
+        }
+
+        // Atomic conditional increment prevents concurrent requests from exceeding usageLimit
+        if (coupon.usageLimit !== null) {
+          const reserved = await tx.coupon.updateMany({
+            where: {
+              id: coupon.id,
+              usedCount: { lt: coupon.usageLimit },
+            },
+            data: { usedCount: { increment: 1 } },
+          });
+          if (reserved.count === 0) {
+            throw new Error("COUPON_EXHAUSTED");
+          }
+        } else {
+          await tx.coupon.update({
+            where: { id: coupon.id },
+            data: { usedCount: { increment: 1 } },
+          });
+        }
+
+        couponForCalc = {
+          discountType: coupon.discountType,
+          discountValue: coupon.discountValue,
+          maxDiscount: coupon.maxDiscount,
+        };
+        couponId = coupon.id;
+      }
+
+      const { subtotalAmount, discountAmount, totalAmount } =
+        calculateOrderTotals(rawSubtotal, couponForCalc);
+
       const order = await tx.order.create({
         data: {
           orderNumber,
@@ -175,10 +188,6 @@ export async function POST(request: Request) {
             orderId: order.id,
           },
         });
-        await tx.coupon.update({
-          where: { id: couponId },
-          data: { usedCount: { increment: 1 } },
-        });
       }
 
       return { order, payment };
@@ -206,6 +215,26 @@ export async function POST(request: Request) {
       { status: 201 }
     );
   } catch (error) {
+    if (error instanceof Error) {
+      if (error.message === "COUPON_INVALID") {
+        return NextResponse.json(
+          { error: "Kode kupon tidak valid atau sudah kedaluwarsa." },
+          { status: 400 }
+        );
+      }
+      if (error.message === "COUPON_USER_LIMIT") {
+        return NextResponse.json(
+          { error: "Batas penggunaan kupon untuk akun Anda telah tercapai." },
+          { status: 400 }
+        );
+      }
+      if (error.message === "COUPON_EXHAUSTED") {
+        return NextResponse.json(
+          { error: "Kuota kode kupon sudah habis." },
+          { status: 400 }
+        );
+      }
+    }
     console.error("Create order error:", error);
     return NextResponse.json(
       { error: "Gagal membuat pesanan." },

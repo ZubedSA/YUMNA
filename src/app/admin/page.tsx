@@ -38,7 +38,7 @@ export default async function AdminDashboardPage() {
       where: { deletedAt: null },
       orderBy: [{ usageCount: "desc" }],
       take: 5,
-      select: { id: true, name: true, slug: true, usageCount: true, basePrice: true },
+      select: { id: true, name: true, slug: true, usageCount: true },
     }),
     db.category.findMany({
       where: { deletedAt: null },
@@ -114,7 +114,7 @@ export default async function AdminDashboardPage() {
               >
                 <div>
                   <p className="font-semibold text-stone-900">{tpl.name}</p>
-                  <p className="text-stone-500">{formatRupiah(tpl.basePrice)}</p>
+                  <p className="text-stone-500">Sesuai Paket</p>
                 </div>
                 <span className="rounded-full bg-white px-2.5 py-0.5 font-semibold text-stone-700">
                   {tpl.usageCount} pakai

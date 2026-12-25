@@ -49,3 +49,29 @@ export async function getUnreadNotificationCount(userId: string): Promise<number
     return 0;
   }
 }
+
+export async function notifyAdmins(params: {
+  type: string;
+  title: string;
+  body: string;
+  data?: Record<string, unknown>;
+}) {
+  try {
+    const admins = await db.user.findMany({
+      where: { role: "ADMIN", status: "ACTIVE", deletedAt: null },
+      select: { id: true },
+    });
+    if (admins.length === 0) return;
+    await db.notification.createMany({
+      data: admins.map((admin) => ({
+        userId: admin.id,
+        type: params.type,
+        title: params.title,
+        body: params.body,
+        data: (params.data ?? undefined) as object | undefined,
+      })),
+    });
+  } catch (error) {
+    console.error("Failed to notify admins:", error);
+  }
+}

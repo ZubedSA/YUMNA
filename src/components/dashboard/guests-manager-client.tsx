@@ -4,6 +4,7 @@ import { useState } from "react";
 import {
   Check,
   Copy,
+  Download,
   Eye,
   EyeOff,
   Loader2,
@@ -11,6 +12,7 @@ import {
   Send,
   Trash2,
   UserCheck,
+  Users,
 } from "lucide-react";
 
 interface GuestItem {
@@ -61,6 +63,10 @@ export function GuestsManagerClient({
   const [adding, setAdding] = useState(false);
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [bulkOpen, setBulkOpen] = useState(false);
+  const [bulkText, setBulkText] = useState("");
+  const [bulkGroup, setBulkGroup] = useState("");
+  const [bulkImporting, setBulkImporting] = useState(false);
 
   const hadirTotal = initialRsvps
     .filter((r) => r.status === "HADIR")
@@ -113,31 +119,117 @@ export function GuestsManagerClient({
   }
 
   async function handleDeleteGuest(guestId: string) {
-    await fetch(
-      `/api/invitations/${invitationId}/guests?guestId=${encodeURIComponent(guestId)}`,
-      { method: "DELETE" }
-    );
-    setGuests((prev) => prev.filter((g) => g.id !== guestId));
+    setError(null);
+    try {
+      const res = await fetch(
+        `/api/invitations/${invitationId}/guests?guestId=${encodeURIComponent(guestId)}`,
+        { method: "DELETE" }
+      );
+      if (!res.ok) {
+        const payload = (await res.json().catch(() => ({}))) as { error?: string };
+        setError(payload.error ?? "Gagal menghapus tamu.");
+        return;
+      }
+      setGuests((prev) => prev.filter((g) => g.id !== guestId));
+    } catch {
+      setError("Koneksi gagal saat menghapus tamu.");
+    }
   }
 
   async function handleToggleMessage(msg: MessageItem) {
+    setError(null);
     const nextStatus =
       msg.moderationStatus === "APPROVED" ? "HIDDEN" : "APPROVED";
-    const res = await fetch(
-      `/api/invitations/${invitationId}/messages/${msg.id}`,
-      {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ moderationStatus: nextStatus }),
+    try {
+      const res = await fetch(
+        `/api/invitations/${invitationId}/messages/${msg.id}`,
+        {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ moderationStatus: nextStatus }),
+        }
+      );
+      if (!res.ok) {
+        const payload = (await res.json().catch(() => ({}))) as { error?: string };
+        setError(payload.error ?? "Gagal memperbarui status ucapan.");
+        return;
       }
-    );
-    if (res.ok) {
       setMessages((prev) =>
         prev.map((m) =>
           m.id === msg.id ? { ...m, moderationStatus: nextStatus } : m
         )
       );
+    } catch {
+      setError("Koneksi gagal saat memperbarui ucapan.");
     }
+  }
+
+  async function handleBulkImport() {
+    const names = bulkText
+      .split(/\r?\n/)
+      .map((line) => line.trim())
+      .filter((line) => line.length >= 2)
+      .slice(0, 100);
+    if (names.length === 0) {
+      setError("Masukkan minimal 1 nama tamu (satu nama per baris).");
+      return;
+    }
+
+    setError(null);
+    setBulkImporting(true);
+    const added: GuestItem[] = [];
+    let failedCount = 0;
+
+    try {
+      for (const guestName of names) {
+        const res = await fetch(`/api/invitations/${invitationId}/guests`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            name: guestName.slice(0, 80),
+            groupName: bulkGroup.trim(),
+            phone: "",
+          }),
+        });
+        const payload = (await res.json().catch(() => ({}))) as { guest?: GuestItem };
+        if (res.ok && payload.guest) added.push(payload.guest);
+        else failedCount += 1;
+      }
+      if (added.length > 0) {
+        setGuests((prev) => [...added.reverse(), ...prev]);
+      }
+      setBulkText("");
+      setBulkGroup("");
+      setBulkOpen(false);
+      if (failedCount > 0) {
+        setError(`${added.length} tamu ditambahkan, ${failedCount} gagal.`);
+      }
+    } finally {
+      setBulkImporting(false);
+    }
+  }
+
+  function handleExportRsvpCsv() {
+    const escape = (val: string | number | null) => {
+      const str = String(val ?? "").replace(/"/g, '""');
+      return `"${str}"`;
+    };
+    const header = ["Nama Tamu", "Status", "Jumlah Hadir", "Pesan", "Tanggal"];
+    const rows = initialRsvps.map((r) => [
+      escape(r.guestName),
+      escape(r.status),
+      escape(r.guestCount),
+      escape(r.message ?? ""),
+      escape(new Date(r.createdAt).toLocaleString("id-ID")),
+    ]);
+    const csv = [header.join(","), ...rows.map((r) => r.join(","))].join("\n");
+    const blob = new Blob([`\uFEFF${csv}`], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `rsvp-${invitationSlug}.csv`;
+    link.click();
+    URL.revokeObjectURL(url);
   }
 
   return (
@@ -172,13 +264,76 @@ export function GuestsManagerClient({
 
       {/* Add Guest + Personal Link Generator */}
       <section className="rounded-2xl border border-stone-200 bg-white p-6">
-        <h2 className="font-display text-xl font-bold text-stone-900">
-          Daftar Tamu &amp; Generator Tautan Personal (?to=)
-        </h2>
-        <p className="mt-1 text-xs text-stone-600">
-          Tambahkan tamu untuk menghasilkan link personal dan kirim langsung via
-          WhatsApp.
-        </p>
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <h2 className="font-display text-xl font-bold text-stone-900">
+              Daftar Tamu &amp; Generator Tautan Personal (?to=)
+            </h2>
+            <p className="mt-1 text-xs text-stone-600">
+              Tambahkan tamu untuk menghasilkan link personal dan kirim langsung via
+              WhatsApp.
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={() => setBulkOpen((v) => !v)}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-stone-300 bg-white px-3 py-1.5 text-xs font-semibold text-stone-700 hover:bg-stone-50"
+            >
+              <Users className="h-3.5 w-3.5" />
+              Import Massal
+            </button>
+            <button
+              type="button"
+              disabled={initialRsvps.length === 0}
+              onClick={handleExportRsvpCsv}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-stone-300 bg-white px-3 py-1.5 text-xs font-semibold text-stone-700 hover:bg-stone-50 disabled:opacity-45"
+            >
+              <Download className="h-3.5 w-3.5" />
+              Export RSVP CSV
+            </button>
+          </div>
+        </div>
+
+        {bulkOpen && (
+          <div className="mt-4 space-y-3 rounded-xl border border-amber-200 bg-amber-50/50 p-4">
+            <p className="text-xs font-semibold text-stone-800">
+              Tempel daftar nama tamu (1 nama per baris, maks 100 sekali impor)
+            </p>
+            <input
+              type="text"
+              value={bulkGroup}
+              onChange={(e) => setBulkGroup(e.target.value)}
+              placeholder="Grup opsional untuk semua (mis. Rekan Kantor)"
+              className="w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-xs"
+            />
+            <textarea
+              rows={4}
+              value={bulkText}
+              onChange={(e) => setBulkText(e.target.value)}
+              placeholder={"Bapak Ahmad\nIbu Siti & Keluarga\nRina Putri"}
+              className="w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-xs"
+            />
+            <div className="flex gap-2">
+              <button
+                type="button"
+                disabled={bulkImporting}
+                onClick={handleBulkImport}
+                className="inline-flex items-center gap-1.5 rounded-lg bg-stone-900 px-4 py-2 text-xs font-semibold text-amber-100 disabled:opacity-50"
+              >
+                {bulkImporting && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+                {bulkImporting ? "Mengimpor..." : "Simpan Semua Tamu"}
+              </button>
+              <button
+                type="button"
+                onClick={() => setBulkOpen(false)}
+                className="rounded-lg border border-stone-300 bg-white px-3 py-2 text-xs font-medium"
+              >
+                Tutup
+              </button>
+            </div>
+          </div>
+        )}
 
         <form
           onSubmit={handleAddGuest}

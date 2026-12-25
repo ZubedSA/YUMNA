@@ -19,8 +19,11 @@ export default async function InvitationGuestsPage({
 }) {
   const [{ id }, session] = await Promise.all([params, requireSession("/login")]);
 
+  const isAdmin = session.user.role === "ADMIN";
   const invitation = await db.invitation.findFirst({
-    where: { id, userId: session.user.id, deletedAt: null },
+    where: isAdmin
+      ? { id, deletedAt: null }
+      : { id, userId: session.user.id, deletedAt: null },
     include: {
       guests: { orderBy: { createdAt: "desc" } },
       rsvps: { orderBy: { createdAt: "desc" } },

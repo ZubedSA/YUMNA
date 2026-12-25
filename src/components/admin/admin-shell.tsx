@@ -8,6 +8,7 @@ import {
   FolderKanban,
   LayoutDashboard,
   LayoutTemplate,
+  LifeBuoy,
   Newspaper,
   Package,
   QrCode,
@@ -28,6 +29,7 @@ const adminNav = [
   { href: "/admin/invitations", label: "Undangan", icon: FileText },
   { href: "/admin/orders", label: "Pesanan", icon: Receipt },
   { href: "/admin/content", label: "Konten", icon: Newspaper },
+  { href: "/admin/support", label: "Bantuan", icon: LifeBuoy },
   { href: "/admin/cleanup", label: "Pembersihan", icon: Trash2 },
   { href: "/admin/audit-logs", label: "Audit Log", icon: Activity },
 ];

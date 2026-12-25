@@ -2,9 +2,11 @@ import { NextResponse } from "next/server";
 import { randomUUID } from "crypto";
 import { auth } from "@/lib/auth";
 import { db } from "@/lib/db";
+import { checkRateLimit } from "@/lib/security";
 import {
   buildObjectStorageKey,
   buildPostgresFallbackKey,
+  deleteObjectFromStorage,
   getActiveStorageBackend,
   isObjectStorageConfigured,
   putObjectToStorage,
@@ -135,6 +137,13 @@ export async function POST(request: Request) {
       );
     }
 
+    if (!checkRateLimit(`media-upload:${session.user.id}`, 25, 60_000)) {
+      return NextResponse.json(
+        { error: "Terlalu banyak unggahan dalam waktu singkat. Coba sebentar lagi." },
+        { status: 429 }
+      );
+    }
+
     const formData = await request.formData();
     const file = formData.get("file");
     const purpose = String(formData.get("purpose") || "invitation_photo").slice(
@@ -208,28 +217,37 @@ export async function POST(request: Request) {
 
     // Store binary payload ONLY when falling back to PostgreSQL.
     // When Neon Object Storage is configured, MediaAsset holds lightweight metadata only.
-    const created = await db.mediaAsset.create({
-      data: {
-        id: assetId,
-        userId: session.user.id,
-        storageKey,
-        url: publicUrl,
-        fileName: safeName,
-        mimeType,
-        sizeBytes: buffer.byteLength,
-        data: useObjectStorage ? null : buffer,
-        purpose,
-      },
-      select: {
-        id: true,
-        url: true,
-        fileName: true,
-        mimeType: true,
-        sizeBytes: true,
-        purpose: true,
-        createdAt: true,
-      },
-    });
+    let created;
+    try {
+      created = await db.mediaAsset.create({
+        data: {
+          id: assetId,
+          userId: session.user.id,
+          storageKey,
+          url: publicUrl,
+          fileName: safeName,
+          mimeType,
+          sizeBytes: buffer.byteLength,
+          data: useObjectStorage ? null : buffer,
+          purpose,
+        },
+        select: {
+          id: true,
+          url: true,
+          fileName: true,
+          mimeType: true,
+          sizeBytes: true,
+          purpose: true,
+          createdAt: true,
+        },
+      });
+    } catch (dbErr) {
+      // Prevent orphan object in S3 if DB metadata insert fails
+      if (useObjectStorage) {
+        await deleteObjectFromStorage(storageKey).catch(() => {});
+      }
+      throw dbErr;
+    }
 
     return NextResponse.json(
       {

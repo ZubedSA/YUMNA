@@ -63,7 +63,7 @@ export function TemplatesManager({
   const [wizardStep, setWizardStep] = useState<1 | 2 | 3>(1);
   const [name, setName] = useState("");
   const [categoryId, setCategoryId] = useState(categories[0]?.id ?? "");
-  const [basePrice, setBasePrice] = useState(69000);
+  const [basePrice] = useState(0);
   const [themePresetId, setThemePresetId] = useState(
     ADMIN_THEME_PRESETS[0]?.id ?? "royal-velvet-gold"
   );
@@ -277,15 +277,16 @@ export function TemplatesManager({
 
               <div>
                 <label className="block text-xs font-semibold text-stone-700">
-                  Harga Dasar (IDR)
+                  Harga Template
                 </label>
-                <input
-                  type="number"
-                  min={0}
-                  value={basePrice}
-                  onChange={(e) => setBasePrice(Number(e.target.value))}
-                  className="mt-1.5 w-full rounded-xl border border-stone-300 px-3.5 py-2.5 text-sm"
-                />
+                <div className="mt-1.5 rounded-xl border border-amber-200 bg-amber-50/70 px-3.5 py-2.5 text-xs leading-relaxed text-amber-900">
+                  Harga otomatis mengikuti <strong>Paket aktif</strong> (Basic /
+                  Premium / Exclusive). Kelola harga di{" "}
+                  <Link href="/admin/packages" className="font-bold underline">
+                    Paket &amp; Kupon
+                  </Link>
+                  .
+                </div>
               </div>
             </div>
           )}
@@ -436,7 +437,7 @@ export function TemplatesManager({
             <tr>
               <th className="px-4 py-3 font-semibold">Template</th>
               <th className="px-4 py-3 font-semibold">Kategori</th>
-              <th className="px-4 py-3 font-semibold">Harga Dasar</th>
+              <th className="px-4 py-3 font-semibold">Harga</th>
               <th className="px-4 py-3 font-semibold">Versi</th>
               <th className="px-4 py-3 font-semibold">Unggulan</th>
               <th className="px-4 py-3 font-semibold">Status</th>
@@ -453,8 +454,13 @@ export function TemplatesManager({
                   </p>
                 </td>
                 <td className="px-4 py-3 text-stone-700">{tpl.categoryName}</td>
-                <td className="px-4 py-3 font-semibold text-stone-900">
-                  {formatRupiah(tpl.basePrice)}
+                <td className="px-4 py-3 text-stone-600">
+                  <Link
+                    href="/admin/packages"
+                    className="rounded-full bg-stone-100 px-2.5 py-1 text-[11px] font-medium text-stone-700 hover:bg-amber-50 hover:text-amber-900"
+                  >
+                    Sesuai Paket
+                  </Link>
                 </td>
                 <td className="px-4 py-3 font-mono text-stone-600">
                   v{tpl.latestVersion}

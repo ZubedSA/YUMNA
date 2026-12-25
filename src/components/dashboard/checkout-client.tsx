@@ -56,6 +56,13 @@ export function CheckoutClient({
     paymentSettings.danaEnabled ? "DANA" : "QRIS"
   );
   const [couponCode, setCouponCode] = useState("");
+  const [appliedCoupon, setAppliedCoupon] = useState<{
+    code: string;
+    discountAmount: number;
+    totalAmount: number;
+  } | null>(null);
+  const [checkingCoupon, setCheckingCoupon] = useState(false);
+  const [couponMessage, setCouponMessage] = useState<string | null>(null);
   const [creatingOrder, setCreatingOrder] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -75,6 +82,44 @@ export function CheckoutClient({
   const [proofSuccess, setProofSuccess] = useState(false);
 
   const selectedPackage = packages.find((p) => p.slug === packageSlug);
+
+  async function handleApplyCoupon() {
+    const trimmed = couponCode.trim().toUpperCase();
+    if (!trimmed || !selectedPackage) return;
+    setCheckingCoupon(true);
+    setCouponMessage(null);
+    setAppliedCoupon(null);
+    try {
+      const res = await fetch("/api/orders/preview-coupon", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          packageSlug: selectedPackage.slug,
+          couponCode: trimmed,
+        }),
+      });
+      const data = (await res.json().catch(() => ({}))) as {
+        code?: string;
+        discountAmount?: number;
+        totalAmount?: number;
+        error?: string;
+      };
+      if (!res.ok || !data.code) {
+        setCouponMessage(data.error ?? "Kode kupon tidak valid.");
+      } else {
+        setAppliedCoupon({
+          code: data.code,
+          discountAmount: data.discountAmount ?? 0,
+          totalAmount: data.totalAmount ?? selectedPackage.price,
+        });
+        setCouponMessage(`Kupon ${data.code} diterapkan!`);
+      }
+    } catch {
+      setCouponMessage("Gagal memeriksa kode kupon.");
+    } finally {
+      setCheckingCoupon(false);
+    }
+  }
 
   async function handleCreateOrder(e: React.FormEvent) {
     e.preventDefault();
@@ -418,7 +463,11 @@ export function CheckoutClient({
                 <button
                   key={pkg.id}
                   type="button"
-                  onClick={() => setPackageSlug(pkg.slug)}
+                  onClick={() => {
+                    setPackageSlug(pkg.slug);
+                    setAppliedCoupon(null);
+                    setCouponMessage(null);
+                  }}
                   className={cn(
                     "rounded-2xl border p-4 text-left transition",
                     active
@@ -529,10 +578,28 @@ export function CheckoutClient({
                 {paymentMethod}
               </span>
             </div>
-            <div className="flex justify-between text-sm font-bold text-stone-900">
-              <span>Harga Paket</span>
-              <span>
+            <div className="flex justify-between">
+              <span className="text-stone-500">Harga Paket</span>
+              <span className="font-medium text-stone-900">
                 {selectedPackage ? formatRupiah(selectedPackage.price) : "-"}
+              </span>
+            </div>
+            {appliedCoupon && (
+              <div className="flex justify-between text-emerald-700">
+                <span>Diskon ({appliedCoupon.code})</span>
+                <span className="font-semibold">
+                  -{formatRupiah(appliedCoupon.discountAmount)}
+                </span>
+              </div>
+            )}
+            <div className="flex justify-between pt-1 text-sm font-bold text-stone-900">
+              <span>Total Bayar</span>
+              <span>
+                {appliedCoupon
+                  ? formatRupiah(appliedCoupon.totalAmount)
+                  : selectedPackage
+                    ? formatRupiah(selectedPackage.price)
+                    : "-"}
               </span>
             </div>
           </div>
@@ -541,13 +608,36 @@ export function CheckoutClient({
             <label className="block text-xs font-medium text-stone-600">
               Kode Kupon Promo (Opsional)
             </label>
-            <input
-              type="text"
-              value={couponCode}
-              onChange={(e) => setCouponCode(e.target.value.toUpperCase())}
-              placeholder="Masukkan kode kupon"
-              className="mt-1.5 w-full rounded-lg border border-stone-300 px-3 py-2 font-mono text-xs"
-            />
+            <div className="mt-1.5 flex gap-2">
+              <input
+                type="text"
+                value={couponCode}
+                onChange={(e) => {
+                  setCouponCode(e.target.value.toUpperCase());
+                  if (appliedCoupon) setAppliedCoupon(null);
+                }}
+                placeholder="Masukkan kode kupon"
+                className="min-w-0 flex-1 rounded-lg border border-stone-300 px-3 py-2 font-mono text-xs"
+              />
+              <button
+                type="button"
+                disabled={checkingCoupon || !couponCode.trim()}
+                onClick={handleApplyCoupon}
+                className="shrink-0 rounded-lg border border-stone-300 bg-stone-50 px-3 py-2 text-xs font-semibold text-stone-800 hover:bg-stone-100 disabled:opacity-50"
+              >
+                {checkingCoupon ? "..." : "Terapkan"}
+              </button>
+            </div>
+            {couponMessage && (
+              <p
+                className={cn(
+                  "mt-1.5 text-[11px] font-medium",
+                  appliedCoupon ? "text-emerald-700" : "text-rose-600"
+                )}
+              >
+                {couponMessage}
+              </p>
+            )}
           </div>
 
           <button

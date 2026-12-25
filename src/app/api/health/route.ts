@@ -1,9 +1,30 @@
 import { NextResponse } from "next/server";
+import { db } from "@/lib/db";
+
+export const dynamic = "force-dynamic";
 
 export async function GET() {
-  return NextResponse.json({
-    status: "ok",
-    service: "yumna-digital-invitation",
-    timestamp: new Date().toISOString(),
-  });
+  const startedAt = Date.now();
+  let dbStatus: "ok" | "error" | "unconfigured" = "unconfigured";
+
+  if (process.env.DATABASE_URL) {
+    try {
+      await db.$queryRaw`SELECT 1`;
+      dbStatus = "ok";
+    } catch {
+      dbStatus = "error";
+    }
+  }
+
+  const healthy = dbStatus !== "error";
+  return NextResponse.json(
+    {
+      status: healthy ? "ok" : "degraded",
+      service: "yumna-digital-invitation",
+      database: dbStatus,
+      latencyMs: Date.now() - startedAt,
+      timestamp: new Date().toISOString(),
+    },
+    { status: healthy ? 200 : 503 }
+  );
 }

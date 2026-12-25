@@ -16,7 +16,7 @@ import type { SectionComponentKey } from "@/modules/templates/types";
 const createTemplateSchema = z.object({
   name: z.string().trim().min(2, "Nama template minimal 2 karakter.").max(80),
   categoryId: z.string().min(1, "Kategori wajib dipilih."),
-  basePrice: z.number().int().min(0).default(69000),
+  basePrice: z.number().int().min(0).default(0),
   description: z.string().trim().max(500).optional().or(z.literal("")),
   starterPresetSlug: z.string().optional().or(z.literal("")),
   themePresetId: z.string().optional().or(z.literal("")),

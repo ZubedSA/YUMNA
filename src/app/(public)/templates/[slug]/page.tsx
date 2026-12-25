@@ -16,6 +16,7 @@ import {
   getActivePackages,
   getTemplateBySlug,
 } from "@/modules/catalog/repository";
+import { getStartingPackagePrice } from "@/modules/catalog/pricing-helper";
 import { getWhatsappConciergeSettings } from "@/modules/commerce/whatsapp-concierge";
 
 interface TemplateDetailPageProps {
@@ -56,6 +57,7 @@ export default async function TemplateDetailPage({
   }
 
   const { demoData } = template;
+  const startingPrice = getStartingPackagePrice(packages);
   const coverSrc = demoData.coverImageUrl || template.thumbnailUrl;
   const stageDark = demoData.stageDarkColor || "#18120e";
 
@@ -176,10 +178,12 @@ export default async function TemplateDetailPage({
             <div className="flex flex-wrap items-baseline justify-between gap-2">
               <div>
                 <p className="text-xs font-medium uppercase tracking-wider text-stone-500">
-                  Investasi Desain Mulai
+                  Harga Mengikuti Paket
                 </p>
                 <p className="mt-1 font-display text-4xl font-bold text-stone-900">
-                  {formatRupiah(template.basePrice)}
+                  {startingPrice > 0
+                    ? `Mulai ${formatRupiah(startingPrice)}`
+                    : "Sesuai Paket"}
                 </p>
               </div>
               <p className="text-xs text-stone-500">
@@ -190,6 +194,26 @@ export default async function TemplateDetailPage({
                 penyelenggara acara
               </p>
             </div>
+
+            {packages.length > 0 && (
+              <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-stone-100 pt-4 text-xs">
+                {packages.map((pkg) => (
+                  <span
+                    key={pkg.id}
+                    className="inline-flex items-center gap-1.5 rounded-full border border-stone-200 bg-stone-50 px-3 py-1 text-stone-700"
+                  >
+                    <strong className="text-stone-900">{pkg.name}</strong>
+                    <span>{formatRupiah(pkg.price)}</span>
+                  </span>
+                ))}
+                <Link
+                  href="/pricing"
+                  className="ml-auto text-[11px] font-semibold text-amber-800 hover:underline"
+                >
+                  Bandingkan Paket &rarr;
+                </Link>
+              </div>
+            )}
 
             <div className="mt-6 space-y-3">
               <div className="flex flex-col gap-3 sm:flex-row">
@@ -216,7 +240,7 @@ export default async function TemplateDetailPage({
                       name: template.name,
                       slug: template.slug,
                       categoryName: template.categoryName,
-                      basePrice: template.basePrice,
+                      startingPrice,
                     }}
                     packages={packages.map((p) => ({
                       id: p.id,

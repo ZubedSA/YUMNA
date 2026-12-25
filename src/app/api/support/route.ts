@@ -1,9 +1,23 @@
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
+import { checkRateLimit } from "@/lib/security";
 import { contactSchema } from "@/lib/validation";
 
 export async function POST(request: Request) {
   try {
+    const ip =
+      request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
+      "unknown";
+    if (!checkRateLimit(`support:${ip}`, 6, 10 * 60_000)) {
+      return NextResponse.json(
+        {
+          error:
+            "Terlalu banyak pesan dikirim dalam waktu singkat. Coba sebentar lagi.",
+        },
+        { status: 429 }
+      );
+    }
+
     const body = await request.json();
     const parsed = contactSchema.safeParse(body);
 

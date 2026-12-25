@@ -215,6 +215,7 @@ export default async function PublicInvitationPage({
             packageInfo.entitlements
               ? {
                   maxPhotos: packageInfo.entitlements.maxPhotos,
+                  maxVideos: packageInfo.entitlements.maxVideos,
                   allowMusic: packageInfo.entitlements.allowMusic,
                   allowDigitalGift: packageInfo.entitlements.allowDigitalGift,
                   allowVideo: packageInfo.entitlements.allowVideo,

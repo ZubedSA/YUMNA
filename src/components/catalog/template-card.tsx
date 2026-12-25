@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 import { Eye, Music, Sparkles } from "lucide-react";
 import { formatRupiah } from "@/lib/utils";
@@ -5,9 +6,10 @@ import type { CatalogTemplate } from "@/modules/catalog/types";
 
 interface TemplateCardProps {
   template: CatalogTemplate;
+  startingPrice?: number;
 }
 
-export function TemplateCard({ template }: TemplateCardProps) {
+export function TemplateCard({ template, startingPrice }: TemplateCardProps) {
   const { demoData } = template;
   const coverSrc = demoData.coverImageUrl || template.thumbnailUrl;
   const darkStage = demoData.stageDarkColor || "#18120e";
@@ -20,16 +22,25 @@ export function TemplateCard({ template }: TemplateCardProps) {
         className="relative block aspect-[4/5] overflow-hidden"
         style={{ backgroundColor: darkStage }}
       >
-        {coverSrc && (
-          /* eslint-disable-next-line @next/next/no-img-element */
-          <img
-            src={coverSrc}
-            alt={template.name}
-            loading="lazy"
-            decoding="async"
-            className="h-full w-full object-cover object-top transition duration-700 ease-out group-hover:scale-105"
-          />
-        )}
+        {coverSrc &&
+          (coverSrc.startsWith("/images/") ? (
+            <Image
+              src={coverSrc}
+              alt={template.name}
+              fill
+              sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
+              className="object-cover object-top transition duration-700 ease-out group-hover:scale-105"
+            />
+          ) : (
+            /* eslint-disable-next-line @next/next/no-img-element */
+            <img
+              src={coverSrc}
+              alt={template.name}
+              loading="lazy"
+              decoding="async"
+              className="h-full w-full object-cover object-top transition duration-700 ease-out group-hover:scale-105"
+            />
+          ))}
 
         {/* Atmospheric Cinematic Vignette */}
         <div
@@ -98,8 +109,10 @@ export function TemplateCard({ template }: TemplateCardProps) {
               </Link>
             </h3>
           </div>
-          <span className="shrink-0 rounded-full bg-stone-100 px-2.5 py-1 text-xs font-bold text-stone-900">
-            {formatRupiah(template.basePrice)}
+          <span className="shrink-0 rounded-full bg-stone-100 px-2.5 py-1 text-[11px] font-bold text-stone-900">
+            {typeof startingPrice === "number" && startingPrice > 0
+              ? `Mulai ${formatRupiah(startingPrice)}`
+              : "Sesuai Paket"}
           </span>
         </div>
 

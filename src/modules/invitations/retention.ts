@@ -260,8 +260,8 @@ export async function saveRetentionSettings(
  * Computes all media asset IDs that MUST NEVER be deleted because they are referenced
  * by payments (proofs), site settings (QRIS), categories, templates, or non-purged invitations.
  */
-async function collectGlobalProtectedMediaIds(
-  purgingInvitationIds: Set<string>
+export async function collectGlobalProtectedMediaIds(
+  purgingInvitationIds: Set<string> = new Set()
 ): Promise<Set<string>> {
   const protectedIds = new Set<string>();
 
