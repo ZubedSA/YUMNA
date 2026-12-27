@@ -110,3 +110,45 @@ export function buildWhatsappOrderUrl(
   });
   return `https://wa.me/${normalized}?text=${encodeURIComponent(message)}`;
 }
+
+export interface PublishApprovalWhatsappParams {
+  invitationId: string;
+  title: string;
+  slug: string;
+  userEmail?: string | null;
+  packageName?: string | null;
+  hasPaidOrder?: boolean;
+  appUrl?: string;
+}
+
+export function buildPublishApprovalWhatsappUrl(
+  whatsappNumber: string,
+  params: PublishApprovalWhatsappParams
+): string {
+  const normalized = normalizeWhatsappNumber(whatsappNumber);
+  const lines = [
+    "Halo Admin YUMNA, saya mengajukan *Persetujuan Publikasi Undangan*:",
+    "",
+    `*Judul:* ${params.title}`,
+    `*Tautan:* /${params.slug}`,
+  ];
+  if (params.userEmail) {
+    lines.push(`*Akun Email:* ${params.userEmail}`);
+  }
+  lines.push(
+    `*Status Paket:* ${
+      params.hasPaidOrder
+        ? params.packageName
+          ? `Lunas (${params.packageName})`
+          : "Lunas"
+        : "Belum bayar / Menunggu konfirmasi"
+    }`
+  );
+  if (params.appUrl) {
+    lines.push(`*Link Review Admin:* ${params.appUrl}/studio?id=${params.invitationId}`);
+  }
+  lines.push("");
+  lines.push("Mohon dicek dan disetujui untuk dipublikasikan. Terima kasih!");
+
+  return `https://wa.me/${normalized}?text=${encodeURIComponent(lines.join("\n"))}`;
+}

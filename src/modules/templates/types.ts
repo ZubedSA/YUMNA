@@ -159,6 +159,7 @@ export interface InvitationSectionState {
   sectionKey: string;
   isVisible: boolean;
   sortOrder: number;
+  styleConfig?: SectionStyleConfig;
 }
 
 export interface TemplateSwitchResult {

@@ -172,6 +172,8 @@ export async function getCustomerInvitationById(
       sectionKey: s.sectionKey,
       isVisible: s.isVisible,
       sortOrder: s.sortOrder,
+      styleConfig:
+        (s.config as InvitationSectionState["styleConfig"]) ?? undefined,
     })),
     themeConfig: (row.themeConfig as TemplateThemeConfig | null) ?? null,
     seoTitle: row.seoTitle,

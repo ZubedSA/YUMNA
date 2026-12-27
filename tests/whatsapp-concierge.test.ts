@@ -2,6 +2,7 @@ import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import {
   DEFAULT_WHATSAPP_CONCIERGE_SETTINGS,
+  buildPublishApprovalWhatsappUrl,
   buildWhatsappOrderMessage,
   buildWhatsappOrderUrl,
   normalizeWhatsappNumber,
@@ -50,5 +51,25 @@ describe("WhatsApp Terima Beres Concierge", () => {
     const decoded = decodeURIComponent(url.split("?text=")[1]);
     assert.ok(decoded.includes("Aurelia Obsidian Couture"));
     assert.ok(decoded.includes("Mulai"));
+  });
+
+  it("builds a manual publish approval WhatsApp confirmation URL", () => {
+    const url = buildPublishApprovalWhatsappUrl("081717594886", {
+      invitationId: "inv_123",
+      title: "Rina & Budi",
+      slug: "rina-budi",
+      userEmail: "rina@example.com",
+      packageName: "Premium",
+      hasPaidOrder: true,
+      appUrl: "https://yumna.id",
+    });
+    assert.ok(url.startsWith("https://wa.me/6281717594886?text="));
+    const decoded = decodeURIComponent(url.split("?text=")[1]);
+    assert.ok(decoded.includes("Persetujuan Publikasi Undangan"));
+    assert.ok(decoded.includes("Rina & Budi"));
+    assert.ok(decoded.includes("/rina-budi"));
+    assert.ok(decoded.includes("rina@example.com"));
+    assert.ok(decoded.includes("Lunas (Premium)"));
+    assert.ok(decoded.includes("https://yumna.id/studio?id=inv_123"));
   });
 });

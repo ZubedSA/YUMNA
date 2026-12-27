@@ -9,6 +9,7 @@ import {
   Eye,
   EyeOff,
   Lock,
+  SlidersHorizontal,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { REDUNDANT_LEGACY_BG_KEYS } from "../section-backgrounds";
@@ -18,6 +19,7 @@ import type {
   FieldValue,
   InvitationDataMap,
   InvitationSectionState,
+  SectionStyleConfig,
   TemplateVersionSchema,
 } from "../types";
 
@@ -27,9 +29,14 @@ interface DynamicFormProps {
   sectionStates: InvitationSectionState[];
   errors: Record<string, string>;
   isAdminPreview?: boolean;
+  showAllFields?: boolean;
   onFieldChange: (fieldKey: string, value: FieldValue) => void;
   onToggleSection: (sectionKey: string) => void;
   onMoveSection: (sectionKey: string, direction: "up" | "down") => void;
+  onUpdateSectionStyle?: (
+    sectionKey: string,
+    nextStyle: SectionStyleConfig | undefined
+  ) => void;
 }
 
 export function DynamicForm({
@@ -38,17 +45,30 @@ export function DynamicForm({
   sectionStates,
   errors,
   isAdminPreview = false,
+  showAllFields = false,
   onFieldChange,
   onToggleSection,
   onMoveSection,
+  onUpdateSectionStyle,
 }: DynamicFormProps) {
+  const fullControl = isAdminPreview || showAllFields;
   const allowReorder =
-    isAdminPreview || schema.designConfig.allowCustomerSectionReorder !== false;
+    fullControl || schema.designConfig.allowCustomerSectionReorder !== false;
   const allowBackgroundChange =
-    isAdminPreview || schema.designConfig.allowCustomerBackgroundChange !== false;
+    fullControl || schema.designConfig.allowCustomerBackgroundChange !== false;
   const [expandedKey, setExpandedKey] = useState<string | null>(
     schema.sections[0]?.sectionKey ?? null
   );
+  const [openStyleKeys, setOpenStyleKeys] = useState<Set<string>>(new Set());
+
+  function toggleStylePanel(sectionKey: string) {
+    setOpenStyleKeys((prev) => {
+      const next = new Set(prev);
+      if (next.has(sectionKey)) next.delete(sectionKey);
+      else next.add(sectionKey);
+      return next;
+    });
+  }
 
   const orderedSections = [...sectionStates]
     .sort((a, b) => a.sortOrder - b.sortOrder)
@@ -56,14 +76,26 @@ export function DynamicForm({
       state,
       definition: schema.sections.find((s) => s.sectionKey === state.sectionKey),
     }))
-    .filter((entry): entry is { state: InvitationSectionState; definition: NonNullable<typeof entry.definition> } => Boolean(entry.definition));
+    .filter(
+      (
+        entry
+      ): entry is {
+        state: InvitationSectionState;
+        definition: NonNullable<typeof entry.definition>;
+      } => Boolean(entry.definition)
+    );
 
   return (
     <div className="space-y-3">
       {orderedSections.map(({ state, definition }, index) => {
         const isOpen = expandedKey === definition.sectionKey;
+        const isStyleOpen = openStyleKeys.has(definition.sectionKey);
+        const currentStyle: SectionStyleConfig = {
+          ...(definition.styleConfig ?? {}),
+          ...(state.styleConfig ?? {}),
+        };
         const visibleEditableFields = definition.fields.filter((f) => {
-          if (!isAdminPreview && f.isCustomerEditable === false) return false;
+          if (!fullControl && f.isCustomerEditable === false) return false;
           if (allowBackgroundChange && REDUNDANT_LEGACY_BG_KEYS.has(f.fieldKey)) {
             return false;
           }
@@ -188,7 +220,7 @@ export function DynamicForm({
                 )}
 
                 {!definition.isRequired &&
-                  (isAdminPreview || definition.allowCustomerHide !== false) && (
+                  (fullControl || definition.allowCustomerHide !== false) && (
                     <button
                       type="button"
                       aria-label={
@@ -238,7 +270,7 @@ export function DynamicForm({
                   .slice()
                   .sort((a, b) => a.sortOrder - b.sortOrder)
                   .map((field) => {
-                    if (!isAdminPreview && field.isCustomerEditable === false) {
+                    if (!fullControl && field.isCustomerEditable === false) {
                       return null;
                     }
                     if (
@@ -254,7 +286,7 @@ export function DynamicForm({
                     ) {
                       return null;
                     }
-                    if (field.displayCondition) {
+                    if (!fullControl && field.displayCondition) {
                       const depValue = data[field.displayCondition.fieldKey];
                       if (depValue !== field.displayCondition.equals) {
                         return null;
@@ -273,6 +305,183 @@ export function DynamicForm({
                       />
                     );
                   })}
+
+                {/* Full-Control Per-Section Visual Fine Tuning */}
+                {onUpdateSectionStyle && (
+                  <div className="rounded-xl border border-stone-200 bg-stone-50/70">
+                    <button
+                      type="button"
+                      onClick={() => toggleStylePanel(definition.sectionKey)}
+                      className="flex w-full items-center justify-between px-3 py-2 text-[11px] font-semibold text-stone-700 hover:text-stone-900"
+                    >
+                      <span className="inline-flex items-center gap-1.5">
+                        <SlidersHorizontal className="h-3.5 w-3.5 text-amber-700" />
+                        Kustomisasi Tampilan Section (Opsional)
+                      </span>
+                      <ChevronDown
+                        className={cn(
+                          "h-3.5 w-3.5 transition-transform",
+                          isStyleOpen && "rotate-180"
+                        )}
+                      />
+                    </button>
+
+                    {isStyleOpen && (
+                      <div className="grid gap-3 border-t border-stone-200 p-3 text-xs sm:grid-cols-2">
+                        <div>
+                          <label className="mb-1 block text-[11px] font-medium text-stone-600">
+                            Jarak / Padding Section
+                          </label>
+                          <select
+                            value={currentStyle.paddingSize ?? "normal"}
+                            onChange={(e) =>
+                              onUpdateSectionStyle(definition.sectionKey, {
+                                ...(state.styleConfig ?? {}),
+                                paddingSize: e.target.value as SectionStyleConfig["paddingSize"],
+                              })
+                            }
+                            className="w-full rounded-lg border border-stone-300 bg-white px-2.5 py-1.5 text-xs"
+                          >
+                            <option value="compact">Rapat</option>
+                            <option value="normal">Standar</option>
+                            <option value="spacious">Lega</option>
+                          </select>
+                        </div>
+
+                        <div>
+                          <label className="mb-1 block text-[11px] font-medium text-stone-600">
+                            Tone Warna Section
+                          </label>
+                          <select
+                            value={currentStyle.themeTone ?? "inherit"}
+                            onChange={(e) =>
+                              onUpdateSectionStyle(definition.sectionKey, {
+                                ...(state.styleConfig ?? {}),
+                                themeTone: e.target.value as SectionStyleConfig["themeTone"],
+                              })
+                            }
+                            className="w-full rounded-lg border border-stone-300 bg-white px-2.5 py-1.5 text-xs"
+                          >
+                            <option value="inherit">Ikuti Tema Global</option>
+                            <option value="light">Terang</option>
+                            <option value="dark">Gelap</option>
+                            <option value="accent">Aksen</option>
+                          </select>
+                        </div>
+
+                        <div>
+                          <label className="mb-1 block text-[11px] font-medium text-stone-600">
+                            Warna Latar Khusus
+                          </label>
+                          <div className="flex items-center gap-2">
+                            <input
+                              type="color"
+                              value={currentStyle.backgroundColor || "#faf7f2"}
+                              onChange={(e) =>
+                                onUpdateSectionStyle(definition.sectionKey, {
+                                  ...(state.styleConfig ?? {}),
+                                  backgroundColor: e.target.value,
+                                })
+                              }
+                              className="h-8 w-10 cursor-pointer rounded border border-stone-300 bg-white p-0.5"
+                            />
+                            <input
+                              type="text"
+                              value={currentStyle.backgroundColor ?? ""}
+                              onChange={(e) =>
+                                onUpdateSectionStyle(definition.sectionKey, {
+                                  ...(state.styleConfig ?? {}),
+                                  backgroundColor: e.target.value || undefined,
+                                })
+                              }
+                              placeholder="Otomatis"
+                              className="min-w-0 flex-1 rounded-lg border border-stone-300 bg-white px-2 py-1.5 font-mono text-[11px]"
+                            />
+                          </div>
+                        </div>
+
+                        <div>
+                          <label className="mb-1 block text-[11px] font-medium text-stone-600">
+                            Perataan Teks
+                          </label>
+                          <select
+                            value={currentStyle.textAlign ?? "center"}
+                            onChange={(e) =>
+                              onUpdateSectionStyle(definition.sectionKey, {
+                                ...(state.styleConfig ?? {}),
+                                textAlign: e.target.value as "center" | "left",
+                              })
+                            }
+                            className="w-full rounded-lg border border-stone-300 bg-white px-2.5 py-1.5 text-xs"
+                          >
+                            <option value="center">Tengah</option>
+                            <option value="left">Rata Kiri</option>
+                          </select>
+                        </div>
+
+                        <div className="sm:col-span-2">
+                          <label className="mb-1 flex items-center justify-between text-[11px] font-medium text-stone-600">
+                            <span>Kepekatan Overlay Background</span>
+                            <span className="font-mono text-stone-800">
+                              {Math.round(
+                                (currentStyle.overlayOpacity ?? 0.78) * 100
+                              )}
+                              %
+                            </span>
+                          </label>
+                          <input
+                            type="range"
+                            min={10}
+                            max={95}
+                            step={5}
+                            value={Math.round(
+                              (currentStyle.overlayOpacity ?? 0.78) * 100
+                            )}
+                            onChange={(e) =>
+                              onUpdateSectionStyle(definition.sectionKey, {
+                                ...(state.styleConfig ?? {}),
+                                overlayOpacity: Number(e.target.value) / 100,
+                              })
+                            }
+                            className="w-full accent-[#c59b52]"
+                          />
+                        </div>
+
+                        <div className="flex items-center justify-between sm:col-span-2">
+                          <label className="inline-flex cursor-pointer items-center gap-2 text-[11px] font-medium text-stone-700">
+                            <input
+                              type="checkbox"
+                              checked={currentStyle.showOrnament !== false}
+                              onChange={(e) =>
+                                onUpdateSectionStyle(definition.sectionKey, {
+                                  ...(state.styleConfig ?? {}),
+                                  showOrnament: e.target.checked,
+                                })
+                              }
+                              className="h-3.5 w-3.5 accent-stone-900"
+                            />
+                            Tampilkan ornamen pada section ini
+                          </label>
+
+                          {state.styleConfig && (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                onUpdateSectionStyle(
+                                  definition.sectionKey,
+                                  undefined
+                                )
+                              }
+                              className="text-[11px] font-semibold text-amber-800 hover:underline"
+                            >
+                              Reset Style
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                )}
               </div>
             )}
           </div>

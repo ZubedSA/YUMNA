@@ -53,6 +53,7 @@ export function InvitationsManager({
   const router = useRouter();
   const [invitations, setInvitations] =
     useState<AdminInvitationRow[]>(initialInvitations);
+  const [statusFilter, setStatusFilter] = useState<string>("ALL");
   const [createOpen, setCreateOpen] = useState(false);
   const [templateSlug, setTemplateSlug] = useState(templates[0]?.slug ?? "");
   const [title, setTitle] = useState("");
@@ -68,19 +69,42 @@ export function InvitationsManager({
 
   async function updateStatus(
     invitationId: string,
-    status: AdminInvitationRow["status"]
+    status: AdminInvitationRow["status"],
+    reason?: string
   ) {
     const res = await fetch("/api/admin/invitations", {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ invitationId, status }),
+      body: JSON.stringify({ invitationId, status, reason }),
     });
     if (res.ok) {
+      const data = (await res.json().catch(() => ({}))) as {
+        invitation?: { status: AdminInvitationRow["status"]; expiresAt?: string | null };
+      };
       setInvitations((prev) =>
-        prev.map((inv) => (inv.id === invitationId ? { ...inv, status } : inv))
+        prev.map((inv) =>
+          inv.id === invitationId
+            ? {
+                ...inv,
+                status: data.invitation?.status ?? status,
+                expiresAt:
+                  data.invitation?.expiresAt !== undefined
+                    ? data.invitation.expiresAt
+                    : inv.expiresAt,
+              }
+            : inv
+        )
       );
     }
   }
+
+  const pendingApprovalCount = invitations.filter(
+    (inv) => inv.status === "READY"
+  ).length;
+  const visibleInvitations =
+    statusFilter === "ALL"
+      ? invitations
+      : invitations.filter((inv) => inv.status === statusFilter);
 
   async function handleCreateClientInvitation(e: React.FormEvent) {
     e.preventDefault();
@@ -126,9 +150,35 @@ export function InvitationsManager({
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="text-xs text-stone-500">
-          Total {invitations.length} undangan tersimpan
-        </p>
+        <div className="flex flex-wrap items-center gap-1.5">
+          {[
+            { key: "ALL", label: `Semua (${invitations.length})` },
+            { key: "READY", label: `Menunggu Persetujuan (${pendingApprovalCount})` },
+            {
+              key: "PUBLISHED",
+              label: `Aktif (${invitations.filter((i) => i.status === "PUBLISHED").length})`,
+            },
+            {
+              key: "DRAFT",
+              label: `Draft (${invitations.filter((i) => i.status === "DRAFT").length})`,
+            },
+          ].map((tab) => (
+            <button
+              key={tab.key}
+              type="button"
+              onClick={() => setStatusFilter(tab.key)}
+              className={`rounded-full px-3 py-1.5 text-xs font-semibold transition ${
+                statusFilter === tab.key
+                  ? "bg-stone-900 text-white"
+                  : tab.key === "READY" && pendingApprovalCount > 0
+                    ? "border border-amber-300 bg-amber-50 text-amber-900 hover:bg-amber-100"
+                    : "bg-white text-stone-700 hover:bg-stone-100"
+              }`}
+            >
+              {tab.label}
+            </button>
+          ))}
+        </div>
         <button
           type="button"
           onClick={() => {
@@ -154,15 +204,22 @@ export function InvitationsManager({
             </tr>
           </thead>
           <tbody className="divide-y divide-stone-200">
-            {invitations.length === 0 ? (
+            {visibleInvitations.length === 0 ? (
               <tr>
                 <td colSpan={5} className="px-4 py-8 text-center text-stone-500">
-                  Belum ada undangan tersimpan di database.
+                  Tidak ada undangan pada filter ini.
                 </td>
               </tr>
             ) : (
-              invitations.map((inv) => (
-                <tr key={inv.id} className="hover:bg-stone-50/60">
+              visibleInvitations.map((inv) => (
+                <tr
+                  key={inv.id}
+                  className={
+                    inv.status === "READY"
+                      ? "bg-amber-50/45 hover:bg-amber-50/75"
+                      : "hover:bg-stone-50/60"
+                  }
+                >
                   <td className="px-4 py-3">
                     <div className="flex flex-wrap items-center gap-1.5">
                       <p className="font-semibold text-stone-900">{inv.title}</p>
@@ -205,8 +262,20 @@ export function InvitationsManager({
                     {inv.templateName} ({inv.categoryName})
                   </td>
                   <td className="px-4 py-3">
-                    <span className="rounded-full bg-stone-100 px-2.5 py-0.5 text-[11px] font-semibold text-stone-700">
-                      {inv.status}
+                    <span
+                      className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
+                        inv.status === "READY"
+                          ? "bg-amber-100 text-amber-900"
+                          : inv.status === "PUBLISHED"
+                            ? "bg-emerald-100 text-emerald-800"
+                            : inv.status === "SUSPENDED"
+                              ? "bg-red-100 text-red-700"
+                              : "bg-stone-100 text-stone-700"
+                      }`}
+                    >
+                      {inv.status === "READY"
+                        ? "Menunggu Persetujuan"
+                        : inv.status}
                     </span>
                     {inv.expiresAt && (
                       <p className="mt-1 text-[10px] text-stone-500">
@@ -236,7 +305,31 @@ export function InvitationsManager({
                         <ExternalLink className="h-3 w-3" />
                         Lihat
                       </Link>
-                      {inv.status !== "SUSPENDED" ? (
+                      {inv.status === "READY" ? (
+                        <>
+                          <button
+                            type="button"
+                            onClick={() => updateStatus(inv.id, "PUBLISHED")}
+                            className="rounded-lg bg-emerald-700 px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-emerald-800"
+                          >
+                            Setujui &amp; Terbitkan
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const note = window.prompt(
+                                "Catatan revisi untuk pelanggan (opsional):",
+                                "Mohon selesaikan pembayaran/periksa kembali data undangan."
+                              );
+                              if (note === null) return;
+                              updateStatus(inv.id, "DRAFT", note);
+                            }}
+                            className="rounded-lg border border-stone-300 bg-white px-2.5 py-1 text-[11px] font-semibold text-stone-700 hover:bg-stone-100"
+                          >
+                            Minta Revisi
+                          </button>
+                        </>
+                      ) : inv.status !== "SUSPENDED" ? (
                         <button
                           type="button"
                           onClick={() => updateStatus(inv.id, "SUSPENDED")}

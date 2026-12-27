@@ -407,12 +407,48 @@ export function TemplateRenderer({
       [...sectionStates]
         .filter((s) => s.isVisible)
         .sort((a, b) => a.sortOrder - b.sortOrder)
-        .map((state) =>
-          schema.sections.find((sec) => sec.sectionKey === state.sectionKey)
-        )
+        .map((state) => {
+          const def = schema.sections.find(
+            (sec) => sec.sectionKey === state.sectionKey
+          );
+          if (!def) return null;
+          return state.styleConfig
+            ? {
+                ...def,
+                styleConfig: {
+                  ...(def.styleConfig ?? {}),
+                  ...state.styleConfig,
+                },
+              }
+            : def;
+        })
         .filter((sec): sec is NonNullable<typeof sec> => Boolean(sec)),
     [sectionStates, schema.sections]
   );
+
+  // Full-control customizable micro-labels (fall back to clean Indonesian defaults)
+  const uiGreetingLabel = asString(
+    data.ui_greeting_label,
+    "Kepada Bapak / Ibu / Saudara/i"
+  );
+  const uiGreetingNote = asString(
+    data.ui_greeting_note,
+    "Mohon maaf apabila terdapat kesalahan penulisan nama & gelar"
+  );
+  const uiOpenButtonLabel = asString(data.ui_open_button_label, "Buka Undangan");
+  const uiCalendarButtonLabel = asString(
+    data.ui_calendar_button_label,
+    "Simpan ke Google Calendar"
+  );
+  const uiMapsButtonLabel = asString(data.ui_maps_button_label, "Peta Lokasi");
+  const uiRsvpSubmitLabel = asString(
+    data.ui_rsvp_submit_label,
+    "Kirim Konfirmasi & Doa"
+  );
+  const uiCdDaysLabel = asString(data.ui_cd_days, "Hari");
+  const uiCdHoursLabel = asString(data.ui_cd_hours, "Jam");
+  const uiCdMinutesLabel = asString(data.ui_cd_minutes, "Menit");
+  const uiCdSecondsLabel = asString(data.ui_cd_seconds, "Detik");
 
   const hasGuestbookVisible = orderedVisibleSections.some(
     (s) => s.componentKey === "guestbook"
@@ -726,7 +762,7 @@ export function TemplateRenderer({
             }}
           >
             <p className="text-[9px] font-semibold uppercase tracking-[0.24em] opacity-60">
-              Kepada Yth. Bapak / Ibu / Sahabat
+              {uiGreetingLabel}
             </p>
             <p
               className="mt-1 font-display text-xl font-semibold"
@@ -750,7 +786,7 @@ export function TemplateRenderer({
             }}
           >
             <MailOpen className="h-4 w-4" style={{ color: accent }} />
-            Buka Undangan
+            {uiOpenButtonLabel}
           </button>
         </div>
       </div>
@@ -857,13 +893,13 @@ export function TemplateRenderer({
             }}
           >
             <p className="text-[10px] font-medium uppercase tracking-[0.22em] text-white/70">
-              Kepada Bapak / Ibu / Saudara/i
+              {uiGreetingLabel}
             </p>
             <p className="mt-1.5 font-display text-xl font-semibold tracking-wide text-white">
               {guestName}
             </p>
             <p className="mt-1 text-[10px] text-white/55">
-              Mohon maaf apabila terdapat kesalahan penulisan nama &amp; gelar
+              {uiGreetingNote}
             </p>
           </div>
 
@@ -878,7 +914,7 @@ export function TemplateRenderer({
             style={ctaButtonStyle}
           >
             <MailOpen className="h-4 w-4" />
-            Buka Undangan
+            {uiOpenButtonLabel}
           </button>
         </div>
       </div>
@@ -1463,10 +1499,10 @@ export function TemplateRenderer({
 
                       <div className="mt-6 grid grid-cols-4 gap-2.5 sm:gap-3.5">
                         {[
-                          { label: "Hari", value: countdown?.days ?? 0 },
-                          { label: "Jam", value: countdown?.hours ?? 0 },
-                          { label: "Menit", value: countdown?.minutes ?? 0 },
-                          { label: "Detik", value: countdown?.seconds ?? 0 },
+                          { label: uiCdDaysLabel, value: countdown?.days ?? 0 },
+                          { label: uiCdHoursLabel, value: countdown?.hours ?? 0 },
+                          { label: uiCdMinutesLabel, value: countdown?.minutes ?? 0 },
+                          { label: uiCdSecondsLabel, value: countdown?.seconds ?? 0 },
                         ].map((unit) => (
                           <div
                             key={unit.label}
@@ -1502,7 +1538,7 @@ export function TemplateRenderer({
                           }}
                         >
                           <CalendarPlus className="h-3.5 w-3.5" style={{ color: accent }} />
-                          Simpan ke Google Calendar
+                          {uiCalendarButtonLabel}
                         </a>
                       </div>
                     </CinematicReveal>
@@ -1664,7 +1700,7 @@ export function TemplateRenderer({
                                       style={{ backgroundColor: stageDark }}
                                     >
                                       <MapPin className="h-3 w-3" style={{ color: accent }} />
-                                      Peta Lokasi
+                                      {uiMapsButtonLabel}
                                     </a>
                                   </div>
                                 </div>
@@ -2035,7 +2071,7 @@ export function TemplateRenderer({
                             }}
                           >
                             <Send className="h-3.5 w-3.5" />
-                            {rsvpSubmitting ? "Mengirim..." : "Kirim Konfirmasi & Doa"}
+                            {rsvpSubmitting ? "Mengirim..." : uiRsvpSubmitLabel}
                           </button>
                         </form>
 

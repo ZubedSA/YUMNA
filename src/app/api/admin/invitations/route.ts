@@ -5,6 +5,8 @@ import { auth } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { recordAuditLog } from "@/lib/security";
 import { slugify } from "@/lib/utils";
+import { getInvitationEntitlements } from "@/modules/commerce/entitlements";
+import { createUserNotification } from "@/modules/notifications/service";
 import {
   buildInitialInvitationData,
   buildInitialSectionStates,
@@ -30,7 +32,7 @@ const RESERVED_SLUGS = new Set([
 
 const invitationAdminSchema = z.object({
   invitationId: z.string().min(1),
-  status: z.enum(["DRAFT", "PUBLISHED", "SUSPENDED", "EXPIRED", "ARCHIVED"]),
+  status: z.enum(["DRAFT", "READY", "PUBLISHED", "SUSPENDED", "EXPIRED", "ARCHIVED"]),
   reason: z.string().trim().max(300).optional(),
 });
 
@@ -218,34 +220,119 @@ export async function POST(request: Request) {
 }
 
 export async function PATCH(request: Request) {
-  const session = await auth();
-  if (!session?.user?.id || session.user.role !== "ADMIN") {
-    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  try {
+    const session = await auth();
+    if (!session?.user?.id || session.user.role !== "ADMIN") {
+      return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+    }
+
+    const body = await request.json().catch(() => null);
+    const parsed = invitationAdminSchema.safeParse(body);
+    if (!parsed.success) {
+      return NextResponse.json({ error: "Data tidak valid." }, { status: 400 });
+    }
+
+    const existing = await db.invitation.findFirst({
+      where: { id: parsed.data.invitationId, deletedAt: null },
+      select: {
+        id: true,
+        userId: true,
+        title: true,
+        slug: true,
+        status: true,
+        publishedAt: true,
+        expiresAt: true,
+        extraData: true,
+      },
+    });
+    if (!existing) {
+      return NextResponse.json(
+        { error: "Undangan tidak ditemukan." },
+        { status: 404 }
+      );
+    }
+
+    const now = new Date();
+    let publishData: { publishedAt?: Date; expiresAt?: Date } = {};
+
+    if (parsed.data.status === "PUBLISHED") {
+      let targetExpiresAt = existing.expiresAt;
+      if (!targetExpiresAt || targetExpiresAt <= now) {
+        const pkgInfo = await getInvitationEntitlements(existing.id, now);
+        if (pkgInfo.expiresAt && new Date(pkgInfo.expiresAt) > now) {
+          targetExpiresAt = new Date(pkgInfo.expiresAt);
+        } else {
+          const extra = existing.extraData as {
+            clientOrder?: { activeDays?: number };
+          } | null;
+          const activeDays =
+            typeof extra?.clientOrder?.activeDays === "number" &&
+            extra.clientOrder.activeDays >= 1
+              ? extra.clientOrder.activeDays
+              : 90;
+          targetExpiresAt = new Date(now.getTime() + activeDays * 24 * 60 * 60 * 1000);
+        }
+      }
+      publishData = {
+        publishedAt: existing.publishedAt ?? now,
+        expiresAt: targetExpiresAt,
+      };
+    }
+
+    const updated = await db.invitation.update({
+      where: { id: existing.id },
+      data: {
+        status: parsed.data.status,
+        ...publishData,
+      },
+      select: { id: true, slug: true, status: true, expiresAt: true },
+    });
+
+    if (existing.userId !== session.user.id) {
+      if (parsed.data.status === "PUBLISHED") {
+        await createUserNotification({
+          userId: existing.userId,
+          type: "INVITATION_APPROVED",
+          title: `Undangan "${existing.title}" Disetujui & Aktif`,
+          body: `Admin telah menyetujui dan menerbitkan undangan Anda di /${existing.slug}.`,
+          data: { invitationId: existing.id, slug: existing.slug },
+        });
+      } else if (existing.status === "READY" && parsed.data.status === "DRAFT") {
+        await createUserNotification({
+          userId: existing.userId,
+          type: "INVITATION_REVISION_REQUESTED",
+          title: `Undangan "${existing.title}" Perlu Revisi`,
+          body:
+            parsed.data.reason ||
+            "Admin meminta Anda memeriksa kembali data/pembayaran sebelum undangan diterbitkan.",
+          data: { invitationId: existing.id, slug: existing.slug },
+        });
+      }
+    }
+
+    await recordAuditLog({
+      actorId: session.user.id,
+      action: `INVITATION_${parsed.data.status}`,
+      entityType: "Invitation",
+      entityId: updated.id,
+      metadata: {
+        slug: updated.slug,
+        status: updated.status,
+        reason: parsed.data.reason,
+      },
+    });
+
+    return NextResponse.json({
+      invitation: {
+        ...updated,
+        expiresAt: updated.expiresAt?.toISOString() ?? null,
+      },
+    });
+  } catch (error) {
+    console.error("PATCH /api/admin/invitations failed:", error);
+    return NextResponse.json(
+      { error: "Gagal memperbarui status undangan." },
+      { status: 500 }
+    );
   }
-
-  const body = await request.json();
-  const parsed = invitationAdminSchema.safeParse(body);
-  if (!parsed.success) {
-    return NextResponse.json({ error: "Data tidak valid." }, { status: 400 });
-  }
-
-  const updated = await db.invitation.update({
-    where: { id: parsed.data.invitationId },
-    data: { status: parsed.data.status },
-    select: { id: true, slug: true, status: true },
-  });
-
-  await recordAuditLog({
-    actorId: session.user.id,
-    action: `INVITATION_${parsed.data.status}`,
-    entityType: "Invitation",
-    entityId: updated.id,
-    metadata: {
-      slug: updated.slug,
-      status: updated.status,
-      reason: parsed.data.reason,
-    },
-  });
-
-  return NextResponse.json({ invitation: updated });
 }

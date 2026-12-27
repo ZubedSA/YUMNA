@@ -147,7 +147,7 @@ export function StatusBadge({ status }: { status: string }) {
 
   const labels: Record<string, string> = {
     DRAFT: "Draft",
-    READY: "Siap Terbit",
+    READY: "Menunggu Persetujuan",
     PUBLISHED: "Aktif",
     EXPIRED: "Kedaluwarsa",
     SUSPENDED: "Ditangguhkan",

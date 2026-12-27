@@ -240,6 +240,7 @@ export async function PATCH(request: Request, context: RouteContext) {
                 sectionKey: sec.sectionKey,
                 isVisible: sec.isVisible,
                 sortOrder: sec.sortOrder,
+                config: (sec.styleConfig ?? undefined) as object | undefined,
               })),
             });
           }

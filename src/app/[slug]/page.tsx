@@ -164,6 +164,8 @@ export default async function PublicInvitationPage({
           sectionKey: s.sectionKey,
           isVisible: s.isVisible,
           sortOrder: s.sortOrder,
+          styleConfig:
+            (s.config as InvitationSectionState["styleConfig"]) ?? undefined,
         }))
       : buildInitialSectionStates(schema);
 

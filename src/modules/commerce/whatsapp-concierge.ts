@@ -3,18 +3,22 @@ import { CACHE_TAGS, invalidateCacheTags } from "@/lib/cache";
 import { db, withDbRetry } from "@/lib/db";
 import {
   DEFAULT_WHATSAPP_CONCIERGE_SETTINGS,
+  buildPublishApprovalWhatsappUrl,
   buildWhatsappOrderMessage,
   buildWhatsappOrderUrl,
   normalizeWhatsappNumber,
+  type PublishApprovalWhatsappParams,
   type WhatsappConciergeSettings,
   type WhatsappOrderMessageParams,
 } from "./whatsapp-concierge-shared";
 
 export {
   DEFAULT_WHATSAPP_CONCIERGE_SETTINGS,
+  buildPublishApprovalWhatsappUrl,
   buildWhatsappOrderMessage,
   buildWhatsappOrderUrl,
   normalizeWhatsappNumber,
+  type PublishApprovalWhatsappParams,
   type WhatsappConciergeSettings,
   type WhatsappOrderMessageParams,
 };

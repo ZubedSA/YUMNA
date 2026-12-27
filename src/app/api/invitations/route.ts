@@ -201,6 +201,7 @@ export async function POST(request: Request) {
             sectionKey: sec.sectionKey,
             isVisible: sec.isVisible,
             sortOrder: sec.sortOrder,
+            config: (sec.styleConfig ?? undefined) as object | undefined,
           })),
         });
       }

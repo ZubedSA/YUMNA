@@ -10,7 +10,7 @@ import {
   ExternalLink,
   Globe,
   Loader2,
-  Lock,
+  MessageCircle,
   Search,
   Sparkles,
   Trash2,
@@ -39,6 +39,7 @@ export function InvitationListClient({
   const [feedback, setFeedback] = useState<{
     message: string;
     checkoutUrl?: string;
+    whatsappUrl?: string;
   } | null>(null);
 
   const filtered = useMemo(() => {
@@ -78,6 +79,7 @@ export function InvitationListClient({
         error?: string;
         message?: string;
         checkoutUrl?: string;
+        whatsappUrl?: string;
         invitation?: { status: CustomerInvitationSummary["status"] };
       };
       if (!res.ok || !data.invitation) {
@@ -95,6 +97,7 @@ export function InvitationListClient({
         );
         setFeedback({
           message: data.message ?? "Status publikasi diperbarui.",
+          whatsappUrl: data.whatsappUrl,
         });
       }
     } catch {
@@ -176,21 +179,34 @@ export function InvitationListClient({
         <div
           className={cn(
             "flex flex-wrap items-center justify-between gap-3 rounded-xl border px-4 py-3 text-xs font-medium",
-            feedback.checkoutUrl
+            feedback.checkoutUrl || feedback.whatsappUrl
               ? "border-amber-300 bg-amber-50 text-amber-900"
               : "border-stone-200 bg-white text-stone-700"
           )}
         >
           <span>{feedback.message}</span>
-          {feedback.checkoutUrl && (
-            <Link
-              href={feedback.checkoutUrl}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-stone-900 px-3 py-1.5 text-[11px] font-semibold text-amber-100 hover:bg-stone-800"
-            >
-              <CreditCard className="h-3 w-3" />
-              Pilih Paket &amp; Bayar
-            </Link>
-          )}
+          <div className="flex flex-wrap gap-2">
+            {feedback.whatsappUrl && (
+              <a
+                href={feedback.whatsappUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 rounded-lg bg-[#14100d] px-3 py-1.5 text-[11px] font-semibold text-[#e6c88b] hover:opacity-90"
+              >
+                <MessageCircle className="h-3.5 w-3.5" />
+                Konfirmasi via WhatsApp Admin
+              </a>
+            )}
+            {feedback.checkoutUrl && (
+              <Link
+                href={feedback.checkoutUrl}
+                className="inline-flex items-center gap-1.5 rounded-lg bg-stone-900 px-3 py-1.5 text-[11px] font-semibold text-amber-100 hover:bg-stone-800"
+              >
+                <CreditCard className="h-3 w-3" />
+                Pilih Paket &amp; Bayar
+              </Link>
+            )}
+          </div>
         </div>
       )}
 
@@ -276,7 +292,7 @@ export function InvitationListClient({
                   Edit di Studio
                 </Link>
 
-                {inv.status === "PUBLISHED" || inv.isPaidActive || isAdmin ? (
+                {inv.status === "PUBLISHED" || isAdmin ? (
                   <button
                     type="button"
                     disabled={publishingId === inv.id}
@@ -293,22 +309,29 @@ export function InvitationListClient({
                     ) : (
                       <Globe className="h-3.5 w-3.5" />
                     )}
-                    {inv.status === "PUBLISHED" ? "Nonaktifkan" : "Terbitkan"}
+                    {inv.status === "PUBLISHED" ? "Nonaktifkan" : "Setujui & Terbitkan"}
                   </button>
                 ) : (
                   <button
                     type="button"
                     disabled={publishingId === inv.id}
                     onClick={() => handleTogglePublish(inv)}
-                    title="Pilih dan bayar paket terlebih dahulu untuk menerbitkan"
-                    className="inline-flex items-center gap-1.5 rounded-lg border border-stone-300 bg-stone-100 px-3 py-2 text-xs font-semibold text-stone-700 transition hover:bg-amber-50 hover:text-amber-900"
+                    title="Ajukan persetujuan publikasi kepada admin & konfirmasi via WhatsApp"
+                    className={cn(
+                      "inline-flex items-center gap-1.5 rounded-lg border px-3 py-2 text-xs font-semibold transition disabled:opacity-50",
+                      inv.status === "READY"
+                        ? "border-[#c59b52] bg-[#fbf7ef] text-[#14100d] hover:bg-[#f3e8d2]"
+                        : "border-stone-300 bg-stone-100 text-stone-800 hover:bg-amber-50 hover:text-amber-900"
+                    )}
                   >
                     {publishingId === inv.id ? (
                       <Loader2 className="h-3.5 w-3.5 animate-spin" />
                     ) : (
-                      <Lock className="h-3.5 w-3.5 text-amber-700" />
+                      <MessageCircle className="h-3.5 w-3.5 text-[#9a7330]" />
                     )}
-                    {inv.hasPendingOrder ? "Menunggu Verifikasi" : "Terbitkan (Berbayar)"}
+                    {inv.status === "READY"
+                      ? "Kirim Konfirmasi WA Lagi"
+                      : "Ajukan Publikasi (WA)"}
                   </button>
                 )}
 

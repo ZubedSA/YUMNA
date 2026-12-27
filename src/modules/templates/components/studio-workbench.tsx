@@ -7,14 +7,17 @@ import {
   ArrowLeft,
   BookOpen,
   CheckCircle2,
+  ChevronDown,
   Cloud,
   CreditCard,
   Eye,
+  Globe,
   HelpCircle,
   ImagePlus,
   Layers,
   Link2,
   Loader2,
+  MessageCircle,
   Monitor,
   Palette,
   RefreshCw,
@@ -44,6 +47,7 @@ import type {
   FieldValue,
   InvitationDataMap,
   InvitationSectionState,
+  SectionStyleConfig,
   TemplateThemeConfig,
   TemplateVersionSchema,
 } from "../types";
@@ -181,6 +185,17 @@ export function StudioWorkbench({
   const [previewDevice, setPreviewDevice] = useState<"mobile" | "wide">("mobile");
   const [previewStage, setPreviewStage] = useState<"cover" | "body">("body");
   const [showGuide, setShowGuide] = useState(true);
+  const [showAllFields, setShowAllFields] = useState(false);
+  const [showMicroLabels, setShowMicroLabels] = useState(false);
+  const [invStatus, setInvStatus] = useState<string>(
+    initialInvitation?.status ?? "DRAFT"
+  );
+  const [publishing, setPublishing] = useState(false);
+  const [publishNotice, setPublishNotice] = useState<{
+    message: string;
+    whatsappUrl?: string;
+    isError?: boolean;
+  } | null>(null);
   const [switchNotice, setSwitchNotice] = useState<string | null>(null);
   const [validationChecked, setValidationChecked] = useState(false);
 
@@ -453,6 +468,61 @@ export function StudioWorkbench({
     });
   }
 
+  function handleUpdateSectionStyle(
+    sectionKey: string,
+    nextStyle: SectionStyleConfig | undefined
+  ) {
+    setSectionStates((prev) =>
+      prev.map((s) =>
+        s.sectionKey === sectionKey ? { ...s, styleConfig: nextStyle } : s
+      )
+    );
+  }
+
+  async function handlePublishAction() {
+    if (!invitationId) {
+      setPublishNotice({
+        message: "Simpan draft undangan terlebih dahulu sebelum mengajukan publikasi.",
+        isError: true,
+      });
+      return;
+    }
+    setPublishing(true);
+    setPublishNotice(null);
+    try {
+      const res = await fetch(`/api/invitations/${invitationId}/publish`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "publish" }),
+      });
+      const payload = (await res.json().catch(() => ({}))) as {
+        error?: string;
+        message?: string;
+        whatsappUrl?: string;
+        invitation?: { status: string };
+      };
+      if (!res.ok || !payload.invitation) {
+        setPublishNotice({
+          message: payload.error ?? "Gagal memproses publikasi.",
+          isError: true,
+        });
+      } else {
+        setInvStatus(payload.invitation.status);
+        setPublishNotice({
+          message: payload.message ?? "Status publikasi berhasil diperbarui.",
+          whatsappUrl: payload.whatsappUrl,
+        });
+      }
+    } catch {
+      setPublishNotice({
+        message: "Koneksi gagal saat mengajukan publikasi.",
+        isError: true,
+      });
+    } finally {
+      setPublishing(false);
+    }
+  }
+
   function handleSwitchTemplate(nextSlug: string) {
     const target = templates.find((t) => t.templateSlug === nextSlug);
     if (!target || target.templateSlug === activeSchema.templateSlug) return;
@@ -598,6 +668,37 @@ export function StudioWorkbench({
                 </button>
 
                 {invitationId && (
+                  <button
+                    type="button"
+                    disabled={publishing}
+                    onClick={handlePublishAction}
+                    className={cn(
+                      "inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-semibold transition disabled:opacity-60",
+                      isAdmin
+                        ? "bg-emerald-700 text-white hover:bg-emerald-800"
+                        : "border border-[#c59b52] bg-[#fbf7ef] text-[#14100d] hover:bg-[#f2e6cf]"
+                    )}
+                  >
+                    {publishing ? (
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    ) : isAdmin ? (
+                      <Globe className="h-3.5 w-3.5" />
+                    ) : (
+                      <MessageCircle className="h-3.5 w-3.5 text-[#9a7330]" />
+                    )}
+                    <span className="hidden sm:inline">
+                      {isAdmin
+                        ? invStatus === "PUBLISHED"
+                          ? "Sudah Aktif"
+                          : "Setujui & Terbitkan"
+                        : invStatus === "READY"
+                          ? "Konfirmasi WA"
+                          : "Ajukan Publish"}
+                    </span>
+                  </button>
+                )}
+
+                {invitationId && !isAdmin && (
                   <Link
                     href={`/dashboard/checkout?invitationId=${invitationId}`}
                     className="inline-flex items-center gap-1.5 rounded-xl border border-amber-300 bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-900 transition hover:bg-amber-100"
@@ -620,6 +721,63 @@ export function StudioWorkbench({
           </div>
         </div>
       </header>
+
+      {/* Admin Account Warning Banner */}
+      {isAdmin && (
+        <div className="border-b border-amber-300 bg-amber-50">
+          <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-2 px-4 py-2.5 text-xs text-amber-950 sm:px-6">
+            <span className="inline-flex items-center gap-2">
+              <ShieldAlert className="h-4 w-4 shrink-0 text-amber-700" />
+              <span>
+                Anda sedang masuk sebagai <strong>ADMIN ({userEmail})</strong>.
+                Jika mengedit undangan untuk pelanggan sendiri, pastikan mereka
+                membuat akun terlebih dahulu — atau kelola pesanan WA di{" "}
+                <Link href="/admin/invitations" className="font-bold underline">
+                  Undangan Klien (WA)
+                </Link>
+                .
+              </span>
+            </span>
+          </div>
+        </div>
+      )}
+
+      {/* Publish Approval / WA Confirmation Banner */}
+      {publishNotice && (
+        <div
+          className={cn(
+            "border-b",
+            publishNotice.isError
+              ? "border-rose-200 bg-rose-50 text-rose-900"
+              : "border-emerald-200 bg-emerald-50 text-emerald-950"
+          )}
+        >
+          <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-3 px-4 py-3 text-xs sm:px-6">
+            <span className="font-medium">{publishNotice.message}</span>
+            <div className="flex items-center gap-2">
+              {publishNotice.whatsappUrl && (
+                <a
+                  href={publishNotice.whatsappUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-[#14100d] px-3.5 py-2 text-xs font-bold text-[#e6c88b] hover:opacity-90"
+                >
+                  <MessageCircle className="h-3.5 w-3.5" />
+                  Konfirmasi via WhatsApp Admin
+                </a>
+              )}
+              <button
+                type="button"
+                onClick={() => setPublishNotice(null)}
+                className="rounded-lg p-1 opacity-60 hover:opacity-100"
+                aria-label="Tutup pemberitahuan"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Collapsible Friendly 3-Step Guide + Auth Notice */}
       {(showGuide || !isAuthenticated) && (
@@ -917,10 +1075,21 @@ export function StudioWorkbench({
                     style={{ width: `${completionStats.percent}%` }}
                   />
                 </div>
-                <p className="mt-2 text-[11px] text-stone-500">
-                  Tip: klik judul bagian di bawah untuk membuka isian, gunakan
-                  panah untuk mengurutkan, atau ikon mata untuk menyembunyikan.
-                </p>
+                <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-[11px] text-stone-500">
+                  <span>
+                    Tip: klik judul bagian untuk membuka isian, panah untuk
+                    mengurutkan, atau ikon mata untuk menyembunyikan.
+                  </span>
+                  <label className="inline-flex cursor-pointer items-center gap-1.5 font-semibold text-stone-700">
+                    <input
+                      type="checkbox"
+                      checked={showAllFields}
+                      onChange={(e) => setShowAllFields(e.target.checked)}
+                      className="h-3.5 w-3.5 accent-stone-900"
+                    />
+                    Full Control (Semua Kolom)
+                  </label>
+                </div>
               </div>
 
               <DynamicForm
@@ -928,10 +1097,100 @@ export function StudioWorkbench({
                 data={data}
                 sectionStates={sectionStates}
                 errors={errors}
+                showAllFields={showAllFields}
                 onFieldChange={handleFieldChange}
                 onToggleSection={handleToggleSection}
                 onMoveSection={handleMoveSection}
+                onUpdateSectionStyle={handleUpdateSectionStyle}
               />
+
+              {/* Full-Control Micro-Labels & Small Texts */}
+              <div className="overflow-hidden rounded-2xl border border-stone-200 bg-white shadow-xs">
+                <button
+                  type="button"
+                  onClick={() => setShowMicroLabels((v) => !v)}
+                  className="flex w-full items-center justify-between px-4 py-3 text-left text-xs font-bold text-stone-900 hover:bg-stone-50"
+                >
+                  <span className="inline-flex items-center gap-2">
+                    <Sliders className="h-3.5 w-3.5 text-amber-700" />
+                    Label &amp; Teks Kecil (Full Control)
+                  </span>
+                  <ChevronDown
+                    className={cn(
+                      "h-4 w-4 text-stone-400 transition-transform",
+                      showMicroLabels && "rotate-180"
+                    )}
+                  />
+                </button>
+                {showMicroLabels && (
+                  <div className="grid gap-3 border-t border-stone-200 p-4 text-xs sm:grid-cols-2">
+                    {[
+                      {
+                        key: "ui_greeting_label",
+                        label: "Sapaan Tamu (Sampul)",
+                        placeholder: "Kepada Bapak / Ibu / Saudara/i",
+                      },
+                      {
+                        key: "ui_greeting_note",
+                        label: "Catatan Kecil Nama Tamu",
+                        placeholder:
+                          "Mohon maaf apabila terdapat kesalahan penulisan nama & gelar",
+                      },
+                      {
+                        key: "ui_open_button_label",
+                        label: "Teks Tombol Buka Undangan",
+                        placeholder: "Buka Undangan",
+                      },
+                      {
+                        key: "ui_calendar_button_label",
+                        label: "Teks Tombol Kalender",
+                        placeholder: "Simpan ke Google Calendar",
+                      },
+                      {
+                        key: "ui_maps_button_label",
+                        label: "Teks Tombol Peta",
+                        placeholder: "Peta Lokasi",
+                      },
+                      {
+                        key: "ui_rsvp_submit_label",
+                        label: "Teks Tombol Kirim RSVP",
+                        placeholder: "Kirim Konfirmasi & Doa",
+                      },
+                      { key: "ui_cd_days", label: "Label Hari", placeholder: "Hari" },
+                      { key: "ui_cd_hours", label: "Label Jam", placeholder: "Jam" },
+                      {
+                        key: "ui_cd_minutes",
+                        label: "Label Menit",
+                        placeholder: "Menit",
+                      },
+                      {
+                        key: "ui_cd_seconds",
+                        label: "Label Detik",
+                        placeholder: "Detik",
+                      },
+                    ].map((item) => (
+                      <div key={item.key}>
+                        <label className="mb-1 block text-[11px] font-medium text-stone-600">
+                          {item.label}
+                        </label>
+                        <input
+                          type="text"
+                          value={
+                            typeof data[item.key] === "string"
+                              ? (data[item.key] as string)
+                              : ""
+                          }
+                          onChange={(e) =>
+                            handleFieldChange(item.key, e.target.value)
+                          }
+                          placeholder={item.placeholder}
+                          className="w-full rounded-lg border border-stone-300 px-2.5 py-1.5 text-xs"
+                        />
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
             </div>
           )}
 
@@ -1125,6 +1384,123 @@ export function StudioWorkbench({
                   </div>
                 </div>
               )}
+
+              {/* Full Visual Fine Controls */}
+              <div className="space-y-3 border-t border-stone-200 pt-5">
+                <p className="text-xs font-bold text-stone-900">
+                  Detail Tampilan &amp; Animasi (Full Control)
+                </p>
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <div>
+                    <label className="mb-1 block text-[11px] font-medium text-stone-600">
+                      Ukuran Teks
+                    </label>
+                    <select
+                      value={themeConfig.fontScale ?? "normal"}
+                      onChange={(e) =>
+                        setThemeConfig((prev) => ({
+                          ...prev,
+                          fontScale: e.target.value as TemplateThemeConfig["fontScale"],
+                        }))
+                      }
+                      className="w-full rounded-lg border border-stone-300 bg-white px-2.5 py-2 text-xs"
+                    >
+                      <option value="compact">Ringkas</option>
+                      <option value="normal">Standar</option>
+                      <option value="editorial">Besar / Editorial</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className="mb-1 block text-[11px] font-medium text-stone-600">
+                      Gaya Kartu
+                    </label>
+                    <select
+                      value={themeConfig.cardStyle ?? "elevated"}
+                      onChange={(e) =>
+                        setThemeConfig((prev) => ({
+                          ...prev,
+                          cardStyle: e.target.value as TemplateThemeConfig["cardStyle"],
+                        }))
+                      }
+                      className="w-full rounded-lg border border-stone-300 bg-white px-2.5 py-2 text-xs"
+                    >
+                      <option value="elevated">Bayangan Lembut</option>
+                      <option value="bordered">Garis Tipis</option>
+                      <option value="glass">Kaca Blur</option>
+                      <option value="minimal">Minimalis</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className="mb-1 block text-[11px] font-medium text-stone-600">
+                      Gaya Tombol
+                    </label>
+                    <select
+                      value={themeConfig.buttonStyle ?? "pill"}
+                      onChange={(e) =>
+                        setThemeConfig((prev) => ({
+                          ...prev,
+                          buttonStyle: e.target.value as TemplateThemeConfig["buttonStyle"],
+                        }))
+                      }
+                      className="w-full rounded-lg border border-stone-300 bg-white px-2.5 py-2 text-xs"
+                    >
+                      <option value="pill">Bulat Penuh</option>
+                      <option value="gold_gradient">Gradien Emas</option>
+                      <option value="outline">Garis Tepi</option>
+                      <option value="sharp">Tegas / Kotak</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className="mb-1 block text-[11px] font-medium text-stone-600">
+                      Animasi Masuk
+                    </label>
+                    <select
+                      value={themeConfig.animationPreset ?? "cinematic"}
+                      onChange={(e) =>
+                        setThemeConfig((prev) => ({
+                          ...prev,
+                          animationPreset: e.target.value as TemplateThemeConfig["animationPreset"],
+                        }))
+                      }
+                      className="w-full rounded-lg border border-stone-300 bg-white px-2.5 py-2 text-xs"
+                    >
+                      <option value="cinematic">Sinematik</option>
+                      <option value="gentle">Lembut</option>
+                      <option value="none">Tanpa Animasi</option>
+                    </select>
+                  </div>
+                </div>
+                <div className="flex flex-wrap gap-4 pt-1 text-xs text-stone-700">
+                  <label className="inline-flex cursor-pointer items-center gap-2">
+                    <input
+                      type="checkbox"
+                      checked={themeConfig.showOrnaments !== false}
+                      onChange={(e) =>
+                        setThemeConfig((prev) => ({
+                          ...prev,
+                          showOrnaments: e.target.checked,
+                        }))
+                      }
+                      className="h-3.5 w-3.5 accent-stone-900"
+                    />
+                    Tampilkan Ornamen
+                  </label>
+                  <label className="inline-flex cursor-pointer items-center gap-2">
+                    <input
+                      type="checkbox"
+                      checked={themeConfig.coverKenBurns !== false}
+                      onChange={(e) =>
+                        setThemeConfig((prev) => ({
+                          ...prev,
+                          coverKenBurns: e.target.checked,
+                        }))
+                      }
+                      className="h-3.5 w-3.5 accent-stone-900"
+                    />
+                    Efek Zoom Foto Sampul
+                  </label>
+                </div>
+              </div>
             </div>
           )}
 

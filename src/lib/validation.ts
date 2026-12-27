@@ -89,6 +89,7 @@ export const createInvitationSchema = z.object({
         sectionKey: z.string().min(1),
         isVisible: z.boolean(),
         sortOrder: z.number().int().nonnegative(),
+        styleConfig: z.record(z.string(), z.unknown()).optional(),
       })
     )
     .optional(),
@@ -126,6 +127,7 @@ export const updateInvitationSchema = z.object({
         sectionKey: z.string().min(1),
         isVisible: z.boolean(),
         sortOrder: z.number().int().nonnegative(),
+        styleConfig: z.record(z.string(), z.unknown()).optional(),
       })
     )
     .optional(),

@@ -17,18 +17,25 @@ interface StudioPageProps {
 }
 
 export default async function StudioPage({ searchParams }: StudioPageProps) {
-  const [{ template, id }, session, templates] = await Promise.all([
+  const [{ template, id }, session] = await Promise.all([
     searchParams,
     getCurrentSession(),
-    getAllTemplateSchemas(),
   ]);
+
+  if (!session?.user?.id) {
+    const query = new URLSearchParams();
+    if (id) query.set("id", id);
+    if (template) query.set("template", template);
+    const qs = query.toString();
+    const callbackUrl = qs ? `/studio?${qs}` : "/studio";
+    redirect(`/login?callbackUrl=${encodeURIComponent(callbackUrl)}`);
+  }
+
+  const templates = await getAllTemplateSchemas();
 
   let initialInvitation = null;
   let initialPackageInfo = null;
   if (id) {
-    if (!session?.user?.id) {
-      redirect(`/login?callbackUrl=${encodeURIComponent(`/studio?id=${id}`)}`);
-    }
     const isAdmin = session.user.role === "ADMIN";
     initialInvitation = await getCustomerInvitationById(
       id,
@@ -47,9 +54,9 @@ export default async function StudioPage({ searchParams }: StudioPageProps) {
       initialTemplateSlug={initialInvitation?.templateSlug ?? template}
       initialInvitation={initialInvitation}
       initialPackageInfo={initialPackageInfo}
-      isAuthenticated={Boolean(session?.user?.id)}
-      isAdmin={session?.user?.role === "ADMIN"}
-      userEmail={session?.user?.email}
+      isAuthenticated={true}
+      isAdmin={session.user.role === "ADMIN"}
+      userEmail={session.user.email}
     />
   );
 }
