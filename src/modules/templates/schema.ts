@@ -111,6 +111,26 @@ export const templateThemeConfigSchema = z.object({
     .enum(["cinematic", "gentle", "none"])
     .optional()
     .default("cinematic"),
+  motionStyle: z
+    .enum([
+      "royal_curtain",
+      "botanical_drift",
+      "editorial_shutter",
+      "celestial_sparkle",
+      "cloud_storybook",
+      "playful_spring",
+      "serene_arch",
+      "silk_ribbon",
+      "none",
+    ])
+    .optional(),
+  motionSpeed: z.enum(["slow", "normal", "brisk"]).optional(),
+  coverTransition: z
+    .enum(["fade", "curtain_up", "split_doors", "zoom_out"])
+    .optional(),
+  ambientEffect: z
+    .enum(["none", "gold_dust", "petals", "sparkles", "bubbles"])
+    .optional(),
   customCss: z.string().max(8000).optional(),
   allowCustomerColorChange: z.boolean().optional().default(true),
   allowCustomerFontChange: z.boolean().optional().default(true),

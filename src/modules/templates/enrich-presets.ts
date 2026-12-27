@@ -7,6 +7,7 @@ import {
   applyContentProfileToTemplate,
   type TemplateContentProfile,
 } from "./template-content-profiles";
+import { TEMPLATE_MOTION_ASSIGNMENTS } from "./motion-profiles";
 import { BATCH_B_PROFILES } from "./template-profiles-batch-b";
 import { BATCH_C_PROFILES } from "./template-profiles-batch-c";
 
@@ -942,8 +943,21 @@ export function enrichAllTemplatePresets(
       sortOrder: sec.componentKey === "closing" ? 99 : (idx + 1) * 5,
     }));
 
+    const motionAssignment = TEMPLATE_MOTION_ASSIGNMENTS[tpl.templateSlug];
+
     return {
       ...tpl,
+      designConfig: motionAssignment
+        ? {
+            ...tpl.designConfig,
+            motionStyle: tpl.designConfig.motionStyle ?? motionAssignment.motionStyle,
+            motionSpeed: tpl.designConfig.motionSpeed ?? motionAssignment.motionSpeed,
+            coverTransition:
+              tpl.designConfig.coverTransition ?? motionAssignment.coverTransition,
+            ambientEffect:
+              tpl.designConfig.ambientEffect ?? motionAssignment.ambientEffect,
+          }
+        : tpl.designConfig,
       sections: normalized,
     };
   });

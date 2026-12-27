@@ -3,6 +3,10 @@ import path from "node:path";
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { TEMPLATE_VERSION_PRESETS } from "../src/modules/templates/presets";
+import {
+  MOTION_STYLE_LIST,
+  resolveMotionProfile,
+} from "../src/modules/templates/motion-profiles";
 
 describe("All 27 Template Quality & Authenticity Standards", () => {
   it("contains all 27 templates with unique section keys and valid luxury flow", () => {
@@ -148,6 +152,44 @@ describe("All 27 Template Quality & Authenticity Standards", () => {
       bucket.add(fingerprint);
       seenByCategory.set(tpl.categorySlug, bucket);
     }
+  });
+
+  it("assigns bespoke motion styles across all 27 templates covering all 8 choreographies", () => {
+    const validStyles = new Set(MOTION_STYLE_LIST.map((m) => m.id));
+    const usedStyles = new Set<string>();
+
+    for (const tpl of TEMPLATE_VERSION_PRESETS) {
+      const cfg = tpl.designConfig;
+      assert.ok(
+        cfg.motionStyle && validStyles.has(cfg.motionStyle),
+        `Template ${tpl.templateSlug} must have a valid motionStyle`
+      );
+      assert.ok(
+        cfg.motionStyle !== "none",
+        `Template ${tpl.templateSlug} should have an active motionStyle`
+      );
+      assert.ok(cfg.motionSpeed, `Template ${tpl.templateSlug} missing motionSpeed`);
+      assert.ok(
+        cfg.coverTransition,
+        `Template ${tpl.templateSlug} missing coverTransition`
+      );
+      assert.ok(
+        cfg.ambientEffect,
+        `Template ${tpl.templateSlug} missing ambientEffect`
+      );
+      usedStyles.add(cfg.motionStyle);
+    }
+
+    assert.equal(
+      usedStyles.size,
+      8,
+      `Expected all 8 bespoke motion styles to be used across 27 templates (got ${usedStyles.size})`
+    );
+
+    const disabled = resolveMotionProfile({ animationPreset: "none" });
+    assert.equal(disabled.motionStyle, "none");
+    assert.equal(disabled.durationMs, 0);
+    assert.equal(disabled.ambientEffect, "none");
   });
 
   it("only references existing local template image assets", () => {

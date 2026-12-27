@@ -2,6 +2,7 @@
 
 import { memo, useEffect, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
+import type { AmbientEffectStyle } from "@/modules/templates/motion-profiles";
 
 export type CinematicRevealVariant =
   | "fade-up"
@@ -89,42 +90,35 @@ export function CinematicReveal({
     };
   }, []);
 
-  const hiddenClass =
-    variant === "slide-left"
-      ? "opacity-0 -translate-x-8"
-      : variant === "slide-right"
-        ? "opacity-0 translate-x-8"
-        : variant === "zoom-in"
-          ? "opacity-0 scale-[0.9]"
-          : variant === "blur-in"
-            ? "opacity-0 scale-[0.97] translate-y-3"
-            : variant === "scale"
-              ? "opacity-0 scale-95"
-              : variant === "fade"
-                ? "opacity-0"
-                : "opacity-0 translate-y-6";
+  const hiddenFallbackStyle: React.CSSProperties = {
+    transitionDelay: `${delayMs}ms`,
+  };
 
   return (
     <div
       ref={ref}
-      style={
-        visible
-          ? {
-              transitionDelay: `${delayMs}ms`,
-              transitionDuration: `${durationMs}ms`,
-              transitionTimingFunction: "cubic-bezier(0.22, 1, 0.36, 1)",
-            }
-          : {
-              transitionDelay: `${delayMs}ms`,
-              transitionDuration: `${durationMs}ms`,
-              transitionTimingFunction: "cubic-bezier(0.22, 1, 0.36, 1)",
-            }
-      }
+      data-revealed={visible ? "true" : "false"}
+      data-variant={variant}
+      style={{
+        ...hiddenFallbackStyle,
+        ...(durationMs !== 850 ? { transitionDuration: `${durationMs}ms` } : {}),
+      }}
       className={cn(
-        "transition-[transform,opacity]",
-        visible
-          ? "translate-x-0 translate-y-0 scale-100 opacity-100"
-          : cn("will-change-transform", hiddenClass),
+        "yumna-reveal",
+        !visible &&
+          (variant === "slide-left"
+            ? "-translate-x-7"
+            : variant === "slide-right"
+              ? "translate-x-7"
+              : variant === "zoom-in"
+                ? "scale-[0.92]"
+                : variant === "blur-in"
+                  ? "translate-y-3 scale-[0.97]"
+                  : variant === "scale"
+                    ? "scale-95"
+                    : variant === "fade"
+                      ? ""
+                      : "translate-y-5"),
         className
       )}
     >
@@ -406,11 +400,130 @@ const DUST_DOTS = [
   { left: "72%", top: "84%", size: 3.5, delay: "0.4s", duration: "8s" },
 ];
 
+const PETAL_ITEMS = [
+  { left: "8%", top: "-6%", w: 11, h: 7, delay: "0s", duration: "11s" },
+  { left: "24%", top: "-10%", w: 9, h: 6, delay: "2.2s", duration: "13s" },
+  { left: "42%", top: "-8%", w: 12, h: 8, delay: "4.6s", duration: "10.5s" },
+  { left: "61%", top: "-12%", w: 10, h: 6, delay: "1.4s", duration: "12.2s" },
+  { left: "78%", top: "-6%", w: 11, h: 7, delay: "3.5s", duration: "11.8s" },
+  { left: "90%", top: "-9%", w: 9, h: 6, delay: "5.2s", duration: "13.4s" },
+  { left: "15%", top: "-14%", w: 10, h: 7, delay: "6.4s", duration: "12.6s" },
+  { left: "70%", top: "-10%", w: 8, h: 5, delay: "7.8s", duration: "11.4s" },
+];
+
+const SPARKLE_ITEMS = [
+  { left: "10%", top: "20%", size: 9, delay: "0s", duration: "3.8s" },
+  { left: "28%", top: "74%", size: 7, delay: "1.1s", duration: "4.4s" },
+  { left: "48%", top: "16%", size: 10, delay: "2.0s", duration: "3.6s" },
+  { left: "66%", top: "38%", size: 8, delay: "0.6s", duration: "4.2s" },
+  { left: "84%", top: "24%", size: 11, delay: "1.7s", duration: "4.8s" },
+  { left: "18%", top: "50%", size: 7, delay: "2.8s", duration: "3.9s" },
+  { left: "76%", top: "78%", size: 9, delay: "0.9s", duration: "4.6s" },
+  { left: "54%", top: "84%", size: 8, delay: "3.1s", duration: "4.1s" },
+];
+
+const BUBBLE_ITEMS = [
+  { left: "12%", top: "78%", size: 18, delay: "0s", duration: "8.5s" },
+  { left: "28%", top: "86%", size: 12, delay: "1.8s", duration: "10s" },
+  { left: "46%", top: "82%", size: 22, delay: "3.2s", duration: "9.2s" },
+  { left: "68%", top: "88%", size: 14, delay: "0.9s", duration: "10.8s" },
+  { left: "82%", top: "80%", size: 20, delay: "2.5s", duration: "8.8s" },
+  { left: "22%", top: "64%", size: 11, delay: "4.1s", duration: "9.6s" },
+  { left: "74%", top: "68%", size: 16, delay: "3.7s", duration: "9.4s" },
+];
+
 export const AmbientDustOverlay = memo(function AmbientDustOverlay({
   color = "#f5deb3",
+  effect = "gold_dust",
 }: {
   color?: string;
+  effect?: AmbientEffectStyle;
 }) {
+  if (effect === "none") return null;
+
+  if (effect === "petals") {
+    return (
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 overflow-hidden"
+      >
+        {PETAL_ITEMS.map((p, idx) => (
+          <span
+            key={idx}
+            className="animate-petal-drift absolute will-change-transform"
+            style={{
+              left: p.left,
+              top: p.top,
+              width: `${p.w}px`,
+              height: `${p.h}px`,
+              borderRadius: "75% 25% 70% 30% / 60% 40% 60% 40%",
+              backgroundColor: color,
+              opacity: 0.5,
+              animationDelay: p.delay,
+              animationDuration: p.duration,
+            }}
+          />
+        ))}
+      </div>
+    );
+  }
+
+  if (effect === "sparkles") {
+    return (
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 overflow-hidden"
+      >
+        {SPARKLE_ITEMS.map((s, idx) => (
+          <svg
+            key={idx}
+            viewBox="0 0 24 24"
+            className="animate-star-twinkle absolute will-change-transform"
+            style={{
+              left: s.left,
+              top: s.top,
+              width: `${s.size}px`,
+              height: `${s.size}px`,
+              animationDelay: s.delay,
+              animationDuration: s.duration,
+            }}
+          >
+            <path
+              d="M12 1L14.6 9.4L23 12L14.6 14.6L12 23L9.4 14.6L1 12L9.4 9.4L12 1Z"
+              fill={color}
+            />
+          </svg>
+        ))}
+      </div>
+    );
+  }
+
+  if (effect === "bubbles") {
+    return (
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 overflow-hidden"
+      >
+        {BUBBLE_ITEMS.map((b, idx) => (
+          <span
+            key={idx}
+            className="animate-bubble-rise absolute rounded-full border will-change-transform"
+            style={{
+              left: b.left,
+              top: b.top,
+              width: `${b.size}px`,
+              height: `${b.size}px`,
+              borderColor: `${color}88`,
+              backgroundColor: `${color}22`,
+              animationDelay: b.delay,
+              animationDuration: b.duration,
+            }}
+          />
+        ))}
+      </div>
+    );
+  }
+
   return (
     <div
       aria-hidden="true"

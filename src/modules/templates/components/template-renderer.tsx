@@ -38,6 +38,7 @@ import {
 import { AmbientChimePlayer } from "@/components/invitation/ambient-audio";
 import { CountdownClock } from "@/components/invitation/countdown-clock";
 import { isValidMediaSource, sanitizeCustomCss } from "../schema";
+import { resolveMotionProfile } from "../motion-profiles";
 import { resolveSectionBackground } from "../section-backgrounds";
 import type {
   InvitationDataMap,
@@ -265,6 +266,7 @@ export const TemplateRenderer = memo(function TemplateRenderer({
   const [isOpened, setIsOpened] = useState(
     initialOpened !== undefined ? initialOpened : mode === "studio"
   );
+  const [coverExiting, setCoverExiting] = useState(false);
   const [musicPlaying, setMusicPlaying] = useState(false);
   const [envelopeOpen, setEnvelopeOpen] = useState(false);
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
@@ -323,6 +325,13 @@ export const TemplateRenderer = memo(function TemplateRenderer({
   }
 
   function handleOpenInvitation() {
+    if (
+      themeConfig.animationPreset !== "none" &&
+      themeConfig.motionStyle !== "none"
+    ) {
+      setCoverExiting(true);
+      setTimeout(() => setCoverExiting(false), 880);
+    }
     setIsOpened(true);
     toggleMusic(true);
   }
@@ -465,7 +474,27 @@ export const TemplateRenderer = memo(function TemplateRenderer({
   const coverKenBurns = themeConfig.coverKenBurns !== false;
   const showOrnaments = themeConfig.showOrnaments !== false;
   const overlayRatio = Math.min(0.9, Math.max(0.1, (themeConfig.overlayOpacity ?? 55) / 100));
-  const animationPreset = themeConfig.animationPreset ?? "cinematic";
+  const resolvedMotion = useMemo(
+    () =>
+      resolveMotionProfile({
+        motionStyle: themeConfig.motionStyle,
+        motionSpeed: themeConfig.motionSpeed,
+        coverTransition: themeConfig.coverTransition,
+        ambientEffect: themeConfig.ambientEffect,
+        animationPreset: themeConfig.animationPreset,
+        layoutPreset: themeConfig.layoutPreset,
+      }),
+    [
+      themeConfig.motionStyle,
+      themeConfig.motionSpeed,
+      themeConfig.coverTransition,
+      themeConfig.ambientEffect,
+      themeConfig.animationPreset,
+      themeConfig.layoutPreset,
+    ]
+  );
+  const animationPreset = resolvedMotion.motionStyle;
+  const ambientEffect = resolvedMotion.ambientEffect;
   const fontScale = themeConfig.fontScale ?? "normal";
   const buttonStyle = themeConfig.buttonStyle ?? "pill";
   const cardStyle = themeConfig.cardStyle ?? "elevated";
@@ -486,6 +515,8 @@ export const TemplateRenderer = memo(function TemplateRenderer({
     "--yumna-heading-font": headingFontStack,
     "--yumna-body-font": bodyFontStack,
     "--yumna-script-font": scriptFontStack,
+    "--yumna-motion-duration": `${resolvedMotion.durationMs}ms`,
+    "--yumna-motion-ease": resolvedMotion.easing,
   } as React.CSSProperties;
 
   const safeCustomCss = useMemo(
@@ -656,6 +687,7 @@ export const TemplateRenderer = memo(function TemplateRenderer({
           className="pointer-events-none absolute inset-3 rounded-[28px] border sm:inset-4"
           style={{ borderColor: `${accent}45` }}
         />
+        <AmbientDustOverlay color={accent} effect={ambientEffect} />
         <div
           className="pointer-events-none absolute inset-4.5 rounded-[22px] border sm:inset-6"
           style={{ borderColor: `${primary}14` }}
@@ -828,7 +860,7 @@ export const TemplateRenderer = memo(function TemplateRenderer({
           style={{ borderColor: `${accent}45` }}
         />
 
-        <AmbientDustOverlay color={accent} />
+        <AmbientDustOverlay color={accent} effect={ambientEffect} />
 
         {/* Studio Quick Switch Back to Body */}
         {mode === "studio" && (
@@ -927,6 +959,49 @@ export const TemplateRenderer = memo(function TemplateRenderer({
     >
       {perSectionOverrideCss && <style>{perSectionOverrideCss}</style>}
       {safeCustomCss && <style>{safeCustomCss}</style>}
+      {coverExiting && resolvedMotion.motionStyle !== "none" && (
+        <div
+          aria-hidden="true"
+          className={cn(
+            "pointer-events-none inset-0 z-50 overflow-hidden",
+            mode === "studio" ? "absolute" : "fixed"
+          )}
+        >
+          {resolvedMotion.coverTransition === "split_doors" ? (
+            <>
+              <div
+                className="yumna-door-exit-left absolute inset-y-0 left-0 w-1/2 border-r"
+                style={{
+                  backgroundColor: stageDark,
+                  borderColor: `${accent}80`,
+                }}
+              />
+              <div
+                className="yumna-door-exit-right absolute inset-y-0 right-0 w-1/2 border-l"
+                style={{
+                  backgroundColor: stageDark,
+                  borderColor: `${accent}80`,
+                }}
+              />
+            </>
+          ) : (
+            <div
+              className={cn(
+                "absolute inset-0",
+                resolvedMotion.coverTransition === "curtain_up"
+                  ? "yumna-cover-exit-curtain_up border-b-2"
+                  : resolvedMotion.coverTransition === "zoom_out"
+                    ? "yumna-cover-exit-zoom_out"
+                    : "yumna-cover-exit-fade"
+              )}
+              style={{
+                backgroundColor: stageDark,
+                borderColor: accent,
+              }}
+            />
+          )}
+        </div>
+      )}
       {/* Studio Mode Cover Gate Switcher Bar */}
       {mode === "studio" && (
         <div
@@ -2174,7 +2249,7 @@ export const TemplateRenderer = memo(function TemplateRenderer({
                       tintColor={stageDark}
                       opacity={resolvedBgOpacity}
                     />
-                    <AmbientDustOverlay color={accent} />
+                    <AmbientDustOverlay color={accent} effect={ambientEffect} />
                     <CinematicReveal variant="blur-in" className="relative z-10 mx-auto max-w-md">
                       <LuxuryDivider color={accent} />
 

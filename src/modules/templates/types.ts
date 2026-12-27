@@ -1,4 +1,10 @@
 import type { FieldType } from "@prisma/client";
+import type {
+  AmbientEffectStyle,
+  CoverTransitionStyle,
+  MotionSpeed,
+  MotionStyle,
+} from "./motion-profiles";
 
 export type FieldValue =
   | string
@@ -136,6 +142,10 @@ export interface TemplateThemeConfig {
   showOrnaments?: boolean;
   overlayOpacity?: number;
   animationPreset?: "cinematic" | "gentle" | "none";
+  motionStyle?: MotionStyle;
+  motionSpeed?: MotionSpeed;
+  coverTransition?: CoverTransitionStyle;
+  ambientEffect?: AmbientEffectStyle;
   customCss?: string;
   allowCustomerColorChange?: boolean;
   allowCustomerFontChange?: boolean;

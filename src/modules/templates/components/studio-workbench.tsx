@@ -40,6 +40,16 @@ import {
 } from "../mapper";
 import { getPhotoGuideline } from "../photo-guidelines";
 import { isValidMediaSource, validateInvitationData } from "../schema";
+import {
+  AMBIENT_EFFECT_OPTIONS,
+  COVER_TRANSITION_OPTIONS,
+  MOTION_SPEED_OPTIONS,
+  MOTION_STYLE_LIST,
+  type AmbientEffectStyle,
+  type CoverTransitionStyle,
+  type MotionSpeed,
+  type MotionStyle,
+} from "../motion-profiles";
 import { uploadImageToNeon } from "../upload-client";
 import { DynamicForm } from "./dynamic-form";
 import { TemplateRenderer } from "./template-renderer";
@@ -233,6 +243,7 @@ export function StudioWorkbench({
   const [mobileView, setMobileView] = useState<"editor" | "preview">("editor");
   const [previewDevice, setPreviewDevice] = useState<"mobile" | "wide">("mobile");
   const [previewStage, setPreviewStage] = useState<"cover" | "body">("body");
+  const [motionReplayKey, setMotionReplayKey] = useState(0);
   const [showGuide, setShowGuide] = useState(true);
   const [showAllFields, setShowAllFields] = useState(false);
   const [showMicroLabels, setShowMicroLabels] = useState(false);
@@ -1547,7 +1558,7 @@ export function StudioWorkbench({
                 <p className="text-xs font-bold text-stone-900">
                   Detail Tampilan &amp; Animasi (Full Control)
                 </p>
-                <div className="grid gap-3 sm:grid-cols-2">
+                <div className="grid gap-3 sm:grid-cols-3">
                   <div>
                     <label className="mb-1 block text-[11px] font-medium text-stone-600">
                       Ukuran Teks
@@ -1607,25 +1618,6 @@ export function StudioWorkbench({
                       <option value="sharp">Tegas / Kotak</option>
                     </select>
                   </div>
-                  <div>
-                    <label className="mb-1 block text-[11px] font-medium text-stone-600">
-                      Animasi Masuk
-                    </label>
-                    <select
-                      value={themeConfig.animationPreset ?? "cinematic"}
-                      onChange={(e) =>
-                        setThemeConfig((prev) => ({
-                          ...prev,
-                          animationPreset: e.target.value as TemplateThemeConfig["animationPreset"],
-                        }))
-                      }
-                      className="w-full rounded-lg border border-stone-300 bg-white px-2.5 py-2 text-xs"
-                    >
-                      <option value="cinematic">Sinematik</option>
-                      <option value="gentle">Lembut</option>
-                      <option value="none">Tanpa Animasi</option>
-                    </select>
-                  </div>
                 </div>
                 <div className="flex flex-wrap gap-4 pt-1 text-xs text-stone-700">
                   <label className="inline-flex cursor-pointer items-center gap-2">
@@ -1656,6 +1648,159 @@ export function StudioWorkbench({
                     />
                     Efek Zoom Foto Sampul
                   </label>
+                </div>
+              </div>
+
+              {/* Studio Animation & Motion Choreography Controls */}
+              <div className="space-y-3 border-t border-stone-200 pt-4">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <p className="text-xs font-bold text-stone-900">
+                      Kontrol Animasi & Sinema
+                    </p>
+                    <p className="text-[11px] text-stone-500">
+                      Pilih karakter gerak unik, transisi sampul, dan partikel latar.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setMotionReplayKey((k) => k + 1)}
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-amber-300 bg-amber-50 px-2.5 py-1.5 text-[11px] font-semibold text-amber-900 transition hover:bg-amber-100"
+                  >
+                    <RefreshCw className="h-3 w-3" />
+                    Putar Ulang
+                  </button>
+                </div>
+
+                <div>
+                  <label className="mb-1.5 block text-[11px] font-medium text-stone-600">
+                    Gaya Animasi Utama
+                  </label>
+                  <div className="grid grid-cols-2 gap-1.5">
+                    {MOTION_STYLE_LIST.map((style) => {
+                      const activeStyle =
+                        themeConfig.animationPreset === "none"
+                          ? "none"
+                          : (themeConfig.motionStyle ?? "royal_curtain");
+                      const isActive = activeStyle === style.id;
+                      return (
+                        <button
+                          key={style.id}
+                          type="button"
+                          onClick={() => {
+                            setThemeConfig((prev) => ({
+                              ...prev,
+                              animationPreset:
+                                style.id === "none" ? "none" : "cinematic",
+                              motionStyle: style.id as MotionStyle,
+                              motionSpeed:
+                                style.id === "none"
+                                  ? prev.motionSpeed
+                                  : style.defaultSpeed,
+                              coverTransition:
+                                style.id === "none"
+                                  ? prev.coverTransition
+                                  : style.defaultCoverTransition,
+                              ambientEffect:
+                                style.id === "none"
+                                  ? "none"
+                                  : style.defaultAmbient,
+                            }));
+                            setMotionReplayKey((k) => k + 1);
+                          }}
+                          className={cn(
+                            "rounded-xl border px-2.5 py-2 text-left transition",
+                            isActive
+                              ? "border-stone-900 bg-stone-900 text-amber-100"
+                              : "border-stone-200 bg-stone-50 text-stone-700 hover:border-stone-400"
+                          )}
+                        >
+                          <p className="text-[11px] font-semibold leading-tight">
+                            {style.label}
+                          </p>
+                          <p
+                            className={cn(
+                              "mt-0.5 text-[10px] leading-snug",
+                              isActive ? "text-amber-100/75" : "text-stone-500"
+                            )}
+                          >
+                            {style.tagline}
+                          </p>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
+                  <div>
+                    <label className="mb-1 block text-[11px] font-medium text-stone-600">
+                      Tempo
+                    </label>
+                    <select
+                      value={themeConfig.motionSpeed ?? "normal"}
+                      onChange={(e) => {
+                        setThemeConfig((prev) => ({
+                          ...prev,
+                          motionSpeed: e.target.value as MotionSpeed,
+                        }));
+                        setMotionReplayKey((k) => k + 1);
+                      }}
+                      className="w-full rounded-lg border border-stone-300 bg-white px-2.5 py-2 text-xs"
+                    >
+                      {MOTION_SPEED_OPTIONS.map((opt) => (
+                        <option key={opt.id} value={opt.id}>
+                          {opt.label}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="mb-1 block text-[11px] font-medium text-stone-600">
+                      Buka Sampul
+                    </label>
+                    <select
+                      value={themeConfig.coverTransition ?? "split_doors"}
+                      onChange={(e) => {
+                        setThemeConfig((prev) => ({
+                          ...prev,
+                          coverTransition: e.target.value as CoverTransitionStyle,
+                        }));
+                        setPreviewStage("cover");
+                        setMotionReplayKey((k) => k + 1);
+                      }}
+                      className="w-full rounded-lg border border-stone-300 bg-white px-2.5 py-2 text-xs"
+                    >
+                      {COVER_TRANSITION_OPTIONS.map((opt) => (
+                        <option key={opt.id} value={opt.id}>
+                          {opt.label}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="mb-1 block text-[11px] font-medium text-stone-600">
+                      Partikel Ambient
+                    </label>
+                    <select
+                      value={themeConfig.ambientEffect ?? "gold_dust"}
+                      onChange={(e) =>
+                        setThemeConfig((prev) => ({
+                          ...prev,
+                          ambientEffect: e.target.value as AmbientEffectStyle,
+                        }))
+                      }
+                      className="w-full rounded-lg border border-stone-300 bg-white px-2.5 py-2 text-xs"
+                    >
+                      {AMBIENT_EFFECT_OPTIONS.map((opt) => (
+                        <option key={opt.id} value={opt.id}>
+                          {opt.label}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
                 </div>
               </div>
             </div>
@@ -1931,7 +2076,7 @@ export function StudioWorkbench({
 
               <div className="max-h-[74vh] overflow-y-auto">
                 <TemplateRenderer
-                  key={`${activeSchema.templateSlug}-${previewStage}`}
+                  key={`${activeSchema.templateSlug}-${previewStage}-${motionReplayKey}`}
                   schema={activeSchema}
                   data={deferredData}
                   sectionStates={deferredSectionStates}
