@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import {
   AlertTriangle,
@@ -201,6 +201,11 @@ export function StudioWorkbench({
 
   const hasMountedRef = useRef(false);
   const ogGuideline = getPhotoGuideline("seo_og_image");
+
+  // Defer live preview updates so rapid typing in the editor stays silky smooth
+  const deferredData = useDeferredValue(data);
+  const deferredSectionStates = useDeferredValue(sectionStates);
+  const deferredThemeConfig = useDeferredValue(themeConfig);
 
   const visibleKeys = useMemo(
     () =>
@@ -1776,9 +1781,9 @@ export function StudioWorkbench({
                 <TemplateRenderer
                   key={`${activeSchema.templateSlug}-${previewStage}`}
                   schema={activeSchema}
-                  data={data}
-                  sectionStates={sectionStates}
-                  themeConfig={themeConfig}
+                  data={deferredData}
+                  sectionStates={deferredSectionStates}
+                  themeConfig={deferredThemeConfig}
                   guestName={guestName}
                   mode="studio"
                   initialOpened={previewStage === "body"}

@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { memo, useEffect, useMemo, useRef, useState } from "react";
+import Image from "next/image";
 import {
   BadgeCheck,
   BookOpen,
@@ -35,6 +36,7 @@ import {
   OrnamentalBackdropPattern,
 } from "@/components/ornaments/luxury-ornaments";
 import { AmbientChimePlayer } from "@/components/invitation/ambient-audio";
+import { CountdownClock } from "@/components/invitation/countdown-clock";
 import { isValidMediaSource, sanitizeCustomCss } from "../schema";
 import { resolveSectionBackground } from "../section-backgrounds";
 import type {
@@ -163,30 +165,31 @@ function SectionBackgroundLayer({
 
   return (
     <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img
-        src={imageUrl}
-        alt=""
-        className="h-full w-full object-cover object-center"
-      />
+      {imageUrl.startsWith("/images/") ? (
+        <Image
+          src={imageUrl}
+          alt=""
+          fill
+          loading="lazy"
+          sizes="(max-width: 640px) 100vw, 540px"
+          className="object-cover object-center"
+        />
+      ) : (
+        /* eslint-disable-next-line @next/next/no-img-element */
+        <img
+          src={imageUrl}
+          alt=""
+          loading="lazy"
+          decoding="async"
+          className="h-full w-full object-cover object-center"
+        />
+      )}
       <div
         className="absolute inset-0"
         style={{ backgroundColor: tintColor, opacity }}
       />
     </div>
   );
-}
-
-function computeCountdown(target: string) {
-  const parsed = new Date(target).getTime();
-  if (Number.isNaN(parsed)) return { days: 0, hours: 0, minutes: 0, seconds: 0 };
-  const diff = Math.max(0, parsed - Date.now());
-  return {
-    days: Math.floor(diff / (1000 * 60 * 60 * 24)),
-    hours: Math.floor((diff / (1000 * 60 * 60)) % 24),
-    minutes: Math.floor((diff / (1000 * 60)) % 60),
-    seconds: Math.floor((diff / 1000) % 60),
-  };
 }
 
 function buildGoogleCalendarUrl(title: string, isoDate: string, details: string, location: string) {
@@ -235,7 +238,7 @@ const INITIAL_SAMPLE_WISHES: WishEntry[] = [
   },
 ];
 
-export function TemplateRenderer({
+export const TemplateRenderer = memo(function TemplateRenderer({
   schema,
   data,
   sectionStates,
@@ -303,20 +306,6 @@ export function TemplateRenderer({
   }, []);
 
   const eventDatetimeIso = asString(data.event_datetime_iso, "2027-03-14T08:00");
-  const [countdown, setCountdown] = useState<{
-    days: number;
-    hours: number;
-    minutes: number;
-    seconds: number;
-  } | null>(null);
-
-  useEffect(() => {
-    setCountdown(computeCountdown(eventDatetimeIso));
-    const timer = setInterval(() => {
-      setCountdown(computeCountdown(eventDatetimeIso));
-    }, 1000);
-    return () => clearInterval(timer);
-  }, [eventDatetimeIso]);
 
   function toggleMusic(forcePlay?: boolean) {
     if (!allowMusic) return;
@@ -725,6 +714,8 @@ export function TemplateRenderer({
                 <img
                   src={coverPhoto}
                   alt={eventTitle}
+                  decoding="async"
+                  fetchPriority="high"
                   className={cn(
                     "h-full w-full object-cover object-top",
                     coverKenBurns && animationPreset !== "none" && "animate-ken-burns"
@@ -813,6 +804,8 @@ export function TemplateRenderer({
             <img
               src={coverPhoto}
               alt={eventTitle}
+              decoding="async"
+              fetchPriority="high"
               className={cn(
                 "h-full w-full object-cover object-top",
                 coverKenBurns && animationPreset !== "none" && "animate-ken-burns"
@@ -990,6 +983,8 @@ export function TemplateRenderer({
                         <img
                           src={heroPhoto}
                           alt={eventTitle}
+                          decoding="async"
+                          fetchPriority="high"
                           className="animate-ken-burns h-full w-full object-cover object-top"
                         />
                       )}
@@ -1168,6 +1163,8 @@ export function TemplateRenderer({
                               <img
                                 src={bridePhoto}
                                 alt={asString(data.bride_full_name)}
+                                loading="lazy"
+                                decoding="async"
                                 className="h-full w-full object-cover object-top transition duration-700 hover:scale-105"
                               />
                             </div>
@@ -1237,6 +1234,8 @@ export function TemplateRenderer({
                               <img
                                 src={groomPhoto}
                                 alt={asString(data.groom_full_name)}
+                                loading="lazy"
+                                decoding="async"
                                 className="h-full w-full object-cover object-top transition duration-700 hover:scale-105"
                               />
                             </div>
@@ -1318,7 +1317,7 @@ export function TemplateRenderer({
                           {isValidMediaSource(profilePhoto) && (
                             <div className="mx-auto mt-4 h-44 w-44 overflow-hidden rounded-full border-2 p-1" style={{ borderColor: accent }}>
                               {/* eslint-disable-next-line @next/next/no-img-element */}
-                              <img src={profilePhoto} alt={asString(data.celebrant_name)} className="h-full w-full rounded-full object-cover" />
+                              <img src={profilePhoto} alt={asString(data.celebrant_name)} loading="lazy" decoding="async" className="h-full w-full rounded-full object-cover" />
                             </div>
                           )}
                           <h3 className="mt-5 font-display text-3xl font-bold" style={{ color: primary }}>
@@ -1352,7 +1351,7 @@ export function TemplateRenderer({
                           {isValidMediaSource(profilePhoto) && (
                             <div className="mx-auto mt-4 h-36 w-36 overflow-hidden rounded-t-full rounded-b-2xl border p-1" style={{ borderColor: accent }}>
                               {/* eslint-disable-next-line @next/next/no-img-element */}
-                              <img src={profilePhoto} alt={asString(data.speaker_name)} className="h-full w-full rounded-t-full rounded-b-xl object-cover" />
+                              <img src={profilePhoto} alt={asString(data.speaker_name)} loading="lazy" decoding="async" className="h-full w-full rounded-t-full rounded-b-xl object-cover" />
                             </div>
                           )}
                           <h3 className="mt-3 font-display text-2xl font-bold sm:text-3xl" style={{ color: primary }}>
@@ -1383,7 +1382,7 @@ export function TemplateRenderer({
                           {isValidMediaSource(profilePhoto) && (
                             <div className="mx-auto mt-4 h-40 w-40 overflow-hidden rounded-full border p-1" style={{ borderColor: accent }}>
                               {/* eslint-disable-next-line @next/next/no-img-element */}
-                              <img src={profilePhoto} alt={asString(data.baby_name)} className="h-full w-full rounded-full object-cover" />
+                              <img src={profilePhoto} alt={asString(data.baby_name)} loading="lazy" decoding="async" className="h-full w-full rounded-full object-cover" />
                             </div>
                           )}
                           <h3 className="mt-4 font-display text-3xl font-bold" style={{ color: primary }}>
@@ -1414,7 +1413,7 @@ export function TemplateRenderer({
                           {isValidMediaSource(profilePhoto) && (
                             <div className="mx-auto mt-4 h-44 w-36 overflow-hidden rounded-t-full rounded-b-2xl border p-1" style={{ borderColor: accent }}>
                               {/* eslint-disable-next-line @next/next/no-img-element */}
-                              <img src={profilePhoto} alt={asString(data.child_name)} className="h-full w-full rounded-t-full rounded-b-xl object-cover object-top" />
+                              <img src={profilePhoto} alt={asString(data.child_name)} loading="lazy" decoding="async" className="h-full w-full rounded-t-full rounded-b-xl object-cover object-top" />
                             </div>
                           )}
                           <h3 className="mt-4 font-display text-3xl font-bold" style={{ color: primary }}>
@@ -1443,7 +1442,7 @@ export function TemplateRenderer({
                           {isValidMediaSource(profilePhoto) && (
                             <div className="mx-auto mt-4 h-44 w-36 overflow-hidden rounded-t-full rounded-b-2xl border p-1" style={{ borderColor: accent }}>
                               {/* eslint-disable-next-line @next/next/no-img-element */}
-                              <img src={profilePhoto} alt={asString(data.graduate_name)} className="h-full w-full rounded-t-full rounded-b-xl object-cover object-top" />
+                              <img src={profilePhoto} alt={asString(data.graduate_name)} loading="lazy" decoding="async" className="h-full w-full rounded-t-full rounded-b-xl object-cover object-top" />
                             </div>
                           )}
                           <h3 className="mt-4 font-display text-3xl font-bold" style={{ color: primary }}>
@@ -1497,34 +1496,17 @@ export function TemplateRenderer({
                         {asString(data.countdown_heading, "Simpan Tanggalnya")}
                       </h3>
 
-                      <div className="mt-6 grid grid-cols-4 gap-2.5 sm:gap-3.5">
-                        {[
-                          { label: uiCdDaysLabel, value: countdown?.days ?? 0 },
-                          { label: uiCdHoursLabel, value: countdown?.hours ?? 0 },
-                          { label: uiCdMinutesLabel, value: countdown?.minutes ?? 0 },
-                          { label: uiCdSecondsLabel, value: countdown?.seconds ?? 0 },
-                        ].map((unit) => (
-                          <div
-                            key={unit.label}
-                            className="flex flex-col items-center justify-center rounded-full border py-4 shadow-md"
-                            style={{
-                              backgroundColor: stageDark,
-                              borderColor: `${accent}65`,
-                              color: "#fff8eb",
-                            }}
-                          >
-                            <span className="font-display text-2xl font-bold leading-none sm:text-3xl">
-                              {String(unit.value).padStart(2, "0")}
-                            </span>
-                            <span
-                              className="mt-1.5 text-[10px] font-medium uppercase tracking-widest"
-                              style={{ color: accent }}
-                            >
-                              {unit.label}
-                            </span>
-                          </div>
-                        ))}
-                      </div>
+                      <CountdownClock
+                        targetIso={eventDatetimeIso}
+                        stageDark={stageDark}
+                        accent={accent}
+                        labels={{
+                          days: uiCdDaysLabel,
+                          hours: uiCdHoursLabel,
+                          minutes: uiCdMinutesLabel,
+                          seconds: uiCdSecondsLabel,
+                        }}
+                      />
 
                       <div className="mt-6">
                         <a
@@ -1823,6 +1805,8 @@ export function TemplateRenderer({
                                 <img
                                   src={item.imageUrl}
                                   alt={item.caption || `Momen ${idx + 1}`}
+                                  loading="lazy"
+                                  decoding="async"
                                   className="h-full w-full object-cover object-top transition duration-700 group-hover:scale-105"
                                 />
                               ) : (
@@ -2371,6 +2355,8 @@ export function TemplateRenderer({
                         <img
                           src={closingPhoto}
                           alt={signature}
+                          loading="lazy"
+                          decoding="async"
                           className="h-full w-full object-cover object-top"
                         />
                         <div
@@ -2501,6 +2487,8 @@ export function TemplateRenderer({
                           <img
                             src={imageUrl}
                             alt={title}
+                            loading="lazy"
+                            decoding="async"
                             className="aspect-[4/3] w-full object-cover"
                           />
                         </div>
@@ -2897,4 +2885,4 @@ export function TemplateRenderer({
       )}
     </div>
   );
-}
+});

@@ -1,4 +1,5 @@
 import type { TemplateSectionDefinition, TemplateVersionSchema } from "./types";
+import { enrichAllTemplatePresets } from "./enrich-presets";
 import { EXTRA_TEMPLATE_PRESETS } from "./presets-extra";
 
 const sharedClosingSection = (
@@ -426,7 +427,7 @@ const sharedRsvpGuestbookGiftSections = (params: {
   },
 ];
 
-export const TEMPLATE_VERSION_PRESETS: TemplateVersionSchema[] = [
+export const TEMPLATE_VERSION_PRESETS: TemplateVersionSchema[] = enrichAllTemplatePresets([
   // =========================================================================
   // 0. AURELIA OBSIDIAN COUTURE — Imperial Champagne & Obsidian Silk (Flagship)
   // =========================================================================
@@ -3691,7 +3692,7 @@ export const TEMPLATE_VERSION_PRESETS: TemplateVersionSchema[] = [
     ],
   },
   ...EXTRA_TEMPLATE_PRESETS,
-];
+]);
 
 export function getPresetSchemaBySlug(slug: string): TemplateVersionSchema | null {
   return (

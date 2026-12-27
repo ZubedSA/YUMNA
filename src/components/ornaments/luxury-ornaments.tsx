@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { memo, useEffect, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
 
 export type CinematicRevealVariant =
@@ -12,15 +12,45 @@ export type CinematicRevealVariant =
   | "scale"
   | "fade";
 
+// Singleton IntersectionObserver shared across all CinematicReveal instances on a page
+// (1 observer instead of 20-30 separate observers per invitation!)
+let sharedObserver: IntersectionObserver | null = null;
+const revealCallbacks = new Map<Element, () => void>();
+
+function getSharedRevealObserver(): IntersectionObserver | null {
+  if (typeof window === "undefined" || typeof IntersectionObserver === "undefined") {
+    return null;
+  }
+  if (!sharedObserver) {
+    sharedObserver = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (entry.isIntersecting) {
+            const cb = revealCallbacks.get(entry.target);
+            if (cb) {
+              cb();
+              revealCallbacks.delete(entry.target);
+            }
+            sharedObserver?.unobserve(entry.target);
+          }
+        }
+      },
+      { threshold: 0.08, rootMargin: "0px 0px -16px 0px" }
+    );
+  }
+  return sharedObserver;
+}
+
 /**
- * Smooth scroll-triggered cinematic reveal wrapper supporting choreographed motion:
- * slide-left, slide-right, zoom-in, blur-in, fade-up, scale, and fade.
+ * Smooth scroll-triggered cinematic reveal wrapper using a single shared
+ * IntersectionObserver, GPU-friendly transitions, and automatic cleanup of
+ * `will-change` after reveal completes to keep mobile RAM low.
  */
 export function CinematicReveal({
   children,
   className,
   delayMs = 0,
-  durationMs = 950,
+  durationMs = 850,
   variant = "fade-up",
 }: {
   children: React.ReactNode;
@@ -36,55 +66,65 @@ export function CinematicReveal({
     const node = ref.current;
     if (!node) return;
 
-    if (typeof IntersectionObserver === "undefined") {
+    if (
+      typeof window !== "undefined" &&
+      window.matchMedia?.("(prefers-reduced-motion: reduce)").matches
+    ) {
       setVisible(true);
       return;
     }
 
-    const observer = new IntersectionObserver(
-      (entries) => {
-        for (const entry of entries) {
-          if (entry.isIntersecting) {
-            setVisible(true);
-            observer.unobserve(entry.target);
-          }
-        }
-      },
-      { threshold: 0.1, rootMargin: "0px 0px -24px 0px" }
-    );
+    const observer = getSharedRevealObserver();
+    if (!observer) {
+      setVisible(true);
+      return;
+    }
 
+    revealCallbacks.set(node, () => setVisible(true));
     observer.observe(node);
-    return () => observer.disconnect();
+
+    return () => {
+      revealCallbacks.delete(node);
+      observer.unobserve(node);
+    };
   }, []);
 
   const hiddenClass =
     variant === "slide-left"
-      ? "opacity-0 -translate-x-10"
+      ? "opacity-0 -translate-x-8"
       : variant === "slide-right"
-        ? "opacity-0 translate-x-10"
+        ? "opacity-0 translate-x-8"
         : variant === "zoom-in"
-          ? "opacity-0 scale-[0.88]"
+          ? "opacity-0 scale-[0.9]"
           : variant === "blur-in"
-            ? "opacity-0 scale-[0.97] blur-md translate-y-2"
+            ? "opacity-0 scale-[0.97] translate-y-3"
             : variant === "scale"
               ? "opacity-0 scale-95"
               : variant === "fade"
                 ? "opacity-0"
-                : "opacity-0 translate-y-7";
+                : "opacity-0 translate-y-6";
 
   return (
     <div
       ref={ref}
-      style={{
-        transitionDelay: `${delayMs}ms`,
-        transitionDuration: `${durationMs}ms`,
-        transitionTimingFunction: "cubic-bezier(0.22, 1, 0.36, 1)",
-      }}
-      className={cn(
-        "transition-all will-change-transform",
+      style={
         visible
-          ? "translate-x-0 translate-y-0 scale-100 blur-0 opacity-100"
-          : hiddenClass,
+          ? {
+              transitionDelay: `${delayMs}ms`,
+              transitionDuration: `${durationMs}ms`,
+              transitionTimingFunction: "cubic-bezier(0.22, 1, 0.36, 1)",
+            }
+          : {
+              transitionDelay: `${delayMs}ms`,
+              transitionDuration: `${durationMs}ms`,
+              transitionTimingFunction: "cubic-bezier(0.22, 1, 0.36, 1)",
+            }
+      }
+      className={cn(
+        "transition-[transform,opacity]",
+        visible
+          ? "translate-x-0 translate-y-0 scale-100 opacity-100"
+          : cn("will-change-transform", hiddenClass),
         className
       )}
     >
@@ -115,7 +155,7 @@ export function extractMonogram(title: string): string {
 /**
  * Double-ring luxury wax/gold monogram crest.
  */
-export function MonogramCrest({
+export const MonogramCrest = memo(function MonogramCrest({
   title,
   accentColor,
   textColor,
@@ -170,12 +210,12 @@ export function MonogramCrest({
       </span>
     </div>
   );
-}
+});
 
 /**
  * Delicate symmetrical filigree divider with Nusantara diamond/floral motif.
  */
-export function LuxuryDivider({
+export const LuxuryDivider = memo(function LuxuryDivider({
   color,
   variant = "floral",
   className,
@@ -245,12 +285,12 @@ export function LuxuryDivider({
       </svg>
     </div>
   );
-}
+});
 
 /**
  * Bespoke fine-line botanical & Nusantara filigree corner flourish SVG.
  */
-export function CornerFlourish({
+export const CornerFlourish = memo(function CornerFlourish({
   color,
   position,
   variant = "botanical",
@@ -296,7 +336,6 @@ export function CornerFlourish({
         </g>
       ) : (
         <g stroke={color} strokeWidth="1.15" opacity="0.55">
-          {/* Fine botanical olive & jasmine sprig */}
           <path d="M10 96C12 52 36 20 94 10" />
           <path
             d="M22 68C14 58 17 44 29 41C31 53 28 63 22 68Z"
@@ -323,12 +362,12 @@ export function CornerFlourish({
       )}
     </svg>
   );
-}
+});
 
 /**
  * Subtle Nusantara Kawung / Botanical SVG background texture for light parchment stages.
  */
-export function OrnamentalBackdropPattern({
+export const OrnamentalBackdropPattern = memo(function OrnamentalBackdropPattern({
   color,
   variant = "kawung",
 }: {
@@ -351,7 +390,7 @@ export function OrnamentalBackdropPattern({
       style={{ backgroundImage: `url("${svgDataUri}")` }}
     />
   );
-}
+});
 
 /**
  * Floating ambient golden dust / starlight particles for cinematic cover & dark sections.
@@ -367,7 +406,11 @@ const DUST_DOTS = [
   { left: "72%", top: "84%", size: 3.5, delay: "0.4s", duration: "8s" },
 ];
 
-export function AmbientDustOverlay({ color = "#f5deb3" }: { color?: string }) {
+export const AmbientDustOverlay = memo(function AmbientDustOverlay({
+  color = "#f5deb3",
+}: {
+  color?: string;
+}) {
   return (
     <div
       aria-hidden="true"
@@ -376,7 +419,7 @@ export function AmbientDustOverlay({ color = "#f5deb3" }: { color?: string }) {
       {DUST_DOTS.map((dot, idx) => (
         <span
           key={idx}
-          className="animate-float-dust absolute rounded-full blur-[0.5px]"
+          className="animate-float-dust absolute rounded-full will-change-transform"
           style={{
             left: dot.left,
             top: dot.top,
@@ -390,4 +433,4 @@ export function AmbientDustOverlay({ color = "#f5deb3" }: { color?: string }) {
       ))}
     </div>
   );
-}
+});

@@ -62,6 +62,23 @@ body {
   transition-duration: 0ms !important;
 }
 
+/* Skip layout/paint of off-screen sections for smooth 60fps scrolling on mobile */
+.yumna-template-root section:not(:first-of-type) {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 520px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .yumna-template-root *,
+  .animate-ken-burns,
+  .animate-float-dust,
+  .animate-pulse-gold,
+  .animate-gold-shimmer {
+    animation: none !important;
+    transition-duration: 0ms !important;
+  }
+}
+
 @keyframes goldShimmerSweep {
   0% {
     background-position: -200% center;
