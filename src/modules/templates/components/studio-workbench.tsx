@@ -73,7 +73,7 @@ interface StudioWorkbenchProps {
 }
 
 type SaveStatus = "idle" | "dirty" | "saving" | "saved" | "error" | "conflict";
-type LeftTab = "content" | "theme" | "share";
+type LeftTab = "content" | "design" | "motion" | "share";
 
 const THEME_PRESET_OPTIONS = [
   {
@@ -244,7 +244,7 @@ export function StudioWorkbench({
   const [previewDevice, setPreviewDevice] = useState<"mobile" | "wide">("mobile");
   const [previewStage, setPreviewStage] = useState<"cover" | "body">("body");
   const [motionReplayKey, setMotionReplayKey] = useState(0);
-  const [showGuide, setShowGuide] = useState(true);
+  const [showGuide, setShowGuide] = useState(false);
   const [showAllFields, setShowAllFields] = useState(false);
   const [showMicroLabels, setShowMicroLabels] = useState(false);
   const [invStatus, setInvStatus] = useState<string>(
@@ -712,7 +712,7 @@ export function StudioWorkbench({
   const allowFontChange = themeConfig.allowCustomerFontChange !== false;
 
   return (
-    <div className="flex min-h-screen flex-col bg-[#f6f4f0]">
+    <div className="flex min-h-screen flex-col overflow-x-clip bg-[#f6f4f0]">
       {/* Clean Single-Row Studio Header */}
       <header className="sticky top-0 z-30 border-b border-stone-200 bg-white/95 backdrop-blur">
         <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-2.5 px-4 py-2.5 sm:px-6">
@@ -943,67 +943,68 @@ export function StudioWorkbench({
         </div>
       )}
 
-      {/* Collapsible Friendly 3-Step Guide + Auth Notice */}
-      {(showGuide || !isAuthenticated) && (
-        <div className="border-b border-stone-200 bg-white">
+      {/* Compact Collapsible Guide Drawer (only shown when user clicks Panduan) */}
+      {showGuide && (
+        <div className="border-b border-amber-200 bg-[#faf7ef]">
           <div className="mx-auto max-w-[1440px] px-4 py-3 sm:px-6">
-            {!isAuthenticated && (
-              <div className="mb-2.5 flex items-center gap-2 rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2 text-xs text-amber-900">
-                <ShieldAlert className="h-4 w-4 shrink-0 text-amber-700" />
-                <span>
-                  <strong>Mode Coba Gratis (Tanpa Login):</strong> Anda bebas
-                  mencoba edit teks, warna, tata letak, maupun pratinjau foto.{" "}
-                  <strong>Tidak ada data atau foto yang disimpan ke database</strong>{" "}
-                  sebelum Anda login dan klik Simpan Draft.
-                </span>
-              </div>
-            )}
-
-            {showGuide && (
-              <div className="flex flex-col gap-3 rounded-2xl border border-stone-200 bg-[#faf8f4] p-3.5 sm:flex-row sm:items-center sm:justify-between">
-                <div className="grid flex-1 gap-2.5 sm:grid-cols-3">
-                  {[
-                    {
-                      step: "1",
-                      title: "Lengkapi Isi & Foto",
-                      desc: "Buka tiap bagian di kiri, ikuti saran ukuran foto agar pas.",
-                    },
-                    {
-                      step: "2",
-                      title: "Atur Warna & Tautan",
-                      desc: "Sesuaikan desain, tautan undangan, & kartu bagikan WhatsApp.",
-                    },
-                    {
-                      step: "3",
-                      title: "Simpan & Terbitkan",
-                      desc: "Klik Simpan, lalu pilih paket di Dashboard agar link aktif.",
-                    },
-                  ].map((item) => (
-                    <div key={item.step} className="flex items-start gap-2.5">
-                      <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-stone-900 text-[11px] font-bold text-amber-200">
-                        {item.step}
-                      </span>
-                      <div>
-                        <p className="text-xs font-bold text-stone-900">
-                          {item.title}
-                        </p>
-                        <p className="text-[11px] leading-snug text-stone-600">
-                          {item.desc}
-                        </p>
-                      </div>
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+              <div className="grid flex-1 gap-2.5 sm:grid-cols-3">
+                {[
+                  {
+                    step: "1",
+                    title: "Tab Konten",
+                    desc: "Pakai chip lompat cepat di atas form & ikuti saran ukuran foto.",
+                  },
+                  {
+                    step: "2",
+                    title: "Tab Desain & Animasi",
+                    desc: "Sesuaikan warna, font, dan pilih 1 dari 13 gaya animasi sinema.",
+                  },
+                  {
+                    step: "3",
+                    title: "Tab Bagikan & Publish",
+                    desc: "Atur tautan yumna.id/..., simpan, lalu bayar & konfirmasi WA.",
+                  },
+                ].map((item) => (
+                  <div key={item.step} className="flex items-start gap-2.5">
+                    <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-stone-900 text-[11px] font-bold text-amber-200">
+                      {item.step}
+                    </span>
+                    <div>
+                      <p className="text-xs font-bold text-stone-900">
+                        {item.title}
+                      </p>
+                      <p className="text-[11px] leading-snug text-stone-600">
+                        {item.desc}
+                      </p>
                     </div>
-                  ))}
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setShowGuide(false)}
-                  className="inline-flex shrink-0 items-center gap-1 self-start rounded-lg px-2.5 py-1 text-[11px] font-semibold text-stone-500 hover:bg-stone-200/70 hover:text-stone-800 sm:self-center"
-                >
-                  <X className="h-3.5 w-3.5" />
-                  Tutup
-                </button>
+                  </div>
+                ))}
               </div>
-            )}
+              <button
+                type="button"
+                onClick={() => setShowGuide(false)}
+                className="inline-flex shrink-0 items-center gap-1 self-start rounded-lg px-2.5 py-1 text-[11px] font-semibold text-stone-600 hover:bg-stone-200/70 sm:self-center"
+              >
+                <X className="h-3.5 w-3.5" />
+                Tutup
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Ultra-compact Single-Line Guest Trial Bar */}
+      {!isAuthenticated && (
+        <div className="border-b border-amber-200/80 bg-amber-50/90">
+          <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-2 px-4 py-1.5 text-[11px] text-amber-950 sm:px-6">
+            <span className="inline-flex items-center gap-1.5">
+              <ShieldAlert className="h-3.5 w-3.5 shrink-0 text-amber-700" />
+              <span>
+                <strong>Mode Coba Gratis:</strong> bebas edit &amp; pratinjau foto lokal —{" "}
+                <strong>belum tersimpan di database</strong> sampai login &amp; klik Simpan Draft.
+              </span>
+            </span>
           </div>
         </div>
       )}
@@ -1099,11 +1100,11 @@ export function StudioWorkbench({
       </div>
 
       {/* Main Split Editor + Live Phone Preview */}
-      <main className="mx-auto grid w-full max-w-[1440px] flex-1 gap-6 px-4 py-5 sm:px-6 lg:grid-cols-12">
-        {/* Left Panel: Friendly 3-Tab Editor */}
+      <main className="mx-auto grid w-full max-w-[1440px] flex-1 gap-6 px-4 pt-4 pb-24 sm:px-6 lg:grid-cols-12 lg:pb-5">
+        {/* Left Panel: Focused 4-Tab Editor with Independent Desktop Scroll */}
         <section
           className={cn(
-            "space-y-4 lg:col-span-6 xl:col-span-5",
+            "luxury-scrollbar min-w-0 max-w-full space-y-3.5 lg:col-span-6 lg:max-h-[calc(100vh-88px)] lg:overflow-y-auto lg:pr-1.5 xl:col-span-5",
             mobileView !== "editor" && "hidden lg:block"
           )}
         >
@@ -1181,19 +1182,23 @@ export function StudioWorkbench({
             </div>
           )}
 
-          {/* 3 Simple Tabs */}
-          <div className="grid grid-cols-3 gap-1 rounded-2xl border border-stone-200 bg-white p-1.5 shadow-xs">
+          {/* 4 Focused Tabs */}
+          <div
+            data-studio-tabs="true"
+            className="sticky top-0 z-10 grid grid-cols-4 gap-1 rounded-2xl border border-stone-200 bg-white/95 p-1 shadow-xs backdrop-blur-sm"
+          >
             {[
-              { key: "content" as const, label: "1. Isi Konten", icon: Layers },
-              { key: "theme" as const, label: "2. Tema & Tautan", icon: Palette },
-              { key: "share" as const, label: "3. Bagikan & SEO", icon: Share2 },
-            ].map(({ key, label, icon: Icon }) => (
+              { key: "content" as const, label: "Konten", icon: Layers, badge: errorCount > 0 && validationChecked ? errorCount : 0 },
+              { key: "design" as const, label: "Desain", icon: Palette, badge: 0 },
+              { key: "motion" as const, label: "Animasi", icon: Sparkles, badge: 0 },
+              { key: "share" as const, label: "Bagikan", icon: Share2, badge: 0 },
+            ].map(({ key, label, icon: Icon, badge }) => (
               <button
                 key={key}
                 type="button"
                 onClick={() => setLeftTab(key)}
                 className={cn(
-                  "flex items-center justify-center gap-1.5 rounded-xl py-2.5 text-xs font-semibold transition",
+                  "relative flex min-w-0 flex-col items-center justify-center gap-0.5 rounded-xl px-1 py-2 text-[10px] font-semibold transition sm:flex-row sm:gap-1.5 sm:py-2.5 sm:text-xs",
                   leftTab === key
                     ? "bg-stone-900 text-amber-100 shadow-xs"
                     : "text-stone-600 hover:bg-stone-50"
@@ -1201,6 +1206,11 @@ export function StudioWorkbench({
               >
                 <Icon className="h-3.5 w-3.5 shrink-0" />
                 <span className="truncate">{label}</span>
+                {badge > 0 && (
+                  <span className="ml-0.5 inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-red-600 px-1 text-[9px] font-bold text-white">
+                    {badge}
+                  </span>
+                )}
               </button>
             ))}
           </div>
@@ -1362,8 +1372,8 @@ export function StudioWorkbench({
             </div>
           )}
 
-          {/* TAB 2: TEMA, GANTI DESAIN & TAUTAN */}
-          {leftTab === "theme" && (
+          {/* TAB 2: DESAIN (Template, Layout, Font, Warna & Gaya) */}
+          {leftTab === "design" && (
             <div className="space-y-5 rounded-2xl border border-stone-200 bg-white p-5 shadow-xs">
               {/* Template Switcher */}
               <div className="space-y-2 border-b border-stone-200 pb-5">
@@ -1391,46 +1401,6 @@ export function StudioWorkbench({
                     {Object.keys(extraData).length} isian dari desain sebelumnya tersimpan aman dan akan kembali jika Anda beralih lagi.
                   </p>
                 )}
-              </div>
-
-              {/* Invitation Title & Slug */}
-              <div className="space-y-3 border-b border-stone-200 pb-5">
-                <div className="flex items-center gap-1.5 text-xs font-bold text-stone-900">
-                  <Link2 className="h-3.5 w-3.5 text-amber-700" />
-                  Nama Undangan &amp; Alamat Tautan
-                </div>
-                <div>
-                  <label className="mb-1 block text-xs font-medium text-stone-700">
-                    Judul Undangan (untuk daftar di Dashboard)
-                  </label>
-                  <input
-                    type="text"
-                    value={invitationTitle}
-                    onChange={(e) => setInvitationTitle(e.target.value)}
-                    placeholder="Mis. Pernikahan Nayla & Rofii"
-                    className="w-full rounded-xl border border-stone-300 px-3 py-2 text-sm text-stone-900 focus:border-stone-900 focus:outline-none"
-                  />
-                </div>
-                <div>
-                  <label className="mb-1 block text-xs font-medium text-stone-700">
-                    Alamat Tautan Publik
-                  </label>
-                  <div className="flex items-center overflow-hidden rounded-xl border border-stone-300 focus-within:border-stone-900">
-                    <span className="bg-stone-100 px-3 py-2 font-mono text-xs text-stone-500">
-                      yumna.id/
-                    </span>
-                    <input
-                      type="text"
-                      value={invitationSlug}
-                      onChange={(e) => setInvitationSlug(slugify(e.target.value))}
-                      placeholder="nayla-dan-rofii"
-                      className="flex-1 px-2.5 py-2 font-mono text-xs text-stone-900 focus:outline-none"
-                    />
-                  </div>
-                  <p className="mt-1 text-[11px] text-stone-500">
-                    Gunakan huruf kecil, angka, dan tanda hubung (-).
-                  </p>
-                </div>
               </div>
 
               {/* Cinematic Layout Preset */}
@@ -1509,11 +1479,31 @@ export function StudioWorkbench({
 
               {/* Colors */}
               {allowColorChange && (
-                <div className="space-y-3">
-                  <p className="text-xs font-bold text-stone-900">
-                    Palet Warna Utama
-                  </p>
-                  <div className="grid gap-2.5 sm:grid-cols-2">
+                <div className="space-y-3 border-b border-stone-200 pb-5">
+                  <div className="flex items-center justify-between gap-2">
+                    <p className="text-xs font-bold text-stone-900">
+                      Palet Warna Utama
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setThemeConfig((prev) => ({
+                          ...prev,
+                          stageDarkColor: activeSchema.designConfig.stageDarkColor,
+                          backgroundColor: activeSchema.designConfig.backgroundColor,
+                          surfaceColor: activeSchema.designConfig.surfaceColor,
+                          primaryColor: activeSchema.designConfig.primaryColor,
+                          accentColor: activeSchema.designConfig.accentColor,
+                          textColor: activeSchema.designConfig.textColor,
+                        }))
+                      }
+                      className="inline-flex items-center gap-1 rounded-lg border border-stone-200 bg-stone-50 px-2 py-1 text-[10px] font-semibold text-stone-600 hover:bg-stone-100 hover:text-stone-900"
+                    >
+                      <RefreshCw className="h-3 w-3" />
+                      Reset Warna Bawaan
+                    </button>
+                  </div>
+                  <div className="grid gap-2 sm:grid-cols-2">
                     {(
                       [
                         { key: "stageDarkColor", label: "Latar Sampul Gelap" },
@@ -1526,7 +1516,7 @@ export function StudioWorkbench({
                     ).map(({ key, label }) => (
                       <label
                         key={key}
-                        className="flex cursor-pointer items-center gap-2.5 rounded-xl border border-stone-200 bg-stone-50/70 p-2.5"
+                        className="flex cursor-pointer items-center gap-2.5 rounded-xl border border-stone-200 bg-stone-50/70 p-2"
                       >
                         <input
                           type="color"
@@ -1537,10 +1527,10 @@ export function StudioWorkbench({
                               [key]: e.target.value,
                             }))
                           }
-                          className="h-8 w-10 cursor-pointer rounded border border-stone-300 bg-white p-0.5"
+                          className="h-7 w-9 cursor-pointer rounded border border-stone-300 bg-white p-0.5"
                         />
                         <div className="min-w-0">
-                          <p className="truncate text-xs font-semibold text-stone-800">
+                          <p className="truncate text-[11px] font-semibold text-stone-800">
                             {label}
                           </p>
                           <p className="font-mono text-[10px] text-stone-500">
@@ -1553,10 +1543,10 @@ export function StudioWorkbench({
                 </div>
               )}
 
-              {/* Full Visual Fine Controls */}
-              <div className="space-y-3 border-t border-stone-200 pt-5">
+              {/* Visual Fine Controls */}
+              <div className="space-y-3">
                 <p className="text-xs font-bold text-stone-900">
-                  Detail Tampilan &amp; Animasi (Full Control)
+                  Detail Tampilan &amp; Ornamen
                 </p>
                 <div className="grid gap-3 sm:grid-cols-3">
                   <div>
@@ -1575,7 +1565,7 @@ export function StudioWorkbench({
                     >
                       <option value="compact">Ringkas</option>
                       <option value="normal">Standar</option>
-                      <option value="editorial">Besar / Editorial</option>
+                      <option value="editorial">Editorial</option>
                     </select>
                   </div>
                   <div>
@@ -1619,196 +1609,263 @@ export function StudioWorkbench({
                     </select>
                   </div>
                 </div>
-                <div className="flex flex-wrap gap-4 pt-1 text-xs text-stone-700">
-                  <label className="inline-flex cursor-pointer items-center gap-2">
-                    <input
-                      type="checkbox"
-                      checked={themeConfig.showOrnaments !== false}
-                      onChange={(e) =>
-                        setThemeConfig((prev) => ({
-                          ...prev,
-                          showOrnaments: e.target.checked,
-                        }))
-                      }
-                      className="h-3.5 w-3.5 accent-stone-900"
-                    />
-                    Tampilkan Ornamen
-                  </label>
-                  <label className="inline-flex cursor-pointer items-center gap-2">
-                    <input
-                      type="checkbox"
-                      checked={themeConfig.coverKenBurns !== false}
-                      onChange={(e) =>
-                        setThemeConfig((prev) => ({
-                          ...prev,
-                          coverKenBurns: e.target.checked,
-                        }))
-                      }
-                      className="h-3.5 w-3.5 accent-stone-900"
-                    />
-                    Efek Zoom Foto Sampul
-                  </label>
-                </div>
+                <label className="inline-flex cursor-pointer items-center gap-2 pt-1 text-xs text-stone-700">
+                  <input
+                    type="checkbox"
+                    checked={themeConfig.showOrnaments !== false}
+                    onChange={(e) =>
+                      setThemeConfig((prev) => ({
+                        ...prev,
+                        showOrnaments: e.target.checked,
+                      }))
+                    }
+                    className="h-3.5 w-3.5 accent-stone-900"
+                  />
+                  Tampilkan Ornamen Dekoratif
+                </label>
               </div>
+            </div>
+          )}
 
-              {/* Studio Animation & Motion Choreography Controls */}
-              <div className="space-y-3 border-t border-stone-200 pt-4">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div>
-                    <p className="text-xs font-bold text-stone-900">
-                      Kontrol Animasi & Sinema
-                    </p>
-                    <p className="text-[11px] text-stone-500">
-                      Pilih karakter gerak unik, transisi sampul, dan partikel latar.
-                    </p>
-                  </div>
+          {/* TAB 3: ANIMASI & SINEMA (Dedicated Space for 13 Styles) */}
+          {leftTab === "motion" && (
+            <div className="space-y-5 rounded-2xl border border-stone-200 bg-white p-5 shadow-xs">
+              <div className="flex flex-wrap items-start justify-between gap-2">
+                <div>
+                  <p className="text-sm font-bold text-stone-900">
+                    Kontrol Animasi &amp; Sinema
+                  </p>
+                  <p className="mt-0.5 text-[11px] text-stone-500">
+                    Aktif sekarang:{" "}
+                    <strong className="text-amber-800">
+                      {MOTION_STYLE_LIST.find(
+                        (m) =>
+                          m.id ===
+                          (themeConfig.animationPreset === "none"
+                            ? "none"
+                            : (themeConfig.motionStyle ?? "royal_curtain"))
+                      )?.label ?? "Royal Curtain"}
+                    </strong>
+                  </p>
+                </div>
+                <div className="flex flex-wrap items-center gap-1.5">
                   <button
                     type="button"
-                    onClick={() => setMotionReplayKey((k) => k + 1)}
-                    className="inline-flex items-center gap-1.5 rounded-lg border border-amber-300 bg-amber-50 px-2.5 py-1.5 text-[11px] font-semibold text-amber-900 transition hover:bg-amber-100"
+                    onClick={() => {
+                      setPreviewStage("cover");
+                      setMobileView("preview");
+                      setMotionReplayKey((k) => k + 1);
+                    }}
+                    className="inline-flex items-center gap-1 rounded-lg border border-stone-300 bg-white px-2.5 py-1.5 text-[11px] font-semibold text-stone-700 transition hover:bg-stone-50"
+                  >
+                    <BookOpen className="h-3 w-3" />
+                    Uji Sampul
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMobileView("preview");
+                      setMotionReplayKey((k) => k + 1);
+                    }}
+                    className="inline-flex items-center gap-1 rounded-lg border border-amber-300 bg-amber-50 px-2.5 py-1.5 text-[11px] font-semibold text-amber-900 transition hover:bg-amber-100"
                   >
                     <RefreshCw className="h-3 w-3" />
                     Putar Ulang
                   </button>
                 </div>
+              </div>
+
+              <div className="grid grid-cols-1 gap-3 border-y border-stone-200 py-4 sm:grid-cols-3">
+                <div>
+                  <label className="mb-1 block text-[11px] font-medium text-stone-600">
+                    Tempo Gerak
+                  </label>
+                  <select
+                    value={themeConfig.motionSpeed ?? "normal"}
+                    onChange={(e) => {
+                      setThemeConfig((prev) => ({
+                        ...prev,
+                        motionSpeed: e.target.value as MotionSpeed,
+                      }));
+                      setMotionReplayKey((k) => k + 1);
+                    }}
+                    className="w-full rounded-lg border border-stone-300 bg-white px-2.5 py-2 text-xs"
+                  >
+                    {MOTION_SPEED_OPTIONS.map((opt) => (
+                      <option key={opt.id} value={opt.id}>
+                        {opt.label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
 
                 <div>
-                  <label className="mb-1.5 block text-[11px] font-medium text-stone-600">
-                    Gaya Animasi Utama
+                  <label className="mb-1 block text-[11px] font-medium text-stone-600">
+                    Efek Buka Sampul
                   </label>
-                  <div className="grid grid-cols-2 gap-1.5">
-                    {MOTION_STYLE_LIST.map((style) => {
-                      const activeStyle =
-                        themeConfig.animationPreset === "none"
-                          ? "none"
-                          : (themeConfig.motionStyle ?? "royal_curtain");
-                      const isActive = activeStyle === style.id;
-                      return (
-                        <button
-                          key={style.id}
-                          type="button"
-                          onClick={() => {
-                            setThemeConfig((prev) => ({
-                              ...prev,
-                              animationPreset:
-                                style.id === "none" ? "none" : "cinematic",
-                              motionStyle: style.id as MotionStyle,
-                              motionSpeed:
-                                style.id === "none"
-                                  ? prev.motionSpeed
-                                  : style.defaultSpeed,
-                              coverTransition:
-                                style.id === "none"
-                                  ? prev.coverTransition
-                                  : style.defaultCoverTransition,
-                              ambientEffect:
-                                style.id === "none"
-                                  ? "none"
-                                  : style.defaultAmbient,
-                            }));
-                            setMotionReplayKey((k) => k + 1);
-                          }}
-                          className={cn(
-                            "rounded-xl border px-2.5 py-2 text-left transition",
-                            isActive
-                              ? "border-stone-900 bg-stone-900 text-amber-100"
-                              : "border-stone-200 bg-stone-50 text-stone-700 hover:border-stone-400"
-                          )}
-                        >
-                          <p className="text-[11px] font-semibold leading-tight">
-                            {style.label}
-                          </p>
-                          <p
-                            className={cn(
-                              "mt-0.5 text-[10px] leading-snug",
-                              isActive ? "text-amber-100/75" : "text-stone-500"
-                            )}
-                          >
-                            {style.tagline}
-                          </p>
-                        </button>
-                      );
-                    })}
-                  </div>
+                  <select
+                    value={themeConfig.coverTransition ?? "split_doors"}
+                    onChange={(e) => {
+                      setThemeConfig((prev) => ({
+                        ...prev,
+                        coverTransition: e.target.value as CoverTransitionStyle,
+                      }));
+                      setPreviewStage("cover");
+                      setMotionReplayKey((k) => k + 1);
+                    }}
+                    className="w-full rounded-lg border border-stone-300 bg-white px-2.5 py-2 text-xs"
+                  >
+                    {COVER_TRANSITION_OPTIONS.map((opt) => (
+                      <option key={opt.id} value={opt.id}>
+                        {opt.label}
+                      </option>
+                    ))}
+                  </select>
                 </div>
 
-                <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
-                  <div>
-                    <label className="mb-1 block text-[11px] font-medium text-stone-600">
-                      Tempo
-                    </label>
-                    <select
-                      value={themeConfig.motionSpeed ?? "normal"}
-                      onChange={(e) => {
-                        setThemeConfig((prev) => ({
-                          ...prev,
-                          motionSpeed: e.target.value as MotionSpeed,
-                        }));
-                        setMotionReplayKey((k) => k + 1);
-                      }}
-                      className="w-full rounded-lg border border-stone-300 bg-white px-2.5 py-2 text-xs"
-                    >
-                      {MOTION_SPEED_OPTIONS.map((opt) => (
-                        <option key={opt.id} value={opt.id}>
-                          {opt.label}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-
-                  <div>
-                    <label className="mb-1 block text-[11px] font-medium text-stone-600">
-                      Buka Sampul
-                    </label>
-                    <select
-                      value={themeConfig.coverTransition ?? "split_doors"}
-                      onChange={(e) => {
-                        setThemeConfig((prev) => ({
-                          ...prev,
-                          coverTransition: e.target.value as CoverTransitionStyle,
-                        }));
-                        setPreviewStage("cover");
-                        setMotionReplayKey((k) => k + 1);
-                      }}
-                      className="w-full rounded-lg border border-stone-300 bg-white px-2.5 py-2 text-xs"
-                    >
-                      {COVER_TRANSITION_OPTIONS.map((opt) => (
-                        <option key={opt.id} value={opt.id}>
-                          {opt.label}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-
-                  <div>
-                    <label className="mb-1 block text-[11px] font-medium text-stone-600">
-                      Partikel Ambient
-                    </label>
-                    <select
-                      value={themeConfig.ambientEffect ?? "gold_dust"}
-                      onChange={(e) =>
-                        setThemeConfig((prev) => ({
-                          ...prev,
-                          ambientEffect: e.target.value as AmbientEffectStyle,
-                        }))
-                      }
-                      className="w-full rounded-lg border border-stone-300 bg-white px-2.5 py-2 text-xs"
-                    >
-                      {AMBIENT_EFFECT_OPTIONS.map((opt) => (
-                        <option key={opt.id} value={opt.id}>
-                          {opt.label}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
+                <div>
+                  <label className="mb-1 block text-[11px] font-medium text-stone-600">
+                    Partikel Ambient
+                  </label>
+                  <select
+                    value={themeConfig.ambientEffect ?? "gold_dust"}
+                    onChange={(e) =>
+                      setThemeConfig((prev) => ({
+                        ...prev,
+                        ambientEffect: e.target.value as AmbientEffectStyle,
+                      }))
+                    }
+                    className="w-full rounded-lg border border-stone-300 bg-white px-2.5 py-2 text-xs"
+                  >
+                    {AMBIENT_EFFECT_OPTIONS.map((opt) => (
+                      <option key={opt.id} value={opt.id}>
+                        {opt.label}
+                      </option>
+                    ))}
+                  </select>
                 </div>
               </div>
+
+              <div>
+                <label className="mb-2 block text-[11px] font-semibold text-stone-700">
+                  Pilih Gaya Animasi Utama (13 Pilihan + Tanpa Animasi)
+                </label>
+                <div className="grid grid-cols-2 gap-2">
+                  {MOTION_STYLE_LIST.map((style) => {
+                    const activeStyle =
+                      themeConfig.animationPreset === "none"
+                        ? "none"
+                        : (themeConfig.motionStyle ?? "royal_curtain");
+                    const isActive = activeStyle === style.id;
+                    return (
+                      <button
+                        key={style.id}
+                        type="button"
+                        onClick={() => {
+                          setThemeConfig((prev) => ({
+                            ...prev,
+                            animationPreset:
+                              style.id === "none" ? "none" : "cinematic",
+                            motionStyle: style.id as MotionStyle,
+                            motionSpeed:
+                              style.id === "none"
+                                ? prev.motionSpeed
+                                : style.defaultSpeed,
+                            coverTransition:
+                              style.id === "none"
+                                ? prev.coverTransition
+                                : style.defaultCoverTransition,
+                            ambientEffect:
+                              style.id === "none"
+                                ? "none"
+                                : style.defaultAmbient,
+                          }));
+                          setMotionReplayKey((k) => k + 1);
+                        }}
+                        className={cn(
+                          "rounded-xl border px-3 py-2.5 text-left transition",
+                          isActive
+                            ? "border-stone-900 bg-stone-900 text-amber-100 shadow-xs"
+                            : "border-stone-200 bg-stone-50/70 text-stone-700 hover:border-stone-400 hover:bg-stone-50"
+                        )}
+                      >
+                        <p className="text-[11px] font-bold leading-tight">
+                          {style.label}
+                        </p>
+                        <p
+                          className={cn(
+                            "mt-0.5 text-[10px] leading-snug",
+                            isActive ? "text-amber-100/75" : "text-stone-500"
+                          )}
+                        >
+                          {style.tagline}
+                        </p>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <label className="inline-flex cursor-pointer items-center gap-2 text-xs text-stone-700">
+                <input
+                  type="checkbox"
+                  checked={themeConfig.coverKenBurns !== false}
+                  onChange={(e) =>
+                    setThemeConfig((prev) => ({
+                      ...prev,
+                      coverKenBurns: e.target.checked,
+                    }))
+                  }
+                  className="h-3.5 w-3.5 accent-stone-900"
+                />
+                Aktifkan Efek Zoom Halus (Ken Burns) di Foto Sampul
+              </label>
             </div>
           )}
 
-          {/* TAB 3: BAGIKAN & SEO WHATSAPP */}
+          {/* TAB 4: BAGIKAN, TAUTAN & SEO WHATSAPP */}
           {leftTab === "share" && (
             <div className="space-y-5 rounded-2xl border border-stone-200 bg-white p-5 shadow-xs">
+              {/* Invitation Title & Slug (moved here from Theme tab!) */}
+              <div className="space-y-3 border-b border-stone-200 pb-5">
+                <div className="flex items-center gap-1.5 text-xs font-bold text-stone-900">
+                  <Link2 className="h-3.5 w-3.5 text-amber-700" />
+                  Nama Undangan &amp; Alamat Tautan
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs font-medium text-stone-700">
+                    Judul Undangan (untuk daftar di Dashboard)
+                  </label>
+                  <input
+                    type="text"
+                    value={invitationTitle}
+                    onChange={(e) => setInvitationTitle(e.target.value)}
+                    placeholder="Mis. Pernikahan Nayla & Rofii"
+                    className="w-full rounded-xl border border-stone-300 px-3 py-2 text-sm text-stone-900 focus:border-stone-900 focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs font-medium text-stone-700">
+                    Alamat Tautan Publik
+                  </label>
+                  <div className="flex items-center overflow-hidden rounded-xl border border-stone-300 focus-within:border-stone-900">
+                    <span className="bg-stone-100 px-3 py-2 font-mono text-xs text-stone-500">
+                      yumna.id/
+                    </span>
+                    <input
+                      type="text"
+                      value={invitationSlug}
+                      onChange={(e) => setInvitationSlug(slugify(e.target.value))}
+                      placeholder="nayla-dan-rofii"
+                      className="flex-1 px-2.5 py-2 font-mono text-xs text-stone-900 focus:outline-none"
+                    />
+                  </div>
+                  <p className="mt-1 text-[11px] text-stone-500">
+                    Gunakan huruf kecil, angka, dan tanda hubung (-).
+                  </p>
+                </div>
+              </div>
+
               <div>
                 <div className="flex items-center gap-1.5 text-xs font-bold text-stone-900">
                   <Share2 className="h-3.5 w-3.5 text-amber-700" />
@@ -1988,69 +2045,96 @@ export function StudioWorkbench({
         {/* Right Panel: Live Modern Preview Frame */}
         <section
           className={cn(
-            "lg:col-span-6 xl:col-span-7",
+            "min-w-0 max-w-full lg:col-span-6 xl:col-span-7",
             mobileView !== "preview" && "hidden lg:block"
           )}
         >
           <div className="space-y-3 lg:sticky lg:top-20">
             {/* Preview Control Bar */}
-            <div className="mx-auto flex max-w-[520px] flex-wrap items-center justify-between gap-2 rounded-2xl border border-stone-200 bg-white px-3 py-2 shadow-xs">
-              <div className="flex items-center gap-1 rounded-xl bg-stone-100 p-0.5">
-                <button
-                  type="button"
-                  onClick={() => setPreviewStage("cover")}
-                  className={cn(
-                    "inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-[11px] font-semibold transition",
-                    previewStage === "cover"
-                      ? "bg-white text-stone-900 shadow-xs"
-                      : "text-stone-600 hover:text-stone-900"
-                  )}
-                >
-                  <BookOpen className="h-3 w-3" />
-                  Sampul
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setPreviewStage("body")}
-                  className={cn(
-                    "inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-[11px] font-semibold transition",
-                    previewStage === "body"
-                      ? "bg-white text-stone-900 shadow-xs"
-                      : "text-stone-600 hover:text-stone-900"
-                  )}
-                >
-                  <Eye className="h-3 w-3" />
-                  Isi Undangan
-                </button>
+            <div className="mx-auto max-w-[520px] space-y-2 rounded-2xl border border-stone-200 bg-white p-2.5 shadow-xs">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-1 rounded-xl bg-stone-100 p-0.5">
+                  <button
+                    type="button"
+                    onClick={() => setPreviewStage("cover")}
+                    className={cn(
+                      "inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-[11px] font-semibold transition",
+                      previewStage === "cover"
+                        ? "bg-white text-stone-900 shadow-xs"
+                        : "text-stone-600 hover:text-stone-900"
+                    )}
+                  >
+                    <BookOpen className="h-3 w-3" />
+                    Sampul
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setPreviewStage("body")}
+                    className={cn(
+                      "inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-[11px] font-semibold transition",
+                      previewStage === "body"
+                        ? "bg-white text-stone-900 shadow-xs"
+                        : "text-stone-600 hover:text-stone-900"
+                    )}
+                  >
+                    <Eye className="h-3 w-3" />
+                    Isi
+                  </button>
+                </div>
+
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => setMotionReplayKey((k) => k + 1)}
+                    title="Putar ulang animasi"
+                    className="inline-flex items-center gap-1 rounded-lg border border-amber-300 bg-amber-50 px-2.5 py-1.5 text-[11px] font-semibold text-amber-900 transition hover:bg-amber-100"
+                  >
+                    <RefreshCw className="h-3 w-3" />
+                    <span className="hidden sm:inline">Ulang Animasi</span>
+                  </button>
+                  <div className="flex items-center gap-1 rounded-xl bg-stone-100 p-0.5">
+                    <button
+                      type="button"
+                      onClick={() => setPreviewDevice("mobile")}
+                      className={cn(
+                        "inline-flex items-center gap-1 rounded-lg px-2 py-1.5 text-[11px] font-semibold transition",
+                        previewDevice === "mobile"
+                          ? "bg-stone-900 text-amber-100"
+                          : "text-stone-600 hover:text-stone-900"
+                      )}
+                    >
+                      <Smartphone className="h-3 w-3" />
+                      HP
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setPreviewDevice("wide")}
+                      className={cn(
+                        "inline-flex items-center gap-1 rounded-lg px-2 py-1.5 text-[11px] font-semibold transition",
+                        previewDevice === "wide"
+                          ? "bg-stone-900 text-amber-100"
+                          : "text-stone-600 hover:text-stone-900"
+                      )}
+                    >
+                      <Monitor className="h-3 w-3" />
+                      Lebar
+                    </button>
+                  </div>
+                </div>
               </div>
 
-              <div className="flex items-center gap-1 rounded-xl bg-stone-100 p-0.5">
-                <button
-                  type="button"
-                  onClick={() => setPreviewDevice("mobile")}
-                  className={cn(
-                    "inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-[11px] font-semibold transition",
-                    previewDevice === "mobile"
-                      ? "bg-stone-900 text-amber-100"
-                      : "text-stone-600 hover:text-stone-900"
-                  )}
-                >
-                  <Smartphone className="h-3 w-3" />
-                  HP
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setPreviewDevice("wide")}
-                  className={cn(
-                    "inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-[11px] font-semibold transition",
-                    previewDevice === "wide"
-                      ? "bg-stone-900 text-amber-100"
-                      : "text-stone-600 hover:text-stone-900"
-                  )}
-                >
-                  <Monitor className="h-3 w-3" />
-                  Lebar
-                </button>
+              {/* Quick Live Guest Name Bar */}
+              <div className="flex items-center gap-2 border-t border-stone-100 pt-2">
+                <span className="shrink-0 text-[10px] font-semibold text-stone-500">
+                  Tes Tamu:
+                </span>
+                <input
+                  type="text"
+                  value={guestName}
+                  onChange={(e) => setGuestName(e.target.value)}
+                  placeholder="Mis. Bapak Fulan & Keluarga"
+                  className="min-w-0 flex-1 rounded-lg border border-stone-200 bg-stone-50 px-2.5 py-1 text-[11px] text-stone-900 focus:border-stone-900 focus:bg-white focus:outline-none"
+                />
               </div>
             </div>
 
@@ -2074,7 +2158,7 @@ export function StudioWorkbench({
                 </span>
               </div>
 
-              <div className="max-h-[74vh] overflow-y-auto">
+              <div className="max-h-[70vh] overflow-y-auto luxury-scrollbar">
                 <TemplateRenderer
                   key={`${activeSchema.templateSlug}-${previewStage}-${motionReplayKey}`}
                   schema={activeSchema}
@@ -2104,6 +2188,89 @@ export function StudioWorkbench({
           </div>
         </section>
       </main>
+
+      {/* Mobile Sticky Bottom Action Bar (Clear Labels for Phone Users) */}
+      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-stone-200 bg-white/95 px-3 py-2.5 shadow-[0_-8px_24px_rgba(0,0,0,0.06)] backdrop-blur-md lg:hidden">
+        <div className="mx-auto flex max-w-lg items-center gap-2">
+          <button
+            type="button"
+            onClick={() =>
+              setMobileView((v) => (v === "editor" ? "preview" : "editor"))
+            }
+            className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl border border-stone-300 bg-stone-50 px-3 py-2.5 text-xs font-semibold text-stone-800"
+          >
+            {mobileView === "editor" ? (
+              <>
+                <Eye className="h-3.5 w-3.5" />
+                Lihat Hasil
+              </>
+            ) : (
+              <>
+                <Sliders className="h-3.5 w-3.5" />
+                Kembali Edit
+              </>
+            )}
+          </button>
+
+          {isAuthenticated ? (
+            <>
+              <button
+                type="button"
+                disabled={saveStatus === "saving"}
+                onClick={() => void persistInvitation()}
+                className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-stone-900 px-3 py-2.5 text-xs font-semibold text-amber-100 disabled:opacity-60"
+              >
+                {saveStatus === "saving" ? (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                ) : (
+                  <Save className="h-3.5 w-3.5" />
+                )}
+                {invitationId ? "Simpan" : "Simpan Draft"}
+              </button>
+
+              {invitationId && (
+                <button
+                  type="button"
+                  disabled={publishing}
+                  onClick={handlePublishAction}
+                  className={cn(
+                    "inline-flex flex-1 items-center justify-center gap-1 rounded-xl px-2.5 py-2.5 text-xs font-semibold disabled:opacity-60",
+                    isAdmin
+                      ? "bg-emerald-700 text-white"
+                      : "border border-[#c59b52] bg-[#fbf7ef] text-[#14100d]"
+                  )}
+                >
+                  {publishing ? (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  ) : isAdmin ? (
+                    <Globe className="h-3.5 w-3.5" />
+                  ) : (
+                    <MessageCircle className="h-3.5 w-3.5 text-[#9a7330]" />
+                  )}
+                  <span className="truncate">
+                    {isAdmin
+                      ? invStatus === "PUBLISHED"
+                        ? "Aktif"
+                        : "Terbitkan"
+                      : invStatus === "READY"
+                        ? "Konfirmasi WA"
+                        : "Publish"}
+                  </span>
+                </button>
+              )}
+            </>
+          ) : (
+            <Link
+              href={`/login?callbackUrl=${encodeURIComponent(
+                `/studio?template=${activeSchema.templateSlug}`
+              )}`}
+              className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-stone-900 px-3 py-2.5 text-xs font-semibold text-amber-100"
+            >
+              Masuk untuk Simpan
+            </Link>
+          )}
+        </div>
+      </div>
     </div>
   );
 }

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   ArrowDown,
   ArrowUp,
@@ -62,6 +62,66 @@ export function DynamicForm({
     schema.sections[0]?.sectionKey ?? null
   );
   const [openStyleKeys, setOpenStyleKeys] = useState<Set<string>>(new Set());
+  const hasInteractedRef = useRef(false);
+
+  // Smoothly align the newly opened section card right below the sticky tab bar
+  // AFTER the previous accordion has collapsed so it always lands in view.
+  useEffect(() => {
+    if (!hasInteractedRef.current || !expandedKey) return;
+
+    let raf2 = 0;
+    const raf1 = requestAnimationFrame(() => {
+      raf2 = requestAnimationFrame(() => {
+        const el = document.getElementById(`studio-sec-${expandedKey}`);
+        if (!el) return;
+
+        // Find nearest vertically scrollable ancestor (left editor panel on desktop)
+        let scrollParent: HTMLElement | null = el.parentElement;
+        while (scrollParent) {
+          const style = window.getComputedStyle(scrollParent);
+          if (
+            (style.overflowY === "auto" || style.overflowY === "scroll") &&
+            scrollParent.scrollHeight > scrollParent.clientHeight
+          ) {
+            break;
+          }
+          scrollParent = scrollParent.parentElement;
+        }
+
+        const stickyTabs = document.querySelector<HTMLElement>("[data-studio-tabs]");
+        const tabsHeight = stickyTabs ? stickyTabs.getBoundingClientRect().height : 56;
+        const gap = 12;
+
+        if (scrollParent) {
+          const parentRect = scrollParent.getBoundingClientRect();
+          const elRect = el.getBoundingClientRect();
+          const nextTop =
+            scrollParent.scrollTop + (elRect.top - parentRect.top) - tabsHeight - gap;
+          scrollParent.scrollTo({
+            top: Math.max(0, nextTop),
+            behavior: "smooth",
+          });
+        } else {
+          const headerOffset = 76;
+          const elTop = el.getBoundingClientRect().top + window.scrollY;
+          window.scrollTo({
+            top: Math.max(0, elTop - headerOffset),
+            behavior: "smooth",
+          });
+        }
+      });
+    });
+
+    return () => {
+      cancelAnimationFrame(raf1);
+      if (raf2) cancelAnimationFrame(raf2);
+    };
+  }, [expandedKey]);
+
+  function handleSelectSection(sectionKey: string | null) {
+    hasInteractedRef.current = true;
+    setExpandedKey(sectionKey);
+  }
 
   function toggleStylePanel(sectionKey: string) {
     setOpenStyleKeys((prev) => {
@@ -88,7 +148,46 @@ export function DynamicForm({
     );
 
   return (
-    <div className="space-y-3">
+    <div className="min-w-0 max-w-full space-y-3">
+      {/* Quick Jump Horizontal Navigation Bar */}
+      <div className="flex min-w-0 items-center gap-2 rounded-2xl border border-stone-200 bg-white p-2 shadow-xs">
+        <div className="flex min-w-0 flex-1 gap-1.5 overflow-x-auto pb-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          {orderedSections.map(({ state, definition }) => {
+            const isActive = expandedKey === definition.sectionKey;
+            const hasErr = definition.fields.some((f) => Boolean(errors[f.fieldKey]));
+            const shortLabel = definition.label.split("&")[0].split("(")[0].trim();
+            return (
+              <button
+                key={definition.sectionKey}
+                type="button"
+                onClick={() => handleSelectSection(definition.sectionKey)}
+                className={cn(
+                  "shrink-0 rounded-xl px-2.5 py-1.5 text-[11px] font-semibold transition",
+                  hasErr
+                    ? "border border-red-300 bg-red-50 text-red-700"
+                    : isActive
+                      ? "bg-stone-900 text-amber-100"
+                      : !state.isVisible
+                        ? "bg-stone-100 text-stone-400 line-through"
+                        : "bg-stone-100 text-stone-700 hover:bg-stone-200"
+                )}
+              >
+                {shortLabel}
+              </button>
+            );
+          })}
+        </div>
+        {expandedKey && (
+          <button
+            type="button"
+            onClick={() => handleSelectSection(null)}
+            className="shrink-0 rounded-lg border border-stone-200 px-2 py-1.5 text-[10px] font-semibold text-stone-500 hover:bg-stone-100 hover:text-stone-800"
+          >
+            Tutup
+          </button>
+        )}
+      </div>
+
       {orderedSections.map(({ state, definition }, index) => {
         const isOpen = expandedKey === definition.sectionKey;
         const isStyleOpen = openStyleKeys.has(definition.sectionKey);
@@ -119,9 +218,10 @@ export function DynamicForm({
 
         return (
           <div
+            id={`studio-sec-${definition.sectionKey}`}
             key={definition.sectionKey}
             className={cn(
-              "overflow-hidden rounded-2xl border bg-white shadow-xs transition",
+              "scroll-mt-20 overflow-hidden rounded-2xl border bg-white shadow-xs transition",
               !state.isVisible
                 ? "border-stone-200/70 opacity-75"
                 : isOpen
@@ -140,9 +240,9 @@ export function DynamicForm({
               <button
                 type="button"
                 onClick={() =>
-                  setExpandedKey(isOpen ? null : definition.sectionKey)
+                  handleSelectSection(isOpen ? null : definition.sectionKey)
                 }
-                className="flex flex-1 items-center gap-2.5 text-left"
+                className="flex min-w-0 flex-1 items-center gap-2.5 text-left"
               >
                 <span
                   className={cn(
