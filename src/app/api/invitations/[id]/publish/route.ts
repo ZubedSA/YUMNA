@@ -94,8 +94,25 @@ export async function POST(
 
     const pkgInfo = await getInvitationEntitlements(existing.id, now);
 
-    // Every customer publish request MUST go through Admin approval + manual WA confirmation
+    // Every customer publish request MUST be paid (or pending payment proof verification)
+    // AND MUST go through Admin approval + manual WA confirmation before going live.
     if (!isAdmin) {
+      const hasPaidOrPending =
+        (pkgInfo.hasPaidOrder && pkgInfo.isPaidActive) ||
+        pkgInfo.hasPendingOrder;
+
+      if (!hasPaidOrPending) {
+        return NextResponse.json(
+          {
+            error:
+              "Silakan pilih paket dan selesaikan pembayaran (DANA / QRIS) terlebih dahulu sebelum mengajukan publikasi.",
+            code: pkgInfo.hasPaidOrder ? "PACKAGE_EXPIRED" : "PAYMENT_REQUIRED",
+            checkoutUrl: `/dashboard/checkout?invitationId=${existing.id}`,
+          },
+          { status: 402 }
+        );
+      }
+
       const [updated, whatsappSettings] = await Promise.all([
         db.invitation.update({
           where: { id: existing.id },
@@ -135,7 +152,7 @@ export async function POST(
           body: `${session.user.email ?? "Pelanggan"} mengajukan persetujuan publikasi untuk /${existing.slug}. Status paket: ${
             pkgInfo.hasPaidOrder && pkgInfo.isPaidActive
               ? pkgInfo.entitlements?.packageName ?? "Lunas"
-              : "Belum bayar / perlu cek"
+              : "Bukti bayar menunggu verifikasi"
           }.`,
           data: { invitationId: existing.id, slug: existing.slug },
         }),

@@ -42,7 +42,7 @@ export default async function TemplateDemoPage({
     notFound();
   }
 
-  const guestName = to && to.trim().length > 0 ? to.trim() : "Subaidi";
+  const guestName = to && to.trim().length > 0 ? to.trim() : "Fulan";
 
   return (
     <TemplateDemoViewer

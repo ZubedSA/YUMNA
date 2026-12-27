@@ -57,6 +57,10 @@ describe("Template Engine Validation & Switching", () => {
       validateFieldValue(imageField, "/images/templates/wedding-royal-cover.jpg"),
       null
     );
+    assert.equal(
+      validateFieldValue(imageField, "blob:https://yumna.id/preview-local-1"),
+      null
+    );
     assert.ok(validateFieldValue(imageField, "invalid-path.jpg"));
 
     const numField: TemplateFieldDefinition = {

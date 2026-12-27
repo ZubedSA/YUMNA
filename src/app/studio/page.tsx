@@ -22,20 +22,16 @@ export default async function StudioPage({ searchParams }: StudioPageProps) {
     getCurrentSession(),
   ]);
 
-  if (!session?.user?.id) {
-    const query = new URLSearchParams();
-    if (id) query.set("id", id);
-    if (template) query.set("template", template);
-    const qs = query.toString();
-    const callbackUrl = qs ? `/studio?${qs}` : "/studio";
-    redirect(`/login?callbackUrl=${encodeURIComponent(callbackUrl)}`);
+  // Editing an existing saved invitation always requires login
+  if (id && !session?.user?.id) {
+    redirect(`/login?callbackUrl=${encodeURIComponent(`/studio?id=${id}`)}`);
   }
 
   const templates = await getAllTemplateSchemas();
 
   let initialInvitation = null;
   let initialPackageInfo = null;
-  if (id) {
+  if (id && session?.user?.id) {
     const isAdmin = session.user.role === "ADMIN";
     initialInvitation = await getCustomerInvitationById(
       id,
@@ -54,9 +50,9 @@ export default async function StudioPage({ searchParams }: StudioPageProps) {
       initialTemplateSlug={initialInvitation?.templateSlug ?? template}
       initialInvitation={initialInvitation}
       initialPackageInfo={initialPackageInfo}
-      isAuthenticated={true}
-      isAdmin={session.user.role === "ADMIN"}
-      userEmail={session.user.email}
+      isAuthenticated={Boolean(session?.user?.id)}
+      isAdmin={session?.user?.role === "ADMIN"}
+      userEmail={session?.user?.email}
     />
   );
 }

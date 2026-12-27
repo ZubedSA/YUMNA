@@ -922,7 +922,7 @@ export const FALLBACK_FAQS: CatalogFaq[] = [
     id: "faq-5",
     question: "Bagaimana cara menampilkan nama tamu secara personal di sampul undangan?",
     answer:
-      "Setiap undangan mendukung parameter nama penerima seperti yumna.id/nayla-rofii?to=Bapak+Subaidi sehingga tamu yang membuka tautan langsung disambut namanya pada plakat sampul sinematik.",
+      "Setiap undangan mendukung parameter nama penerima seperti yumna.id/nayla-rofii?to=Bapak+Fulan sehingga tamu yang membuka tautan langsung disambut namanya pada plakat sampul sinematik.",
     sortOrder: 5,
   },
   {

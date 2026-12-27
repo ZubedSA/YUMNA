@@ -199,7 +199,8 @@ export function isValidMediaSource(src: string): boolean {
   return (
     trimmed.startsWith("/") ||
     /^https?:\/\/.+/i.test(trimmed) ||
-    trimmed.startsWith("data:image/")
+    trimmed.startsWith("data:image/") ||
+    trimmed.startsWith("blob:")
   );
 }
 

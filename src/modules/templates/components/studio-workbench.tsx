@@ -98,6 +98,55 @@ const THEME_PRESET_OPTIONS = [
   },
 ] as const;
 
+function stripBlobUrlsFromData(
+  input: InvitationDataMap
+): { cleaned: InvitationDataMap; hadLocalBlob: boolean } {
+  let hadLocalBlob = false;
+  const cleaned: InvitationDataMap = {};
+  for (const [k, v] of Object.entries(input)) {
+    if (typeof v === "string" && v.startsWith("blob:")) {
+      hadLocalBlob = true;
+      continue;
+    }
+    if (Array.isArray(v)) {
+      if (v.length === 0) {
+        cleaned[k] = [];
+        continue;
+      }
+      if (typeof v[0] === "string") {
+        const nextStrings: string[] = [];
+        for (const item of v as string[]) {
+          if (item.startsWith("blob:")) {
+            hadLocalBlob = true;
+          } else {
+            nextStrings.push(item);
+          }
+        }
+        cleaned[k] = nextStrings;
+        continue;
+      }
+      const nextRows: Array<Record<string, string>> = [];
+      for (const item of v as Array<Record<string, string>>) {
+        if (!item || typeof item !== "object") continue;
+        const copy: Record<string, string> = {};
+        for (const [rk, rv] of Object.entries(item)) {
+          if (typeof rv === "string" && rv.startsWith("blob:")) {
+            hadLocalBlob = true;
+            copy[rk] = "";
+          } else {
+            copy[rk] = rv;
+          }
+        }
+        nextRows.push(copy);
+      }
+      cleaned[k] = nextRows;
+      continue;
+    }
+    cleaned[k] = v;
+  }
+  return { cleaned, hadLocalBlob };
+}
+
 export function StudioWorkbench({
   templates,
   initialTemplateSlug,
@@ -194,6 +243,7 @@ export function StudioWorkbench({
   const [publishNotice, setPublishNotice] = useState<{
     message: string;
     whatsappUrl?: string;
+    checkoutUrl?: string;
     isError?: boolean;
   } | null>(null);
   const [switchNotice, setSwitchNotice] = useState<string | null>(null);
@@ -245,8 +295,81 @@ export function StudioWorkbench({
     return { requiredTotal, requiredFilled, percent };
   }, [activeSchema.sections, visibleKeys, data]);
 
+  const draftStorageKey = `yumna_trial_draft_${initialSchema.templateSlug}`;
+
+  // Restore guest trial draft automatically after user signs in
+  useEffect(() => {
+    if (invitationId || typeof window === "undefined") return;
+    try {
+      const raw = sessionStorage.getItem(draftStorageKey);
+      if (!raw) return;
+      const saved = JSON.parse(raw) as {
+        data?: InvitationDataMap;
+        sectionStates?: InvitationSectionState[];
+        themeConfig?: TemplateThemeConfig;
+        title?: string;
+        slug?: string;
+        seoTitle?: string;
+        seoDescription?: string;
+      };
+      if (saved.data) setData((prev) => ({ ...prev, ...saved.data }));
+      if (saved.sectionStates?.length) setSectionStates(saved.sectionStates);
+      if (saved.themeConfig) setThemeConfig(saved.themeConfig);
+      if (saved.title) setInvitationTitle(saved.title);
+      if (saved.slug) setInvitationSlug(saved.slug);
+      if (saved.seoTitle) setSeoTitle(saved.seoTitle);
+      if (saved.seoDescription) setSeoDescription(saved.seoDescription);
+      if (isAuthenticated) {
+        setSwitchNotice(
+          "Draft percobaan Anda berhasil dipulihkan! Klik Simpan Draft untuk menyimpannya ke akun Anda (foto lokal perlu dipilih ulang agar tersimpan ke server)."
+        );
+      }
+    } catch {
+      // Ignore malformed session draft
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // Auto-save guest trial draft in browser sessionStorage only (0 bytes touch Neon!)
+  useEffect(() => {
+    if (isAuthenticated || invitationId || typeof window === "undefined") return;
+    try {
+      const { cleaned } = stripBlobUrlsFromData(data);
+      sessionStorage.setItem(
+        draftStorageKey,
+        JSON.stringify({
+          data: cleaned,
+          sectionStates,
+          themeConfig,
+          title: invitationTitle,
+          slug: invitationSlug,
+          seoTitle,
+          seoDescription,
+        })
+      );
+    } catch {
+      // Ignore quota errors
+    }
+  }, [
+    isAuthenticated,
+    invitationId,
+    draftStorageKey,
+    data,
+    sectionStates,
+    themeConfig,
+    invitationTitle,
+    invitationSlug,
+    seoTitle,
+    seoDescription,
+  ]);
+
   const persistInvitation = useCallback(async () => {
     if (!isAuthenticated) return;
+
+    const { cleaned: safeData, hadLocalBlob } = stripBlobUrlsFromData(data);
+    const safeSeoImageUrl = seoImageUrl.trim().startsWith("blob:")
+      ? ""
+      : seoImageUrl.trim();
 
     setSaveStatus("saving");
     setSaveError(null);
@@ -260,13 +383,13 @@ export function StudioWorkbench({
             templateSlug: activeSchema.templateSlug,
             title: invitationTitle.trim() || activeSchema.templateName,
             slug: slugify(invitationSlug || invitationTitle) || undefined,
-            data,
+            data: safeData,
             extraData,
             sectionStates,
             themeConfig,
             seoTitle: seoTitle.trim() || undefined,
             seoDescription: seoDescription.trim() || undefined,
-            seoImageUrl: seoImageUrl.trim() || undefined,
+            seoImageUrl: safeSeoImageUrl || undefined,
           }),
         });
 
@@ -285,6 +408,15 @@ export function StudioWorkbench({
           setSaveStatus("error");
           setSaveError(payload.error ?? "Gagal menyimpan draft undangan.");
           return;
+        }
+
+        if (typeof window !== "undefined") {
+          sessionStorage.removeItem(draftStorageKey);
+        }
+        if (hadLocalBlob) {
+          setSwitchNotice(
+            "Draft tersimpan! Beberapa foto pratinjau lokal belum tersimpan ke server — silakan unggah ulang foto tersebut sekarang."
+          );
         }
 
         setInvitationId(payload.invitation.id);
@@ -312,13 +444,13 @@ export function StudioWorkbench({
           title: invitationTitle.trim() || activeSchema.templateName,
           slug: slugify(invitationSlug) || undefined,
           templateSlug: activeSchema.templateSlug,
-          data,
+          data: safeData,
           extraData,
           sectionStates,
           themeConfig,
           seoTitle: seoTitle.trim() || null,
           seoDescription: seoDescription.trim() || null,
-          seoImageUrl: seoImageUrl.trim() || null,
+          seoImageUrl: safeSeoImageUrl || null,
           expectedUpdatedAt: lastUpdatedAt ?? undefined,
         }),
       });
@@ -364,6 +496,7 @@ export function StudioWorkbench({
   }, [
     isAuthenticated,
     invitationId,
+    draftStorageKey,
     activeSchema.templateSlug,
     activeSchema.templateName,
     invitationTitle,
@@ -410,6 +543,10 @@ export function StudioWorkbench({
     event.target.value = "";
     if (!file) return;
     setOgUploadError(null);
+    if (!isAuthenticated) {
+      setSeoImageUrl(URL.createObjectURL(file));
+      return;
+    }
     setUploadingOg(true);
     try {
       const res = await uploadImageToNeon(file, "seo_og_image");
@@ -504,11 +641,13 @@ export function StudioWorkbench({
         error?: string;
         message?: string;
         whatsappUrl?: string;
+        checkoutUrl?: string;
         invitation?: { status: string };
       };
       if (!res.ok || !payload.invitation) {
         setPublishNotice({
           message: payload.error ?? "Gagal memproses publikasi.",
+          checkoutUrl: payload.checkoutUrl,
           isError: true,
         });
       } else {
@@ -760,6 +899,15 @@ export function StudioWorkbench({
           <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-3 px-4 py-3 text-xs sm:px-6">
             <span className="font-medium">{publishNotice.message}</span>
             <div className="flex items-center gap-2">
+              {publishNotice.checkoutUrl && (
+                <Link
+                  href={publishNotice.checkoutUrl}
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-stone-900 px-3.5 py-2 text-xs font-bold text-amber-100 hover:bg-stone-800"
+                >
+                  <CreditCard className="h-3.5 w-3.5" />
+                  Pilih Paket &amp; Bayar
+                </Link>
+              )}
               {publishNotice.whatsappUrl && (
                 <a
                   href={publishNotice.whatsappUrl}
@@ -792,7 +940,10 @@ export function StudioWorkbench({
               <div className="mb-2.5 flex items-center gap-2 rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2 text-xs text-amber-900">
                 <ShieldAlert className="h-4 w-4 shrink-0 text-amber-700" />
                 <span>
-                  Anda sedang dalam <strong>Mode Coba</strong>. Silakan masuk terlebih dahulu agar perubahan dan foto yang diunggah dapat disimpan permanen.
+                  <strong>Mode Coba Gratis (Tanpa Login):</strong> Anda bebas
+                  mencoba edit teks, warna, tata letak, maupun pratinjau foto.{" "}
+                  <strong>Tidak ada data atau foto yang disimpan ke database</strong>{" "}
+                  sebelum Anda login dan klik Simpan Draft.
                 </span>
               </div>
             )}
@@ -1103,6 +1254,7 @@ export function StudioWorkbench({
                 sectionStates={sectionStates}
                 errors={errors}
                 showAllFields={showAllFields}
+                isGuestTrial={!isAuthenticated}
                 onFieldChange={handleFieldChange}
                 onToggleSection={handleToggleSection}
                 onMoveSection={handleMoveSection}
@@ -1680,7 +1832,7 @@ export function StudioWorkbench({
                   type="text"
                   value={guestName}
                   onChange={(e) => setGuestName(e.target.value)}
-                  placeholder="Mis. Bapak Subaidi & Keluarga"
+                  placeholder="Mis. Bapak Fulan & Keluarga"
                   className="w-full rounded-xl border border-stone-300 px-3 py-2 text-sm text-stone-900 focus:border-stone-900 focus:outline-none"
                 />
               </div>

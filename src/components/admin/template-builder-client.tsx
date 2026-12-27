@@ -1635,7 +1635,7 @@ export function TemplateBuilderClient({
                   data={previewData}
                   sectionStates={previewSections}
                   themeConfig={designConfig}
-                  guestName="Bapak Subaidi"
+                  guestName="Bapak Fulan"
                   mode="studio"
                 />
               </div>

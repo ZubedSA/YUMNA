@@ -2,6 +2,19 @@ import type {
   TemplateSectionDefinition,
   TemplateVersionSchema,
 } from "./types";
+import {
+  BATCH_A_PROFILES,
+  applyContentProfileToTemplate,
+  type TemplateContentProfile,
+} from "./template-content-profiles";
+import { BATCH_B_PROFILES } from "./template-profiles-batch-b";
+import { BATCH_C_PROFILES } from "./template-profiles-batch-c";
+
+const ALL_TEMPLATE_PROFILES: Record<string, TemplateContentProfile> = {
+  ...BATCH_A_PROFILES,
+  ...BATCH_B_PROFILES,
+  ...BATCH_C_PROFILES,
+};
 
 interface CategoryContentKit {
   quote: {
@@ -626,7 +639,9 @@ function makeHighlightCardsSection(
 }
 
 function makeGallerySection(
-  items: CategoryContentKit["galleryImages"]
+  items: CategoryContentKit["galleryImages"],
+  heading = "Galeri Momen",
+  subtitle?: string
 ): TemplateSectionDefinition {
   return {
     sectionKey: "gallery",
@@ -643,9 +658,21 @@ function makeGallerySection(
         label: "Judul Galeri",
         type: "TEXT",
         isRequired: false,
-        defaultValue: "Galeri Momen",
+        defaultValue: heading,
         sortOrder: 1,
       },
+      ...(subtitle
+        ? [
+            {
+              fieldKey: "gallery_subtitle",
+              label: "Subjudul Galeri",
+              type: "TEXT" as const,
+              isRequired: false,
+              defaultValue: subtitle,
+              sortOrder: 2,
+            },
+          ]
+        : []),
       {
         fieldKey: "gallery_items",
         label: "Foto-Foto Galeri",
@@ -656,7 +683,7 @@ function makeGallerySection(
           { key: "imageUrl", label: "Foto", type: "image" },
           { key: "caption", label: "Keterangan Foto", placeholder: "Momen berharga" },
         ],
-        sortOrder: 2,
+        sortOrder: 3,
       },
     ],
   };
@@ -846,9 +873,24 @@ export function enrichAllTemplatePresets(
       existingKeys.add("digital_gift");
     }
 
+    // 6. Apply bespoke per-template authentic content profile (Batches A, B, C)
+    const profiledSections = applyContentProfileToTemplate(
+      { ...tpl, sections: nextSections },
+      ALL_TEMPLATE_PROFILES[tpl.templateSlug],
+      {
+        makeOpeningQuoteSection,
+        makeHighlightCardsSection,
+        makeGallerySection,
+        makeVideoSection,
+      }
+    );
+
     // Normalize luxury narrative flow order (cover first, closing last)
-    const componentRank = (componentKey: string): number => {
-      switch (componentKey) {
+    const sectionRank = (sec: TemplateSectionDefinition): number => {
+      if (sec.sectionKey === "parents_intro" || sec.sectionKey === "host_family") {
+        return 3;
+      }
+      switch (sec.componentKey) {
         case "cover":
           return 1;
         case "opening_quote":
@@ -867,9 +909,10 @@ export function enrichAllTemplatePresets(
         case "location":
           return 6;
         case "love_story":
+          return 7;
         case "custom_cards":
         case "custom_banner":
-          return 7;
+          return 7.5;
         case "gallery":
           return 8;
         case "custom_video":
@@ -887,9 +930,9 @@ export function enrichAllTemplatePresets(
       }
     };
 
-    const sorted = [...nextSections].sort((a, b) => {
-      const ra = componentRank(a.componentKey);
-      const rb = componentRank(b.componentKey);
+    const sorted = [...profiledSections].sort((a, b) => {
+      const ra = sectionRank(a);
+      const rb = sectionRank(b);
       if (ra !== rb) return ra - rb;
       return a.sortOrder - b.sortOrder;
     });

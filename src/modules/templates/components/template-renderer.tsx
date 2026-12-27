@@ -1397,9 +1397,9 @@ export const TemplateRenderer = memo(function TemplateRenderer({
                           <p className="mx-auto mt-2 max-w-sm text-xs italic leading-relaxed opacity-85">
                             &ldquo;{asString(data.baby_name_meaning)}&rdquo;
                           </p>
-                          {asString(data.parents_names) && (
+                          {(asString(data.parents_names) || asString(data.baby_parents)) && (
                             <p className="mt-4 text-xs font-semibold" style={{ color: primary }}>
-                              Putri/Putra dari {asString(data.parents_names)}
+                              Buah Hati dari {asString(data.parents_names) || asString(data.baby_parents)}
                             </p>
                           )}
                         </>
@@ -1832,7 +1832,9 @@ export const TemplateRenderer = memo(function TemplateRenderer({
               // LOVE STORY / JOURNEY TIMELINE
               // ---------------------------------------------------------------
               case "love_story": {
-                const chapters = asRepeater(data.story_chapters);
+                const rawChapters = asRepeater(data.story_chapters);
+                const chapters =
+                  rawChapters.length > 0 ? rawChapters : asRepeater(data.love_stories);
                 if (chapters.length === 0) return null;
 
                 return (
@@ -2158,7 +2160,7 @@ export const TemplateRenderer = memo(function TemplateRenderer({
               // ---------------------------------------------------------------
               case "opening_quote": {
                 const arabic = asString(data.quote_arabic);
-                const quote = asString(data.opening_quote);
+                const quote = asString(data.opening_quote) || asString(data.quote_text);
                 const source = asString(data.quote_source);
 
                 return (

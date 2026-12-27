@@ -221,12 +221,12 @@ export default async function HomePage() {
                         Kepada Bapak / Ibu / Saudara/i
                       </p>
                       <p className="mt-0.5 font-display text-base font-semibold text-white">
-                        Subaidi
+                        Fulan
                       </p>
                     </div>
 
                     <Link
-                      href="/templates/sakinah-ivory/demo?to=Subaidi"
+                      href="/templates/sakinah-ivory/demo?to=Fulan"
                       className="animate-pulse-gold mt-4 inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-[#c59b52] via-[#e7c98c] to-[#c59b52] px-5 py-2.5 text-[10px] font-bold uppercase tracking-[0.18em] text-stone-950 shadow-lg"
                     >
                       <MailOpen className="h-3.5 w-3.5" />

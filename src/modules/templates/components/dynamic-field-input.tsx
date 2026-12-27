@@ -13,6 +13,7 @@ interface DynamicFieldInputProps {
   value: FieldValue;
   error?: string;
   showTechnicalMeta?: boolean;
+  isGuestTrial?: boolean;
   onChange: (nextValue: FieldValue) => void;
 }
 
@@ -25,6 +26,7 @@ interface ImageUploadControlProps {
   placeholder?: string;
   purpose: string;
   compact?: boolean;
+  isGuestTrial?: boolean;
   onChange: (nextUrl: string) => void;
 }
 
@@ -34,6 +36,7 @@ function ImageUploadControl({
   placeholder,
   purpose,
   compact = false,
+  isGuestTrial = false,
   onChange,
 }: ImageUploadControlProps) {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
@@ -53,6 +56,14 @@ function ImageUploadControl({
     setUploadError(null);
     setPreviewFailed(false);
     setNeedsAuth(false);
+
+    // Guest trial mode: preview locally in browser ONLY (0 bytes touch Neon database/storage!)
+    if (isGuestTrial) {
+      const localUrl = URL.createObjectURL(file);
+      onChange(localUrl);
+      return;
+    }
+
     setIsUploading(true);
 
     try {
@@ -190,6 +201,13 @@ function ImageUploadControl({
               </p>
             )}
           </div>
+
+          {value.startsWith("blob:") && (
+            <p className="rounded-lg border border-amber-300 bg-amber-50 px-2.5 py-1 text-[10px] font-semibold text-amber-900">
+              Pratinjau lokal di browser (belum disimpan ke database). Masuk &amp;
+              unggah ulang setelah login agar tersimpan permanen.
+            </p>
+          )}
         </div>
       </div>
 
@@ -233,6 +251,7 @@ export function DynamicFieldInput({
   value,
   error,
   showTechnicalMeta = false,
+  isGuestTrial = false,
   onChange,
 }: DynamicFieldInputProps) {
   const inputId = `field-${field.fieldKey}`;
@@ -459,6 +478,7 @@ export function DynamicFieldInput({
                           placeholder={sf.placeholder}
                           purpose={`${field.fieldKey}_${sf.key}`}
                           compact
+                          isGuestTrial={isGuestTrial}
                           onChange={(nextUrl) => {
                             const next = rows.map((r, i) =>
                               i === rowIndex ? { ...r, [sf.key]: nextUrl } : r
@@ -509,6 +529,7 @@ export function DynamicFieldInput({
             value={typeof value === "string" ? value : ""}
             placeholder={field.placeholder}
             purpose={field.fieldKey}
+            isGuestTrial={isGuestTrial}
             onChange={(nextUrl) => onChange(nextUrl)}
           />
         );

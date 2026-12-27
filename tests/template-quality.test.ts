@@ -53,6 +53,100 @@ describe("All 27 Template Quality & Authenticity Standards", () => {
           `Pengajian template ${tpl.templateSlug} should keep digital_gift hidden by default`
         );
       }
+
+      // Every wedding template must include both love_story and dress code/protocol cards
+      if (tpl.categorySlug === "pernikahan") {
+        assert.ok(
+          components.has("love_story"),
+          `Wedding template ${tpl.templateSlug} must include love_story`
+        );
+        assert.ok(
+          components.has("custom_cards"),
+          `Wedding template ${tpl.templateSlug} must include wedding protocol/dress code cards`
+        );
+      }
+
+      // Every template must identify its subject/host
+      const hasSubjectOrHost = tpl.sections.some(
+        (s) =>
+          [
+            "couple_profile",
+            "birthday_profile",
+            "aqiqah_profile",
+            "khitan_profile",
+            "pengajian_info",
+            "graduation_profile",
+          ].includes(s.componentKey) ||
+          ["parents_intro", "host_family", "host_note"].includes(s.sectionKey)
+      );
+      assert.ok(
+        hasSubjectOrHost,
+        `Template ${tpl.templateSlug} (${tpl.categorySlug}) must include a profile/host section`
+      );
+
+      // Every opening quote must have real readable quote text
+      const qSec = tpl.sections.find((s) => s.componentKey === "opening_quote");
+      const qTextField = qSec?.fields.find(
+        (f) => f.fieldKey === "opening_quote" || f.fieldKey === "quote_text"
+      );
+      assert.ok(
+        typeof qTextField?.defaultValue === "string" &&
+          qTextField.defaultValue.trim().length >= 20,
+        `Template ${tpl.templateSlug} must have meaningful opening quote copy`
+      );
+
+      // Minimum 3 curated gallery items per template
+      const galSec = tpl.sections.find((s) => s.componentKey === "gallery");
+      const galItems = galSec?.fields.find(
+        (f) => f.fieldKey === "gallery_items"
+      )?.defaultValue;
+      assert.ok(
+        Array.isArray(galItems) && galItems.length >= 3,
+        `Template ${tpl.templateSlug} must have at least 3 gallery items (got ${
+          Array.isArray(galItems) ? galItems.length : 0
+        })`
+      );
+    }
+  });
+
+  it("contains zero editor-instruction placeholders or legacy Subaidi guest name", () => {
+    const editorInstructionPattern =
+      /\b(tuliskan (arti|judul|nama)|tempelkan tautan|sematkan tautan|tambahkan tautan|soroti kegiatan|aktifkan hanya apabila|lorem ipsum)\b/i;
+
+    for (const tpl of TEMPLATE_VERSION_PRESETS) {
+      for (const sec of tpl.sections) {
+        for (const field of sec.fields) {
+          const serialized = JSON.stringify(field.defaultValue ?? "");
+          assert.ok(
+            !editorInstructionPattern.test(serialized),
+            `Instructional placeholder leaked into ${tpl.templateSlug}.${sec.sectionKey}.${field.fieldKey}`
+          );
+          assert.ok(
+            !/subaidi/i.test(serialized),
+            `Legacy guest name "Subaidi" found in ${tpl.templateSlug}.${sec.sectionKey}.${field.fieldKey}`
+          );
+        }
+      }
+    }
+  });
+
+  it("provides distinct authentic info cards for every template inside each category", () => {
+    const seenByCategory = new Map<string, Set<string>>();
+
+    for (const tpl of TEMPLATE_VERSION_PRESETS) {
+      const cardSec = tpl.sections.find((s) => s.componentKey === "custom_cards");
+      if (!cardSec) continue;
+      const itemsField = cardSec.fields.find((f) =>
+        f.fieldKey.endsWith("_items")
+      );
+      const fingerprint = JSON.stringify(itemsField?.defaultValue ?? []);
+      const bucket = seenByCategory.get(tpl.categorySlug) ?? new Set<string>();
+      assert.ok(
+        !bucket.has(fingerprint),
+        `Duplicate custom_cards content detected for ${tpl.templateSlug} in category ${tpl.categorySlug}`
+      );
+      bucket.add(fingerprint);
+      seenByCategory.set(tpl.categorySlug, bucket);
     }
   });
 

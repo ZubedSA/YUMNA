@@ -161,7 +161,7 @@ export function TemplateDemoViewer({
             data={initialData}
             sectionStates={initialSections}
             themeConfig={schema.designConfig}
-            guestName={guestName || "Subaidi"}
+            guestName={guestName || "Fulan"}
             mode="full"
           />
         </div>

@@ -29,6 +29,7 @@ interface SectionBackgroundControlProps {
   section: TemplateSectionDefinition;
   categorySlug: string;
   data: InvitationDataMap;
+  isGuestTrial?: boolean;
   onFieldChange: (fieldKey: string, value: FieldValue) => void;
 }
 
@@ -36,6 +37,7 @@ export function SectionBackgroundControl({
   section,
   categorySlug,
   data,
+  isGuestTrial = false,
   onFieldChange,
 }: SectionBackgroundControlProps) {
   const fileRef = useRef<HTMLInputElement | null>(null);
@@ -79,9 +81,18 @@ export function SectionBackgroundControl({
     const file = event.target.files?.[0];
     event.target.value = "";
     if (!file) return;
-    setUploading(true);
     setUploadError(null);
     setNeedsAuth(false);
+
+    // Guest trial mode: local preview only (0 bytes uploaded to Neon!)
+    if (isGuestTrial) {
+      const localUrl = URL.createObjectURL(file);
+      onFieldChange(bgKey, localUrl);
+      syncLegacyIfNeeded(localUrl);
+      return;
+    }
+
+    setUploading(true);
     try {
       const res = await uploadImageToNeon(file, `bg_${section.sectionKey}`);
       if (res.asset) {
@@ -218,6 +229,13 @@ export function SectionBackgroundControl({
         </span>
         <span className="text-amber-800/80">&middot; {guideline.tip}</span>
       </p>
+
+      {resolved.imageUrl?.startsWith("blob:") && (
+        <p className="mt-1.5 rounded-lg border border-amber-300 bg-amber-50 px-2.5 py-1 text-[10px] font-semibold text-amber-900">
+          Pratinjau lokal di browser (belum tersimpan di database). Masuk &amp;
+          unggah ulang setelah login agar tersimpan permanen.
+        </p>
+      )}
 
       {uploadError && (
         <div className="mt-1.5 rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-1.5 text-[11px] text-amber-900">

@@ -125,7 +125,7 @@ export default async function TemplateDetailPage({
                     Kepada Bapak / Ibu / Saudara/i
                   </p>
                   <p className="mt-1 font-display text-lg font-semibold text-white">
-                    Subaidi
+                    Fulan
                   </p>
                 </div>
 

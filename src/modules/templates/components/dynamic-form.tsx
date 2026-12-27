@@ -30,6 +30,7 @@ interface DynamicFormProps {
   errors: Record<string, string>;
   isAdminPreview?: boolean;
   showAllFields?: boolean;
+  isGuestTrial?: boolean;
   onFieldChange: (fieldKey: string, value: FieldValue) => void;
   onToggleSection: (sectionKey: string) => void;
   onMoveSection: (sectionKey: string, direction: "up" | "down") => void;
@@ -46,6 +47,7 @@ export function DynamicForm({
   errors,
   isAdminPreview = false,
   showAllFields = false,
+  isGuestTrial = false,
   onFieldChange,
   onToggleSection,
   onMoveSection,
@@ -262,6 +264,7 @@ export function DynamicForm({
                       section={definition}
                       categorySlug={schema.categorySlug}
                       data={data}
+                      isGuestTrial={isGuestTrial}
                       onFieldChange={onFieldChange}
                     />
                   )}
@@ -299,6 +302,7 @@ export function DynamicForm({
                         field={field}
                         value={data[field.fieldKey]}
                         error={errors[field.fieldKey]}
+                        isGuestTrial={isGuestTrial}
                         onChange={(nextVal) =>
                           onFieldChange(field.fieldKey, nextVal)
                         }

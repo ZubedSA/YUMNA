@@ -344,7 +344,7 @@ export function GuestsManagerClient({
             required
             value={name}
             onChange={(e) => setName(e.target.value)}
-            placeholder="Nama tamu (mis. Bapak Subaidi)"
+            placeholder="Nama tamu (mis. Bapak Fulan)"
             className="rounded-lg border border-stone-300 px-3 py-2 text-sm text-stone-900"
           />
           <input
