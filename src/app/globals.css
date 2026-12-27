@@ -63,7 +63,7 @@ body {
 }
 
 /* ==========================================================================
-   8 Bespoke Motion Choreographies (GPU-only transform, opacity & clip-path)
+   13 Bespoke Motion Choreographies (GPU-only transform, opacity & clip-path)
    ========================================================================== */
 .yumna-reveal {
   transition-property: transform, opacity, clip-path;
@@ -79,7 +79,16 @@ body {
 .yumna-reveal[data-revealed="true"] {
   opacity: 1;
   transform: translate3d(0, 0, 0) scale(1) rotate(0deg);
+}
+
+/* Clip-path unrevealed/revealed only for styles that animate clip-path (avoids clipping shadows) */
+.yumna-template-root[data-animation="editorial_shutter"] .yumna-reveal[data-revealed="true"],
+.yumna-template-root[data-animation="serene_arch"] .yumna-reveal[data-revealed="true"] {
   clip-path: inset(0 0 0 0);
+}
+
+.yumna-template-root[data-animation="velvet_bloom"] .yumna-reveal[data-revealed="true"] {
+  clip-path: circle(150% at 50% 50%);
 }
 
 /* Individual motion signatures when unrevealed */
@@ -125,6 +134,38 @@ body {
 .yumna-template-root[data-animation="silk_ribbon"] .yumna-reveal[data-variant="slide-right"][data-revealed="false"],
 .yumna-template-root[data-animation="silk_ribbon"] .yumna-reveal[data-variant="zoom-in"][data-revealed="false"] {
   transform: translate3d(28px, 4px, 0);
+}
+
+.yumna-template-root[data-animation="paper_fold"] .yumna-reveal[data-revealed="false"] {
+  transform: perspective(900px) translate3d(0, 26px, 0) rotateX(14deg) scale(0.96);
+  transform-origin: center top;
+}
+
+.yumna-template-root[data-animation="cinema_pan"] .yumna-reveal[data-revealed="false"] {
+  transform: translate3d(-36px, 0, 0) scale(1.03);
+}
+.yumna-template-root[data-animation="cinema_pan"] .yumna-reveal[data-variant="slide-right"][data-revealed="false"],
+.yumna-template-root[data-animation="cinema_pan"] .yumna-reveal[data-variant="zoom-in"][data-revealed="false"] {
+  transform: translate3d(36px, 0, 0) scale(1.03);
+}
+
+.yumna-template-root[data-animation="velvet_bloom"] .yumna-reveal[data-revealed="false"] {
+  clip-path: circle(8% at 50% 50%);
+  transform: scale(0.94);
+}
+
+.yumna-template-root[data-animation="golden_glide"] .yumna-reveal[data-revealed="false"] {
+  transform: translate3d(0, 44px, 0) scaleY(0.92);
+  transform-origin: center bottom;
+}
+
+.yumna-template-root[data-animation="prism_flip"] .yumna-reveal[data-revealed="false"] {
+  transform: perspective(1000px) rotateY(-12deg) translate3d(18px, 8px, 0) scale(0.96);
+  transform-origin: left center;
+}
+.yumna-template-root[data-animation="prism_flip"] .yumna-reveal[data-variant="slide-right"][data-revealed="false"] {
+  transform: perspective(1000px) rotateY(12deg) translate3d(-18px, 8px, 0) scale(0.96);
+  transform-origin: right center;
 }
 
 /* Cover opening exit transitions */
@@ -326,15 +367,6 @@ body {
   }
   to {
     transform: rotate(360deg);
-  }
-}
-
-@keyframes shimmerSweep {
-  0% {
-    background-position: -200% 0;
-  }
-  100% {
-    background-position: 200% 0;
   }
 }
 

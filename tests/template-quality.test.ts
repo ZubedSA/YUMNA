@@ -154,7 +154,7 @@ describe("All 27 Template Quality & Authenticity Standards", () => {
     }
   });
 
-  it("assigns bespoke motion styles across all 27 templates covering all 8 choreographies", () => {
+  it("assigns bespoke motion styles across all 27 templates covering all 13 choreographies", () => {
     const validStyles = new Set(MOTION_STYLE_LIST.map((m) => m.id));
     const usedStyles = new Set<string>();
 
@@ -182,8 +182,8 @@ describe("All 27 Template Quality & Authenticity Standards", () => {
 
     assert.equal(
       usedStyles.size,
-      8,
-      `Expected all 8 bespoke motion styles to be used across 27 templates (got ${usedStyles.size})`
+      13,
+      `Expected all 13 bespoke motion styles to be used across 27 templates (got ${usedStyles.size})`
     );
 
     const disabled = resolveMotionProfile({ animationPreset: "none" });

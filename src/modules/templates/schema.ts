@@ -121,6 +121,11 @@ export const templateThemeConfigSchema = z.object({
       "playful_spring",
       "serene_arch",
       "silk_ribbon",
+      "paper_fold",
+      "cinema_pan",
+      "velvet_bloom",
+      "golden_glide",
+      "prism_flip",
       "none",
     ])
     .optional(),

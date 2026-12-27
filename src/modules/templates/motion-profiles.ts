@@ -7,6 +7,11 @@ export type MotionStyle =
   | "playful_spring"
   | "serene_arch"
   | "silk_ribbon"
+  | "paper_fold"
+  | "cinema_pan"
+  | "velvet_bloom"
+  | "golden_glide"
+  | "prism_flip"
   | "none";
 
 export type MotionSpeed = "slow" | "normal" | "brisk";
@@ -117,6 +122,56 @@ export const MOTION_STYLE_LIST: MotionProfileMeta[] = [
     easing: "cubic-bezier(0.24, 1, 0.32, 1)",
   },
   {
+    id: "paper_fold",
+    label: "Paper Fold 3D",
+    tagline: "Lipatan 3D elegan bak membuka kartu katun tebal",
+    defaultSpeed: "normal",
+    defaultCoverTransition: "curtain_up",
+    defaultAmbient: "gold_dust",
+    durationMs: 980,
+    easing: "cubic-bezier(0.22, 1, 0.36, 1)",
+  },
+  {
+    id: "cinema_pan",
+    label: "Cinema Pan",
+    tagline: "Geseran kamera layar lebar & dolly halus",
+    defaultSpeed: "normal",
+    defaultCoverTransition: "zoom_out",
+    defaultAmbient: "sparkles",
+    durationMs: 960,
+    easing: "cubic-bezier(0.19, 1, 0.22, 1)",
+  },
+  {
+    id: "velvet_bloom",
+    label: "Velvet Bloom",
+    tagline: "Bukaan melingkar lembut bak kelopak mekar",
+    defaultSpeed: "slow",
+    defaultCoverTransition: "fade",
+    defaultAmbient: "petals",
+    durationMs: 1120,
+    easing: "cubic-bezier(0.22, 1, 0.36, 1)",
+  },
+  {
+    id: "golden_glide",
+    label: "Golden Glide",
+    tagline: "Luncuran vertikal anggun & ekspansi halus",
+    defaultSpeed: "slow",
+    defaultCoverTransition: "split_doors",
+    defaultAmbient: "gold_dust",
+    durationMs: 1080,
+    easing: "cubic-bezier(0.22, 1, 0.36, 1)",
+  },
+  {
+    id: "prism_flip",
+    label: "Prism Flip 3D",
+    tagline: "Putaran 3D tipis ala membalik lembar lookbook",
+    defaultSpeed: "normal",
+    defaultCoverTransition: "split_doors",
+    defaultAmbient: "bubbles",
+    durationMs: 940,
+    easing: "cubic-bezier(0.2, 0.85, 0.3, 1)",
+  },
+  {
     id: "none",
     label: "Tanpa Animasi",
     tagline: "Tampil instan tanpa efek gerak",
@@ -213,10 +268,10 @@ export const TEMPLATE_MOTION_ASSIGNMENTS: Record<
     ambientEffect: "petals",
   },
   "camellia-atelier-tunangan": {
-    motionStyle: "silk_ribbon",
+    motionStyle: "paper_fold",
     motionSpeed: "slow",
-    coverTransition: "fade",
-    ambientEffect: "gold_dust",
+    coverTransition: "curtain_up",
+    ambientEffect: "petals",
   },
 
   // Ulang Tahun (5)
@@ -233,7 +288,7 @@ export const TEMPLATE_MOTION_ASSIGNMENTS: Record<
     ambientEffect: "bubbles",
   },
   "ceria-festive": {
-    motionStyle: "celestial_sparkle",
+    motionStyle: "cinema_pan",
     motionSpeed: "brisk",
     coverTransition: "zoom_out",
     ambientEffect: "sparkles",
@@ -259,13 +314,13 @@ export const TEMPLATE_MOTION_ASSIGNMENTS: Record<
     ambientEffect: "gold_dust",
   },
   "laurel-ivory-wisuda": {
-    motionStyle: "silk_ribbon",
+    motionStyle: "paper_fold",
     motionSpeed: "normal",
     coverTransition: "curtain_up",
     ambientEffect: "petals",
   },
   "karya-wisuda": {
-    motionStyle: "silk_ribbon",
+    motionStyle: "prism_flip",
     motionSpeed: "brisk",
     coverTransition: "zoom_out",
     ambientEffect: "sparkles",
@@ -279,7 +334,7 @@ export const TEMPLATE_MOTION_ASSIGNMENTS: Record<
     ambientEffect: "petals",
   },
   "aqiqah-pearl-sanctuary": {
-    motionStyle: "cloud_storybook",
+    motionStyle: "velvet_bloom",
     motionSpeed: "slow",
     coverTransition: "fade",
     ambientEffect: "gold_dust",
@@ -305,7 +360,7 @@ export const TEMPLATE_MOTION_ASSIGNMENTS: Record<
     ambientEffect: "sparkles",
   },
   "khitan-heritage-velvet": {
-    motionStyle: "royal_curtain",
+    motionStyle: "golden_glide",
     motionSpeed: "slow",
     coverTransition: "curtain_up",
     ambientEffect: "gold_dust",
@@ -333,7 +388,7 @@ export const TEMPLATE_MOTION_ASSIGNMENTS: Record<
 
   // Baby Shower (2)
   "baby-shower-cloud-pearl": {
-    motionStyle: "cloud_storybook",
+    motionStyle: "velvet_bloom",
     motionSpeed: "slow",
     coverTransition: "fade",
     ambientEffect: "bubbles",
@@ -347,13 +402,13 @@ export const TEMPLATE_MOTION_ASSIGNMENTS: Record<
 
   // Acara Keluarga (2)
   "keluarga-pendopo-heritage": {
-    motionStyle: "serene_arch",
+    motionStyle: "golden_glide",
     motionSpeed: "slow",
     coverTransition: "split_doors",
     ambientEffect: "gold_dust",
   },
   "keluarga-maison-ivory": {
-    motionStyle: "editorial_shutter",
+    motionStyle: "prism_flip",
     motionSpeed: "slow",
     coverTransition: "fade",
     ambientEffect: "gold_dust",
