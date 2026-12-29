@@ -29,7 +29,7 @@ const nextConfig: NextConfig = {
     unoptimized: false,
     formats: ["image/avif", "image/webp"],
     localPatterns: [
-      { pathname: "/images/**", search: "?v=20261229" },
+      { pathname: "/images/**", search: "?v=20261229d" },
       { pathname: "/images/**", search: "" },
     ],
   },

@@ -3,7 +3,7 @@
  * Bump this value whenever template photo files are replaced in place so browsers
  * and the Next.js image optimizer immediately serve the refreshed photography.
  */
-export const TEMPLATE_ASSET_VERSION = "20261229";
+export const TEMPLATE_ASSET_VERSION = "20261229d";
 
 export function withTemplateAssetVersion(url: string): string {
   if (!url || !url.startsWith("/images/templates/") || url.includes("?")) {
