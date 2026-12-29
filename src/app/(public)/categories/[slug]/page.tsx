@@ -9,6 +9,7 @@ import {
   getTemplates,
 } from "@/modules/catalog/repository";
 import { getStartingPackagePrice } from "@/modules/catalog/pricing-helper";
+import { withTemplateAssetVersion } from "@/modules/templates/asset-version";
 
 interface CategoryDetailPageProps {
   params: Promise<{ slug: string }>;
@@ -21,11 +22,32 @@ export async function generateMetadata({
   const category = await getCategoryBySlug(slug);
   if (!category) return { title: "Kategori Tidak Ditemukan" };
 
+  const title = `Template ${category.name}`;
+  const description =
+    category.description ??
+    `Pilihan desain undangan digital untuk acara ${category.name}.`;
+  const ogImage = category.imageUrl
+    ? withTemplateAssetVersion(category.imageUrl)
+    : "/images/brand/og-yumna.png";
+
   return {
-    title: `Template ${category.name}`,
-    description:
-      category.description ??
-      `Pilihan desain undangan digital untuk acara ${category.name}.`,
+    title,
+    description,
+    openGraph: {
+      type: "website",
+      locale: "id_ID",
+      siteName: "YUMNA",
+      title,
+      description,
+      url: `/categories/${slug}`,
+      images: [{ url: ogImage, alt: category.name }],
+    },
+    twitter: {
+      card: "summary_large_image",
+      title,
+      description,
+      images: [ogImage],
+    },
   };
 }
 

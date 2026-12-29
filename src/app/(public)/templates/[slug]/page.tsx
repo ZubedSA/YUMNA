@@ -35,11 +35,33 @@ export async function generateMetadata({
   ]);
   if (!template) return { title: "Template Tidak Ditemukan" };
 
+  const title = `${template.name} — Undangan ${template.categoryName}`;
+  const description =
+    template.description ??
+    `Detail dan demo sinematik template undangan digital ${template.name}.`;
+  const rawCover = template.demoData.coverImageUrl || template.thumbnailUrl || "";
+  const ogImage = rawCover
+    ? withTemplateAssetVersion(rawCover)
+    : "/images/brand/og-yumna.png";
+
   return {
-    title: `${template.name} — Undangan ${template.categoryName}`,
-    description:
-      template.description ??
-      `Detail dan demo sinematik template undangan digital ${template.name}.`,
+    title,
+    description,
+    openGraph: {
+      type: "website",
+      locale: "id_ID",
+      siteName: "YUMNA",
+      title,
+      description,
+      url: `/templates/${slug}`,
+      images: [{ url: ogImage, alt: template.name }],
+    },
+    twitter: {
+      card: "summary_large_image",
+      title,
+      description,
+      images: [ogImage],
+    },
   };
 }
 

@@ -66,7 +66,7 @@ export async function generateMetadata({
     ? invitation.seoImageUrl.startsWith("http")
       ? invitation.seoImageUrl
       : `${appUrl}${invitation.seoImageUrl}`
-    : undefined;
+    : `${appUrl}/images/brand/og-yumna.png`;
 
   return {
     title,
@@ -79,13 +79,15 @@ export async function generateMetadata({
       description,
       url: `${appUrl}/${slug}`,
       type: "website",
-      images: resolvedOgImage ? [{ url: resolvedOgImage }] : undefined,
+      locale: "id_ID",
+      siteName: "YUMNA",
+      images: [{ url: resolvedOgImage }],
     },
     twitter: {
-      card: resolvedOgImage ? "summary_large_image" : "summary",
+      card: "summary_large_image",
       title,
       description,
-      images: resolvedOgImage ? [resolvedOgImage] : undefined,
+      images: [resolvedOgImage],
     },
   };
 }

@@ -14,6 +14,7 @@ import {
   User,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { YumnaLogo } from "@/components/brand/yumna-logo";
 import { SignOutButton } from "@/components/auth/sign-out-button";
 
 const navLinks = [
@@ -41,14 +42,8 @@ export function DashboardShell({
       <header className="sticky top-0 z-30 border-b border-stone-200 bg-white/95 backdrop-blur">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3 sm:px-6">
           <div className="flex items-center gap-6">
-            <Link
-              href="/"
-              className="flex items-center gap-2 text-lg font-bold tracking-tight text-stone-900"
-            >
-              <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-stone-900 text-xs font-bold text-amber-300">
-                Y
-              </span>
-              <span>YUMNA</span>
+            <Link href="/" className="inline-flex items-center">
+              <YumnaLogo size={34} tone="light" />
             </Link>
 
             <nav className="hidden items-center gap-1 md:flex">

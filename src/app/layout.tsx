@@ -38,13 +38,41 @@ const amiri = Amiri({
   display: "swap",
 });
 
+const appUrl = process.env.NEXT_PUBLIC_APP_URL || "https://yumna.id";
+
 export const metadata: Metadata = {
+  metadataBase: new URL(appUrl),
+  applicationName: "YUMNA",
   title: {
     default: "YUMNA — Platform Undangan Digital Sinematik & Multi-Kategori",
     template: "%s | YUMNA",
   },
   description:
-    "Buat undangan digital sinematik berkualitas butik untuk pernikahan, ulang tahun, pengajian, aqiqah, khitanan, wisuda, dan berbagai momen istimewa.",
+    "Buat undangan digital sinematik berkualitas butik untuk pernikahan, ulang tahun, pengajian, aqiqah, khitanan, wisuda, baby shower, lamaran, dan acara keluarga.",
+  openGraph: {
+    type: "website",
+    locale: "id_ID",
+    siteName: "YUMNA",
+    url: appUrl,
+    title: "YUMNA — Platform Undangan Digital Sinematik & Multi-Kategori",
+    description:
+      "27+ template undangan digital eksklusif, editor interaktif tanpa ribet, RSVP real-time, dan layanan Terima Beres via WhatsApp.",
+    images: [
+      {
+        url: "/images/brand/og-yumna.png",
+        width: 1200,
+        height: 630,
+        alt: "YUMNA — Platform Undangan Digital Sinematik & Multi-Kategori",
+      },
+    ],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "YUMNA — Platform Undangan Digital Sinematik & Multi-Kategori",
+    description:
+      "27+ template undangan digital eksklusif, editor interaktif, RSVP real-time, dan layanan Terima Beres via WhatsApp.",
+    images: ["/images/brand/og-yumna.png"],
+  },
 };
 
 export default function RootLayout({

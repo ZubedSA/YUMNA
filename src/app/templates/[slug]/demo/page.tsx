@@ -7,6 +7,7 @@ import {
 } from "@/modules/catalog/repository";
 import { getWhatsappConciergeSettings } from "@/modules/commerce/whatsapp-concierge";
 import { getTemplateSchemaBySlug } from "@/modules/templates/repository";
+import { withTemplateAssetVersion } from "@/modules/templates/asset-version";
 
 interface TemplateDemoPageProps {
   params: Promise<{ slug: string }>;
@@ -20,9 +21,31 @@ export async function generateMetadata({
   const template = await getTemplateBySlug(slug);
   if (!template) return { title: "Demo Template Tidak Ditemukan" };
 
+  const title = `Demo Sinematik ${template.name}`;
+  const description = `Pratinjau interaktif sinematik template undangan digital ${template.name} dari YUMNA.`;
+  const rawCover = template.demoData.coverImageUrl || template.thumbnailUrl || "";
+  const ogImage = rawCover
+    ? withTemplateAssetVersion(rawCover)
+    : "/images/brand/og-yumna.png";
+
   return {
-    title: `Demo Sinematik ${template.name}`,
-    description: `Pratinjau interaktif sinematik template undangan digital ${template.name} dari YUMNA.`,
+    title,
+    description,
+    openGraph: {
+      type: "website",
+      locale: "id_ID",
+      siteName: "YUMNA",
+      title,
+      description,
+      url: `/templates/${slug}/demo`,
+      images: [{ url: ogImage, alt: template.name }],
+    },
+    twitter: {
+      card: "summary_large_image",
+      title,
+      description,
+      images: [ogImage],
+    },
   };
 }
 

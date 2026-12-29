@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { YumnaLogo } from "@/components/brand/yumna-logo";
 
 const productLinks = [
   { href: "/categories", label: "Kategori Acara" },
@@ -20,14 +21,8 @@ export function SiteFooter() {
       <div className="mx-auto max-w-6xl px-4 py-14 sm:px-6">
         <div className="grid gap-10 md:grid-cols-4">
           <div className="md:col-span-2">
-            <Link
-              href="/"
-              className="inline-flex items-center gap-2 text-lg font-bold tracking-tight text-stone-900"
-            >
-              <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-stone-900 text-xs font-bold text-amber-300">
-                Y
-              </span>
-              <span>YUMNA</span>
+            <Link href="/" className="inline-flex items-center">
+              <YumnaLogo size={36} tone="light" />
             </Link>
             <p className="mt-4 max-w-md text-sm leading-relaxed text-stone-600">
               Platform undangan digital multi-kategori untuk membantu siapa pun

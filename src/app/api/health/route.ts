@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
+import { getActiveStorageBackend } from "@/lib/storage";
 
 export const dynamic = "force-dynamic";
 
@@ -22,6 +23,7 @@ export async function GET() {
       status: healthy ? "ok" : "degraded",
       service: "yumna-digital-invitation",
       database: dbStatus,
+      storage: getActiveStorageBackend(),
       latencyMs: Date.now() - startedAt,
       timestamp: new Date().toISOString(),
     },

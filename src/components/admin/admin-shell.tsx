@@ -17,6 +17,7 @@ import {
   Users,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { YumnaLogo } from "@/components/brand/yumna-logo";
 import { SignOutButton } from "@/components/auth/sign-out-button";
 
 const adminNav = [
@@ -48,14 +49,8 @@ export function AdminShell({
       <header className="sticky top-0 z-30 border-b border-stone-800 bg-[#14100d] text-stone-100">
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-3 sm:px-6">
           <div className="flex items-center gap-3">
-            <Link
-              href="/admin"
-              className="flex items-center gap-2 text-base font-bold tracking-tight text-white"
-            >
-              <span className="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-amber-400 text-xs font-bold text-stone-950">
-                Y
-              </span>
-              <span>YUMNA Admin</span>
+            <Link href="/admin" className="inline-flex items-center">
+              <YumnaLogo size={30} suffix="Admin" tone="dark" />
             </Link>
             {adminEmail && (
               <span className="hidden rounded-full border border-white/15 bg-white/5 px-2.5 py-0.5 text-[11px] text-stone-300 sm:inline">

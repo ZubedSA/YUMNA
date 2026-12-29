@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Menu, X } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { YumnaLogo } from "@/components/brand/yumna-logo";
 
 const navItems = [
   { href: "/", label: "Beranda" },
@@ -57,14 +58,8 @@ export function SiteHeader() {
   return (
     <header className="sticky top-0 z-40 border-b border-stone-200/80 bg-white/95 backdrop-blur">
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6">
-        <Link
-          href="/"
-          className="flex items-center gap-2 text-lg font-bold tracking-tight text-stone-900"
-        >
-          <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-stone-900 text-xs font-bold text-amber-300">
-            Y
-          </span>
-          <span>YUMNA</span>
+        <Link href="/" className="inline-flex items-center">
+          <YumnaLogo size={34} tone="light" />
         </Link>
 
         <nav className="hidden items-center gap-1 md:flex">
