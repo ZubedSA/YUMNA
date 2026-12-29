@@ -11,6 +11,7 @@ import {
   RotateCcw,
   Ruler,
 } from "lucide-react";
+import { withTemplateAssetVersion } from "../asset-version";
 import { getPhotoGuideline } from "../photo-guidelines";
 import { uploadImageToNeon } from "../upload-client";
 import {
@@ -134,7 +135,7 @@ export function SectionBackgroundControl({
             <div className="h-7 w-10 shrink-0 overflow-hidden rounded border border-stone-200 bg-stone-200">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
-                src={resolved.imageUrl}
+                src={withTemplateAssetVersion(resolved.imageUrl)}
                 alt={`Background ${section.label}`}
                 className="h-full w-full object-cover"
               />
@@ -170,7 +171,7 @@ export function SectionBackgroundControl({
           <div className="h-14 w-20 shrink-0 overflow-hidden rounded-lg border border-stone-200 bg-stone-200">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
-              src={resolved.imageUrl}
+              src={withTemplateAssetVersion(resolved.imageUrl)}
               alt={`Background ${section.label}`}
               className="h-full w-full object-cover"
             />

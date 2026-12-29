@@ -39,7 +39,7 @@ export async function generateMetadata({
   const description =
     template.description ??
     `Detail dan demo sinematik template undangan digital ${template.name}.`;
-  const rawCover = template.demoData.coverImageUrl || template.thumbnailUrl || "";
+  const rawCover = template.thumbnailUrl || template.demoData.coverImageUrl || "";
   const ogImage = rawCover
     ? withTemplateAssetVersion(rawCover)
     : "/images/brand/og-yumna.png";
@@ -82,7 +82,7 @@ export default async function TemplateDetailPage({
   const { demoData } = template;
   const startingPrice = getStartingPackagePrice(packages);
   const coverSrc = withTemplateAssetVersion(
-    demoData.coverImageUrl || template.thumbnailUrl || ""
+    template.thumbnailUrl || demoData.coverImageUrl || ""
   );
   const stageDark = demoData.stageDarkColor || "#18120e";
 

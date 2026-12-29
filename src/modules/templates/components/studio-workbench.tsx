@@ -39,6 +39,7 @@ import {
   mapInvitationDataToTemplate,
 } from "../mapper";
 import { getPhotoGuideline } from "../photo-guidelines";
+import { withTemplateAssetVersion } from "../asset-version";
 import { isValidMediaSource, validateInvitationData } from "../schema";
 import {
   AMBIENT_EFFECT_OPTIONS,
@@ -244,6 +245,9 @@ export function StudioWorkbench({
   const [previewDevice, setPreviewDevice] = useState<"mobile" | "wide">("mobile");
   const [previewStage, setPreviewStage] = useState<"cover" | "body">("body");
   const [motionReplayKey, setMotionReplayKey] = useState(0);
+  const [activePreviewSectionKey, setActivePreviewSectionKey] = useState<
+    string | null
+  >(null);
   const [showGuide, setShowGuide] = useState(false);
   const [showAllFields, setShowAllFields] = useState(false);
   const [showMicroLabels, setShowMicroLabels] = useState(false);
@@ -261,7 +265,47 @@ export function StudioWorkbench({
   const [validationChecked, setValidationChecked] = useState(false);
 
   const hasMountedRef = useRef(false);
+  const previewScrollRef = useRef<HTMLDivElement | null>(null);
   const ogGuideline = getPhotoGuideline("seo_og_image");
+
+  function handleFocusPreviewSection(sectionKey: string | null) {
+    if (!sectionKey) return;
+    setActivePreviewSectionKey(sectionKey);
+    const targetSec = activeSchema.sections.find(
+      (s) => s.sectionKey === sectionKey
+    );
+    if (targetSec?.componentKey === "cover") {
+      setPreviewStage("cover");
+    } else {
+      setPreviewStage("body");
+    }
+  }
+
+  useEffect(() => {
+    if (!activePreviewSectionKey) return;
+    if (
+      mobileView !== "preview" &&
+      typeof window !== "undefined" &&
+      window.innerWidth < 1024
+    ) {
+      return;
+    }
+    const timer = window.setTimeout(() => {
+      const container = previewScrollRef.current;
+      if (!container) return;
+      const target = container.querySelector<HTMLElement>(
+        `[data-yumna-sec="${activePreviewSectionKey}"]`
+      );
+      if (target) {
+        const containerRect = container.getBoundingClientRect();
+        const targetRect = target.getBoundingClientRect();
+        const nextTop =
+          container.scrollTop + (targetRect.top - containerRect.top) - 12;
+        container.scrollTo({ top: Math.max(0, nextTop), behavior: "smooth" });
+      }
+    }, 180);
+    return () => window.clearTimeout(timer);
+  }, [activePreviewSectionKey, mobileView, previewStage, motionReplayKey]);
 
   // Defer live preview updates so rapid typing in the editor stays silky smooth
   const deferredData = useDeferredValue(data);
@@ -1279,6 +1323,7 @@ export function StudioWorkbench({
                 onFieldChange={handleFieldChange}
                 onToggleSection={handleToggleSection}
                 onMoveSection={handleMoveSection}
+                onActiveSectionChange={handleFocusPreviewSection}
                 onUpdateSectionStyle={handleUpdateSectionStyle}
               />
 
@@ -2002,7 +2047,7 @@ export function StudioWorkbench({
                   {seoImageUrl && isValidMediaSource(seoImageUrl) && (
                     /* eslint-disable-next-line @next/next/no-img-element */
                     <img
-                      src={seoImageUrl}
+                      src={withTemplateAssetVersion(seoImageUrl)}
                       alt="Pratinjau kartu WhatsApp"
                       className="aspect-[1.91/1] w-full object-cover"
                     />
@@ -2056,7 +2101,14 @@ export function StudioWorkbench({
                 <div className="flex items-center gap-1 rounded-xl bg-stone-100 p-0.5">
                   <button
                     type="button"
-                    onClick={() => setPreviewStage("cover")}
+                    onClick={() => {
+                      setActivePreviewSectionKey(null);
+                      setPreviewStage("cover");
+                      previewScrollRef.current?.scrollTo({
+                        top: 0,
+                        behavior: "smooth",
+                      });
+                    }}
                     className={cn(
                       "inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-[11px] font-semibold transition",
                       previewStage === "cover"
@@ -2158,7 +2210,10 @@ export function StudioWorkbench({
                 </span>
               </div>
 
-              <div className="max-h-[70vh] overflow-y-auto luxury-scrollbar">
+              <div
+                ref={previewScrollRef}
+                className="max-h-[70vh] overflow-y-auto scroll-smooth luxury-scrollbar"
+              >
                 <TemplateRenderer
                   key={`${activeSchema.templateSlug}-${previewStage}-${motionReplayKey}`}
                   schema={activeSchema}

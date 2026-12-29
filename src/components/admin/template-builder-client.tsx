@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -11,15 +11,20 @@ import {
   Code2,
   Copy,
   Download,
+  ExternalLink,
+  Eye,
   FlaskConical,
   GitBranch,
   History,
   ImagePlus,
   Layers,
   Loader2,
+  MailOpen,
   Monitor,
   Palette,
+  PencilLine,
   Plus,
+  RotateCcw,
   Save,
   Settings,
   Smartphone,
@@ -32,6 +37,7 @@ import {
 import type { FieldType } from "@prisma/client";
 import { cn } from "@/lib/utils";
 import { getAllFieldTypes } from "@/modules/templates/field-registry";
+import { withTemplateAssetVersion } from "@/modules/templates/asset-version";
 import { getAllRegisteredSections } from "@/modules/templates/section-registry";
 import { buildCompleteStarterSection } from "@/modules/templates/theme-presets";
 import {
@@ -168,13 +174,57 @@ export function TemplateBuilderClient({
   const [previewDevice, setPreviewDevice] = useState<
     "mobile" | "tablet" | "desktop"
   >("mobile");
+  const [mobileView, setMobileView] = useState<"editor" | "preview">("editor");
+  const [previewOpened, setPreviewOpened] = useState(true);
+  const [previewReplayKey, setPreviewReplayKey] = useState(0);
+  const [activePreviewSectionKey, setActivePreviewSectionKey] = useState<
+    string | null
+  >(null);
   const [testDataMode, setTestDataMode] = useState(false);
   const [testDataOverrides, setTestDataOverrides] = useState<InvitationDataMap>(
     {}
   );
   const importJsonRef = useRef<HTMLInputElement | null>(null);
+  const previewScrollRef = useRef<HTMLDivElement | null>(null);
   const [feedback, setFeedback] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+
+  function handleFocusPreviewSection(sectionKey: string | null) {
+    if (!sectionKey) return;
+    setActivePreviewSectionKey(sectionKey);
+    const targetSec = sections.find((s) => s.sectionKey === sectionKey);
+    if (targetSec?.componentKey === "cover") {
+      setPreviewOpened(false);
+    } else {
+      setPreviewOpened(true);
+    }
+  }
+
+  useEffect(() => {
+    if (!activePreviewSectionKey) return;
+    if (
+      mobileView !== "preview" &&
+      typeof window !== "undefined" &&
+      window.innerWidth < 1024
+    ) {
+      return;
+    }
+    const timer = window.setTimeout(() => {
+      const container = previewScrollRef.current;
+      if (!container) return;
+      const target = container.querySelector<HTMLElement>(
+        `[data-yumna-sec="${activePreviewSectionKey}"]`
+      );
+      if (target) {
+        const containerRect = container.getBoundingClientRect();
+        const targetRect = target.getBoundingClientRect();
+        const nextTop =
+          container.scrollTop + (targetRect.top - containerRect.top) - 12;
+        container.scrollTo({ top: Math.max(0, nextTop), behavior: "smooth" });
+      }
+    }, 180);
+    return () => window.clearTimeout(timer);
+  }, [activePreviewSectionKey, mobileView, previewOpened, previewReplayKey]);
 
   const registeredSections = getAllRegisteredSections();
   const registeredFieldTypes = getAllFieldTypes();
@@ -535,7 +585,7 @@ export function TemplateBuilderClient({
   }
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 pb-24 lg:pb-0">
       {/* Top Action Header */}
       <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-stone-200 bg-white p-4 shadow-sm">
         <div className="flex items-center gap-3">
@@ -680,7 +730,12 @@ export function TemplateBuilderClient({
       {/* Main Split Builder + Live Preview */}
       <div className="grid gap-6 lg:grid-cols-12">
         {/* Left: Configuration Tabs (Simple Visual Mode vs Pro Mode) */}
-        <section className="space-y-4 lg:col-span-7">
+        <section
+          className={cn(
+            "min-w-0 space-y-4 lg:col-span-7",
+            mobileView !== "editor" && "hidden lg:block"
+          )}
+        >
           {editorMode === "simple" ? (
             <TemplateSimpleEditor
               name={name}
@@ -708,6 +763,7 @@ export function TemplateBuilderClient({
               onRemoveSection={handleRemoveSection}
               onUpdateSection={handleUpdateSection}
               onUpdateFieldDefault={handleUpdateFieldDefault}
+              onActiveSectionChange={handleFocusPreviewSection}
             />
           ) : (
             <>
@@ -852,7 +908,7 @@ export function TemplateBuilderClient({
                 <div className="mt-1.5 flex flex-wrap items-center gap-2">
                   {thumbnailUrl.trim() && (
                     <img
-                      src={thumbnailUrl.trim()}
+                      src={withTemplateAssetVersion(thumbnailUrl.trim())}
                       alt="Pratinjau thumbnail katalog"
                       className="h-12 w-10 shrink-0 rounded-md border border-stone-200 object-cover"
                     />
@@ -1370,9 +1426,11 @@ export function TemplateBuilderClient({
                     <div className="flex items-center justify-between gap-2 bg-stone-50 px-4 py-3">
                       <button
                         type="button"
-                        onClick={() =>
-                          setExpandedSectionKey(isOpen ? null : sec.sectionKey)
-                        }
+                        onClick={() => {
+                          const nextKey = isOpen ? null : sec.sectionKey;
+                          setExpandedSectionKey(nextKey);
+                          if (nextKey) handleFocusPreviewSection(nextKey);
+                        }}
                         className="flex-1 text-left"
                       >
                         <p className="text-xs font-bold text-stone-900">
@@ -1589,10 +1647,57 @@ export function TemplateBuilderClient({
         </section>
 
         {/* Right: Real-time TemplateRenderer Live Preview */}
-        <aside className="lg:col-span-5">
-          <div className="space-y-3 lg:sticky lg:top-28">
+        <aside
+          className={cn(
+            "min-w-0 lg:col-span-5",
+            mobileView !== "preview" && "hidden lg:block"
+          )}
+        >
+          <div className="space-y-2.5 lg:sticky lg:top-[116px]">
             <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-stone-200 bg-white px-3 py-2 shadow-sm">
+              {/* Sampul / Isi Quick Toggle */}
               <div className="flex items-center gap-1">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setActivePreviewSectionKey(null);
+                    setPreviewOpened(false);
+                    setPreviewReplayKey((k) => k + 1);
+                    previewScrollRef.current?.scrollTo({
+                      top: 0,
+                      behavior: "smooth",
+                    });
+                  }}
+                  className={cn(
+                    "inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-semibold transition",
+                    !previewOpened
+                      ? "bg-stone-900 text-amber-100"
+                      : "text-stone-600 hover:bg-stone-100"
+                  )}
+                >
+                  <MailOpen className="h-3 w-3" />
+                  Sampul
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setPreviewOpened(true);
+                    setPreviewReplayKey((k) => k + 1);
+                  }}
+                  className={cn(
+                    "inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-semibold transition",
+                    previewOpened
+                      ? "bg-stone-900 text-amber-100"
+                      : "text-stone-600 hover:bg-stone-100"
+                  )}
+                >
+                  <Eye className="h-3 w-3" />
+                  Isi
+                </button>
+              </div>
+
+              {/* Device Switcher (wide desktop only) */}
+              <div className="hidden items-center gap-1 xl:flex">
                 {(
                   [
                     { key: "mobile", label: "HP", icon: Smartphone },
@@ -1605,7 +1710,7 @@ export function TemplateBuilderClient({
                     type="button"
                     onClick={() => setPreviewDevice(key)}
                     className={cn(
-                      "inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-semibold transition",
+                      "inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-semibold transition",
                       previewDevice === key
                         ? "bg-stone-900 text-white"
                         : "text-stone-600 hover:bg-stone-100"
@@ -1617,19 +1722,43 @@ export function TemplateBuilderClient({
                 ))}
               </div>
 
-              <button
-                type="button"
-                onClick={() => setTestDataMode((prev) => !prev)}
-                className={cn(
-                  "inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-[11px] font-semibold transition",
-                  testDataMode
-                    ? "border-amber-400 bg-amber-50 text-amber-900"
-                    : "border-stone-200 bg-stone-50 text-stone-700 hover:bg-stone-100"
-                )}
-              >
-                <FlaskConical className="h-3 w-3" />
-                {testDataMode ? "Tutup Tes Data" : "Tes Isi Data"}
-              </button>
+              {/* Quick Actions */}
+              <div className="flex items-center gap-1">
+                <button
+                  type="button"
+                  onClick={() => setPreviewReplayKey((k) => k + 1)}
+                  title="Putar ulang animasi"
+                  className="inline-flex items-center gap-1 rounded-lg border border-amber-300 bg-amber-50 px-2 py-1 text-[11px] font-semibold text-amber-900 transition hover:bg-amber-100"
+                >
+                  <RotateCcw className="h-3 w-3" />
+                  <span className="hidden sm:inline">Animasi</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setTestDataMode((prev) => !prev)}
+                  className={cn(
+                    "inline-flex items-center gap-1 rounded-lg border px-2 py-1 text-[11px] font-semibold transition",
+                    testDataMode
+                      ? "border-amber-400 bg-amber-100 text-amber-950"
+                      : "border-stone-200 bg-stone-50 text-stone-700 hover:bg-stone-100"
+                  )}
+                >
+                  <FlaskConical className="h-3 w-3" />
+                  <span className="hidden sm:inline">
+                    {testDataMode ? "Tutup Tes" : "Tes Data"}
+                  </span>
+                </button>
+                <Link
+                  href={`/templates/${initialTemplate.slug}/demo`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  title="Buka demo layar penuh di tab baru"
+                  className="inline-flex items-center gap-1 rounded-lg border border-stone-200 bg-white px-2 py-1 text-[11px] font-semibold text-stone-700 transition hover:bg-stone-100"
+                >
+                  <ExternalLink className="h-3 w-3" />
+                  <span className="hidden sm:inline">Demo</span>
+                </Link>
+              </div>
             </div>
 
             {testDataMode && (
@@ -1684,19 +1813,71 @@ export function TemplateBuilderClient({
                   {designConfig.layoutPreset ?? "velvet_majesty"}
                 </span>
               </div>
-              <div className="max-h-[76vh] overflow-y-auto">
+              <div
+                ref={previewScrollRef}
+                className="max-h-[calc(100vh-220px)] overflow-y-auto scroll-smooth lg:max-h-[calc(100vh-230px)]"
+              >
                 <TemplateRenderer
+                  key={`admin-preview-${previewOpened ? "open" : "cover"}-${previewReplayKey}`}
                   schema={livePreviewSchema}
                   data={previewData}
                   sectionStates={previewSections}
                   themeConfig={designConfig}
                   guestName="Bapak Fulan"
                   mode="studio"
+                  initialOpened={previewOpened}
                 />
               </div>
             </div>
           </div>
         </aside>
+      </div>
+
+      {/* Sticky Mobile Bottom Bar: 1-tap Edit <-> Preview + Simpan */}
+      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-stone-200 bg-white/95 px-3 py-2.5 shadow-[0_-8px_24px_rgba(0,0,0,0.08)] backdrop-blur-md lg:hidden">
+        <div className="mx-auto flex max-w-lg items-center gap-2">
+          <div className="grid flex-1 grid-cols-2 gap-1 rounded-xl bg-stone-100 p-1">
+            <button
+              type="button"
+              onClick={() => setMobileView("editor")}
+              className={cn(
+                "inline-flex items-center justify-center gap-1.5 rounded-lg py-2 text-xs font-semibold transition",
+                mobileView === "editor"
+                  ? "bg-white text-stone-900 shadow-sm"
+                  : "text-stone-600"
+              )}
+            >
+              <PencilLine className="h-3.5 w-3.5" />
+              Edit
+            </button>
+            <button
+              type="button"
+              onClick={() => setMobileView("preview")}
+              className={cn(
+                "inline-flex items-center justify-center gap-1.5 rounded-lg py-2 text-xs font-semibold transition",
+                mobileView === "preview"
+                  ? "bg-white text-stone-900 shadow-sm"
+                  : "text-stone-600"
+              )}
+            >
+              <Eye className="h-3.5 w-3.5" />
+              Preview
+            </button>
+          </div>
+          <button
+            type="button"
+            disabled={saving}
+            onClick={() => handleSave(false)}
+            className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-xl bg-stone-900 px-4 py-2.5 text-xs font-semibold text-amber-100 shadow-sm transition hover:bg-stone-800 disabled:opacity-60"
+          >
+            {saving ? (
+              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+            ) : (
+              <Save className="h-3.5 w-3.5" />
+            )}
+            Simpan
+          </button>
+        </div>
       </div>
     </div>
   );

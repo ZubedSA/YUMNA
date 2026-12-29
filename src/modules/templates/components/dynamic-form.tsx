@@ -38,6 +38,7 @@ interface DynamicFormProps {
     sectionKey: string,
     nextStyle: SectionStyleConfig | undefined
   ) => void;
+  onActiveSectionChange?: (sectionKey: string | null) => void;
 }
 
 export function DynamicForm({
@@ -52,6 +53,7 @@ export function DynamicForm({
   onToggleSection,
   onMoveSection,
   onUpdateSectionStyle,
+  onActiveSectionChange,
 }: DynamicFormProps) {
   const fullControl = isAdminPreview || showAllFields;
   const allowReorder =
@@ -121,6 +123,7 @@ export function DynamicForm({
   function handleSelectSection(sectionKey: string | null) {
     hasInteractedRef.current = true;
     setExpandedKey(sectionKey);
+    if (sectionKey) onActiveSectionChange?.(sectionKey);
   }
 
   function toggleStylePanel(sectionKey: string) {

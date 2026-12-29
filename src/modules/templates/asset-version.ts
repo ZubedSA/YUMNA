@@ -11,3 +11,29 @@ export function withTemplateAssetVersion(url: string): string {
   }
   return `${url}?v=${TEMPLATE_ASSET_VERSION}`;
 }
+
+/**
+ * Shared focal point positioning for landscape category cards so portrait photos
+ * keep faces and main subjects cleanly framed on both mobile and desktop.
+ */
+export function getCategoryCardObjectPosition(categorySlug: string): string {
+  switch (categorySlug) {
+    case "pernikahan":
+      return "object-[center_36%]";
+    case "ulang-tahun":
+    case "lamaran-tunangan":
+      return "object-[center_28%]";
+    case "pengajian":
+    case "aqiqah":
+    case "acara-keluarga":
+      return "object-center";
+    case "khitanan":
+      return "object-[center_24%]";
+    case "wisuda":
+      return "object-[center_30%]";
+    case "baby-shower":
+      return "object-[center_42%]";
+    default:
+      return "object-[center_32%]";
+  }
+}

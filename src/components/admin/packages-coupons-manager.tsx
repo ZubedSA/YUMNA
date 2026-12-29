@@ -237,64 +237,116 @@ export function PackagesCouponsManager({
           </button>
         </form>
 
-        <div className="overflow-hidden rounded-2xl border border-stone-200 bg-white">
-          <table className="w-full text-left text-xs">
-            <thead className="border-b border-stone-200 bg-stone-50 text-stone-500">
-              <tr>
-                <th className="px-4 py-3 font-semibold">Kode</th>
-                <th className="px-4 py-3 font-semibold">Diskon</th>
-                <th className="px-4 py-3 font-semibold">Terpakai</th>
-                <th className="px-4 py-3 font-semibold">Status</th>
-                <th className="px-4 py-3 text-right font-semibold">Aksi</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-stone-200">
-              {coupons.length === 0 ? (
+        {/* Mobile Coupon Cards */}
+        <div className="space-y-2.5 md:hidden">
+          {coupons.length === 0 ? (
+            <div className="rounded-2xl border border-stone-200 bg-white px-4 py-6 text-center text-xs text-stone-500">
+              Belum ada kupon promo.
+            </div>
+          ) : (
+            coupons.map((c) => (
+              <div
+                key={c.id}
+                className="space-y-2 rounded-2xl border border-stone-200 bg-white p-4 text-xs shadow-xs"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-mono text-sm font-bold text-stone-900">
+                    {c.code}
+                  </span>
+                  <span
+                    className={`rounded-full px-2.5 py-0.5 text-[10px] font-semibold ${
+                      c.isActive
+                        ? "bg-emerald-100 text-emerald-800"
+                        : "bg-stone-200 text-stone-700"
+                    }`}
+                  >
+                    {c.isActive ? "Aktif" : "Nonaktif"}
+                  </span>
+                </div>
+                <div className="flex items-center justify-between text-stone-600">
+                  <span className="font-semibold text-amber-800">
+                    {c.discountType === "PERCENTAGE"
+                      ? `Diskon ${c.discountValue}%`
+                      : `Potongan ${formatRupiah(c.discountValue)}`}
+                  </span>
+                  <span>
+                    Terpakai: {c.usedCount}
+                    {c.usageLimit ? ` / ${c.usageLimit}` : ""}
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => handleToggleCoupon(c)}
+                  className="w-full rounded-lg border border-stone-300 px-3 py-2 text-xs font-semibold text-stone-800 hover:bg-stone-50"
+                >
+                  {c.isActive ? "Nonaktifkan Kupon" : "Aktifkan Kupon"}
+                </button>
+              </div>
+            ))
+          )}
+        </div>
+
+        {/* Desktop Coupon Table */}
+        <div className="hidden overflow-hidden rounded-2xl border border-stone-200 bg-white md:block">
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-xs">
+              <thead className="border-b border-stone-200 bg-stone-50 text-stone-500">
                 <tr>
-                  <td colSpan={5} className="px-4 py-6 text-center text-stone-500">
-                    Belum ada kupon promo.
-                  </td>
+                  <th className="px-4 py-3 font-semibold">Kode</th>
+                  <th className="px-4 py-3 font-semibold">Diskon</th>
+                  <th className="px-4 py-3 font-semibold">Terpakai</th>
+                  <th className="px-4 py-3 font-semibold">Status</th>
+                  <th className="px-4 py-3 text-right font-semibold">Aksi</th>
                 </tr>
-              ) : (
-                coupons.map((c) => (
-                  <tr key={c.id}>
-                    <td className="px-4 py-3 font-mono font-bold text-stone-900">
-                      {c.code}
-                    </td>
-                    <td className="px-4 py-3">
-                      {c.discountType === "PERCENTAGE"
-                        ? `${c.discountValue}%`
-                        : formatRupiah(c.discountValue)}
-                    </td>
-                    <td className="px-4 py-3">
-                      {c.usedCount}
-                      {c.usageLimit ? ` / ${c.usageLimit}` : ""}
-                    </td>
-                    <td className="px-4 py-3">
-                      <span
-                        className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
-                          c.isActive
-                            ? "bg-emerald-100 text-emerald-800"
-                            : "bg-stone-200 text-stone-700"
-                        }`}
-                      >
-                        {c.isActive ? "Aktif" : "Nonaktif"}
-                      </span>
-                    </td>
-                    <td className="px-4 py-3 text-right">
-                      <button
-                        type="button"
-                        onClick={() => handleToggleCoupon(c)}
-                        className="rounded-lg border border-stone-300 px-3 py-1 text-[11px] font-medium hover:bg-stone-50"
-                      >
-                        {c.isActive ? "Nonaktifkan" : "Aktifkan"}
-                      </button>
+              </thead>
+              <tbody className="divide-y divide-stone-200">
+                {coupons.length === 0 ? (
+                  <tr>
+                    <td colSpan={5} className="px-4 py-6 text-center text-stone-500">
+                      Belum ada kupon promo.
                     </td>
                   </tr>
-                ))
-              )}
-            </tbody>
-          </table>
+                ) : (
+                  coupons.map((c) => (
+                    <tr key={c.id}>
+                      <td className="px-4 py-3 font-mono font-bold text-stone-900">
+                        {c.code}
+                      </td>
+                      <td className="px-4 py-3">
+                        {c.discountType === "PERCENTAGE"
+                          ? `${c.discountValue}%`
+                          : formatRupiah(c.discountValue)}
+                      </td>
+                      <td className="px-4 py-3">
+                        {c.usedCount}
+                        {c.usageLimit ? ` / ${c.usageLimit}` : ""}
+                      </td>
+                      <td className="px-4 py-3">
+                        <span
+                          className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
+                            c.isActive
+                              ? "bg-emerald-100 text-emerald-800"
+                              : "bg-stone-200 text-stone-700"
+                          }`}
+                        >
+                          {c.isActive ? "Aktif" : "Nonaktif"}
+                        </span>
+                      </td>
+                      <td className="px-4 py-3 text-right">
+                        <button
+                          type="button"
+                          onClick={() => handleToggleCoupon(c)}
+                          className="rounded-lg border border-stone-300 px-3 py-1 text-[11px] font-medium hover:bg-stone-50"
+                        >
+                          {c.isActive ? "Nonaktifkan" : "Aktifkan"}
+                        </button>
+                      </td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+          </div>
         </div>
       </section>
     </div>

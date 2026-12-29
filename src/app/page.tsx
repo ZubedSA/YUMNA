@@ -20,7 +20,10 @@ import { TemplateCard } from "@/components/catalog/template-card";
 import { PricingCards } from "@/components/public/pricing-cards";
 import { FaqAccordion } from "@/components/public/faq-accordion";
 import { MonogramCrest } from "@/components/ornaments/luxury-ornaments";
-import { withTemplateAssetVersion } from "@/modules/templates/asset-version";
+import {
+  getCategoryCardObjectPosition,
+  withTemplateAssetVersion,
+} from "@/modules/templates/asset-version";
 import {
   getActiveCategories,
   getActiveFaqs,
@@ -305,11 +308,11 @@ export default async function HomePage() {
                   {cat.imageUrl && (
                     /* eslint-disable-next-line @next/next/no-img-element */
                     <img
-                      src={cat.imageUrl}
+                      src={withTemplateAssetVersion(cat.imageUrl)}
                       alt={cat.name}
                       loading="lazy"
                       decoding="async"
-                      className="absolute inset-0 h-full w-full object-cover object-top transition duration-700 group-hover:scale-105"
+                      className={`absolute inset-0 h-full w-full object-cover ${getCategoryCardObjectPosition(cat.slug)} transition duration-700 group-hover:scale-105`}
                     />
                   )}
                   <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/35 to-black/10" />

@@ -6,6 +6,7 @@ import { db, withDbRetry } from "@/lib/db";
 import { getInvitationEntitlements } from "@/modules/commerce/entitlements";
 import { buildInitialInvitationData, buildInitialSectionStates } from "@/modules/templates/mapper";
 import { getTemplateSchemaBySlug } from "@/modules/templates/repository";
+import { withTemplateAssetVersion } from "@/modules/templates/asset-version";
 import {
   TemplateRenderer,
   type WishEntry,
@@ -65,7 +66,7 @@ export async function generateMetadata({
   const resolvedOgImage = invitation.seoImageUrl
     ? invitation.seoImageUrl.startsWith("http")
       ? invitation.seoImageUrl
-      : `${appUrl}${invitation.seoImageUrl}`
+      : `${appUrl}${withTemplateAssetVersion(invitation.seoImageUrl)}`
     : `${appUrl}/images/brand/og-yumna.png`;
 
   return {

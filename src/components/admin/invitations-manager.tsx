@@ -192,7 +192,164 @@ export function InvitationsManager({
         </button>
       </div>
 
-      <div className="overflow-x-auto rounded-2xl border border-stone-200 bg-white">
+      {/* Mobile Card List */}
+      <div className="space-y-3 md:hidden">
+        {visibleInvitations.length === 0 ? (
+          <div className="rounded-2xl border border-stone-200 bg-white px-4 py-8 text-center text-xs text-stone-500">
+            Tidak ada undangan pada filter ini.
+          </div>
+        ) : (
+          visibleInvitations.map((inv) => (
+            <div
+              key={inv.id}
+              className={`space-y-2.5 rounded-2xl border p-4 text-xs shadow-xs ${
+                inv.status === "READY"
+                  ? "border-amber-200 bg-amber-50/50"
+                  : "border-stone-200 bg-white"
+              }`}
+            >
+              <div className="flex items-start justify-between gap-2">
+                <div className="min-w-0">
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <p className="truncate text-sm font-bold text-stone-900">
+                      {inv.title}
+                    </p>
+                    {inv.clientOrder && (
+                      <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-semibold text-emerald-800">
+                        <MessageCircle className="h-2.5 w-2.5" />
+                        WA Klien
+                      </span>
+                    )}
+                  </div>
+                  <p className="truncate font-mono text-[11px] text-stone-500">
+                    /{inv.slug}
+                  </p>
+                </div>
+                <span
+                  className={`shrink-0 rounded-full px-2.5 py-0.5 text-[10px] font-semibold ${
+                    inv.status === "READY"
+                      ? "bg-amber-100 text-amber-900"
+                      : inv.status === "PUBLISHED"
+                        ? "bg-emerald-100 text-emerald-800"
+                        : inv.status === "SUSPENDED"
+                          ? "bg-red-100 text-red-700"
+                          : "bg-stone-100 text-stone-700"
+                  }`}
+                >
+                  {inv.status === "READY" ? "Menunggu" : inv.status}
+                </span>
+              </div>
+
+              <div className="space-y-0.5 text-stone-600">
+                <p>
+                  <span className="text-stone-400">Template:</span>{" "}
+                  <span className="font-medium text-stone-800">
+                    {inv.templateName} ({inv.categoryName})
+                  </span>
+                </p>
+                {inv.clientOrder ? (
+                  <p>
+                    <span className="text-stone-400">Klien:</span>{" "}
+                    <span className="font-medium text-stone-800">
+                      {inv.clientOrder.clientName || "Klien WhatsApp"}
+                    </span>
+                    {inv.clientOrder.clientWhatsapp && (
+                      <>
+                        {" "}&middot;{" "}
+                        <a
+                          href={`https://wa.me/${normalizeWhatsappNumber(inv.clientOrder.clientWhatsapp)}`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="text-emerald-700 underline"
+                        >
+                          {inv.clientOrder.clientWhatsapp}
+                        </a>
+                      </>
+                    )}
+                  </p>
+                ) : (
+                  <p className="break-all">
+                    <span className="text-stone-400">Pemilik:</span>{" "}
+                    {inv.ownerEmail}
+                  </p>
+                )}
+                {inv.expiresAt && (
+                  <p className="text-[11px] text-stone-500">
+                    Exp:{" "}
+                    {new Date(inv.expiresAt).toLocaleDateString("id-ID", {
+                      day: "numeric",
+                      month: "short",
+                      year: "numeric",
+                    })}
+                  </p>
+                )}
+              </div>
+
+              <div className="flex flex-wrap items-center gap-1.5 border-t border-stone-100 pt-3">
+                <Link
+                  href={`/studio?id=${inv.id}`}
+                  className="inline-flex flex-1 items-center justify-center gap-1 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-[11px] font-semibold text-amber-900 hover:bg-amber-100"
+                >
+                  <Pencil className="h-3.5 w-3.5" />
+                  Edit Studio
+                </Link>
+                <Link
+                  href={`/${inv.slug}`}
+                  target="_blank"
+                  className="inline-flex items-center justify-center gap-1 rounded-lg border border-stone-300 bg-white px-3 py-2 text-[11px] font-semibold text-stone-700 hover:bg-stone-50"
+                >
+                  <ExternalLink className="h-3.5 w-3.5" />
+                  Lihat
+                </Link>
+                {inv.status === "READY" ? (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => updateStatus(inv.id, "PUBLISHED")}
+                      className="w-full rounded-lg bg-emerald-700 px-3 py-2 text-[11px] font-semibold text-white hover:bg-emerald-800"
+                    >
+                      Setujui &amp; Terbitkan
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const note = window.prompt(
+                          "Catatan revisi untuk pelanggan (opsional):",
+                          "Mohon selesaikan pembayaran/periksa kembali data undangan."
+                        );
+                        if (note === null) return;
+                        updateStatus(inv.id, "DRAFT", note);
+                      }}
+                      className="w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-[11px] font-semibold text-stone-700 hover:bg-stone-100"
+                    >
+                      Minta Revisi
+                    </button>
+                  </>
+                ) : inv.status !== "SUSPENDED" ? (
+                  <button
+                    type="button"
+                    onClick={() => updateStatus(inv.id, "SUSPENDED")}
+                    className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-[11px] font-semibold text-red-700 hover:bg-red-100"
+                  >
+                    Tangguhkan
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => updateStatus(inv.id, "PUBLISHED")}
+                    className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-[11px] font-semibold text-emerald-700 hover:bg-emerald-100"
+                  >
+                    Aktifkan
+                  </button>
+                )}
+              </div>
+            </div>
+          ))
+        )}
+      </div>
+
+      {/* Desktop Table */}
+      <div className="hidden overflow-x-auto rounded-2xl border border-stone-200 bg-white md:block">
         <table className="w-full text-left text-xs">
           <thead className="border-b border-stone-200 bg-stone-50 text-stone-500">
             <tr>

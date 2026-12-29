@@ -28,6 +28,7 @@ import { getAllRegisteredSections } from "@/modules/templates/section-registry";
 import { DynamicFieldInput } from "@/modules/templates/components/dynamic-field-input";
 import { SectionStyleEditor } from "@/components/admin/section-style-editor";
 import { uploadImageToNeon } from "@/modules/templates/upload-client";
+import { withTemplateAssetVersion } from "@/modules/templates/asset-version";
 import type {
   FieldValue,
   SectionComponentKey,
@@ -68,6 +69,7 @@ interface TemplateSimpleEditorProps {
     fieldKey: string,
     value: FieldValue
   ) => void;
+  onActiveSectionChange?: (sectionKey: string | null) => void;
 }
 
 export function TemplateSimpleEditor({
@@ -96,6 +98,7 @@ export function TemplateSimpleEditor({
   onRemoveSection,
   onUpdateSection,
   onUpdateFieldDefault,
+  onActiveSectionChange,
 }: TemplateSimpleEditorProps) {
   const [simpleTab, setSimpleTab] = useState<"theme" | "content" | "info">(
     "theme"
@@ -443,9 +446,11 @@ export function TemplateSimpleEditor({
                 <div className="flex items-center justify-between gap-2 bg-stone-50/80 px-4 py-3">
                   <button
                     type="button"
-                    onClick={() =>
-                      setOpenSectionKey(isOpen ? null : sec.sectionKey)
-                    }
+                    onClick={() => {
+                      const nextKey = isOpen ? null : sec.sectionKey;
+                      setOpenSectionKey(nextKey);
+                      if (nextKey) onActiveSectionChange?.(nextKey);
+                    }}
                     className="flex flex-1 items-center gap-2 text-left"
                   >
                     <ChevronDown
@@ -692,7 +697,7 @@ export function TemplateSimpleEditor({
             <div className="mt-1.5 flex flex-wrap items-center gap-2">
               {thumbnailUrl.trim() && (
                 <img
-                  src={thumbnailUrl.trim()}
+                  src={withTemplateAssetVersion(thumbnailUrl.trim())}
                   alt="Pratinjau thumbnail katalog"
                   className="h-12 w-10 shrink-0 rounded-lg border border-stone-200 object-cover"
                 />

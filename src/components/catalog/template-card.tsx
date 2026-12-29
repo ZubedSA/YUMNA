@@ -13,7 +13,7 @@ interface TemplateCardProps {
 export function TemplateCard({ template, startingPrice }: TemplateCardProps) {
   const { demoData } = template;
   const coverSrc = withTemplateAssetVersion(
-    demoData.coverImageUrl || template.thumbnailUrl || ""
+    template.thumbnailUrl || demoData.coverImageUrl || ""
   );
   const darkStage = demoData.stageDarkColor || "#18120e";
 

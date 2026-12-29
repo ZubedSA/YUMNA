@@ -91,7 +91,7 @@ const fetchActiveCategoriesCached = unstable_cache(
         name: row.name,
         slug: row.slug,
         description: row.description ?? fallbackCat?.description ?? null,
-        imageUrl: row.imageUrl ?? fallbackCat?.imageUrl ?? null,
+        imageUrl: row.imageUrl?.trim() || fallbackCat?.imageUrl || null,
         sortOrder: row.sortOrder,
         templateCount: row._count.templates,
         accentColor: fallbackCat?.accentColor ?? getAccentForSlug(row.slug),
@@ -155,7 +155,7 @@ const fetchActiveTemplatesCached = unstable_cache(
         name: row.name,
         slug: row.slug,
         description: row.description,
-        thumbnailUrl: row.thumbnailUrl ?? fallbackMatch?.thumbnailUrl ?? null,
+        thumbnailUrl: row.thumbnailUrl?.trim() || fallbackMatch?.thumbnailUrl || null,
         basePrice: row.basePrice,
         isFeatured: row.isFeatured,
         viewCount: row.viewCount,
@@ -176,7 +176,8 @@ const fetchActiveTemplatesCached = unstable_cache(
                 ...(fallbackMatch?.demoData ?? {}),
                 ...demoConfig,
                 coverImageUrl:
-                  demoConfig.coverImageUrl ??
+                  row.thumbnailUrl?.trim() ||
+                  demoConfig.coverImageUrl?.trim() ||
                   fallbackMatch?.demoData.coverImageUrl,
                 styleLabel:
                   demoConfig.styleLabel ?? fallbackMatch?.demoData.styleLabel,

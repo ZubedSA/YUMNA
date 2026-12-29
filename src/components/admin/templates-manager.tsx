@@ -431,102 +431,192 @@ export function TemplatesManager({
         </div>
       )}
 
-      <div className="overflow-hidden rounded-2xl border border-stone-200 bg-white">
-        <table className="w-full text-left text-xs">
-          <thead className="border-b border-stone-200 bg-stone-50 text-stone-500">
-            <tr>
-              <th className="px-4 py-3 font-semibold">Template</th>
-              <th className="px-4 py-3 font-semibold">Kategori</th>
-              <th className="px-4 py-3 font-semibold">Harga</th>
-              <th className="px-4 py-3 font-semibold">Versi</th>
-              <th className="px-4 py-3 font-semibold">Unggulan</th>
-              <th className="px-4 py-3 font-semibold">Status</th>
-              <th className="px-4 py-3 text-right font-semibold">Builder</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-stone-200">
-            {templates.map((tpl) => (
-              <tr key={tpl.id} className="hover:bg-stone-50/70">
-                <td className="px-4 py-3">
-                  <p className="font-semibold text-stone-900">{tpl.name}</p>
-                  <p className="font-mono text-[11px] text-stone-500">
-                    /{tpl.slug}
-                  </p>
-                </td>
-                <td className="px-4 py-3 text-stone-700">{tpl.categoryName}</td>
-                <td className="px-4 py-3 text-stone-600">
-                  <Link
-                    href="/admin/packages"
-                    className="rounded-full bg-stone-100 px-2.5 py-1 text-[11px] font-medium text-stone-700 hover:bg-amber-50 hover:text-amber-900"
-                  >
-                    Sesuai Paket
-                  </Link>
-                </td>
-                <td className="px-4 py-3 font-mono text-stone-600">
-                  v{tpl.latestVersion}
-                </td>
-                <td className="px-4 py-3">
-                  <button
-                    type="button"
-                    disabled={savingId === tpl.id}
-                    onClick={() =>
-                      patchTemplate(tpl.id, { isFeatured: !tpl.isFeatured })
-                    }
-                    className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-semibold ${
-                      tpl.isFeatured
-                        ? "bg-amber-100 text-amber-800"
-                        : "bg-stone-100 text-stone-500"
-                    }`}
-                  >
-                    <Sparkles className="h-3 w-3" />
-                    {tpl.isFeatured ? "Unggulan" : "Reguler"}
-                  </button>
-                </td>
-                <td className="px-4 py-3">
-                  <select
-                    value={tpl.status}
-                    disabled={savingId === tpl.id}
-                    onChange={(e) =>
-                      patchTemplate(tpl.id, {
-                        status: e.target.value as TemplateRow["status"],
-                      })
-                    }
-                    className="rounded-lg border border-stone-300 bg-white px-2.5 py-1 text-xs font-medium"
-                  >
-                    <option value="ACTIVE">ACTIVE</option>
-                    <option value="INACTIVE">INACTIVE</option>
-                    <option value="DRAFT">DRAFT</option>
-                  </select>
-                </td>
-                <td className="px-4 py-3 text-right">
-                  <div className="inline-flex items-center gap-1.5">
+      {/* Mobile Card List */}
+      <div className="space-y-3 md:hidden">
+        {templates.map((tpl) => (
+          <div
+            key={tpl.id}
+            className="space-y-3 rounded-2xl border border-stone-200 bg-white p-4 text-xs shadow-xs"
+          >
+            <div className="flex items-start justify-between gap-2">
+              <div className="min-w-0">
+                <p className="truncate text-sm font-bold text-stone-900">
+                  {tpl.name}
+                </p>
+                <p className="truncate font-mono text-[11px] text-stone-500">
+                  /{tpl.slug} &middot; v{tpl.latestVersion}
+                </p>
+              </div>
+              <button
+                type="button"
+                disabled={savingId === tpl.id}
+                onClick={() =>
+                  patchTemplate(tpl.id, { isFeatured: !tpl.isFeatured })
+                }
+                className={`inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-1 text-[10px] font-semibold ${
+                  tpl.isFeatured
+                    ? "bg-amber-100 text-amber-800"
+                    : "bg-stone-100 text-stone-500"
+                }`}
+              >
+                <Sparkles className="h-3 w-3" />
+                {tpl.isFeatured ? "Unggulan" : "Reguler"}
+              </button>
+            </div>
+
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center gap-1.5">
+                <span className="rounded-full bg-stone-100 px-2.5 py-1 text-[11px] font-medium text-stone-700">
+                  {tpl.categoryName}
+                </span>
+                <Link
+                  href="/admin/packages"
+                  className="rounded-full bg-amber-50 px-2.5 py-1 text-[11px] font-medium text-amber-900"
+                >
+                  Sesuai Paket
+                </Link>
+              </div>
+              <select
+                value={tpl.status}
+                disabled={savingId === tpl.id}
+                onChange={(e) =>
+                  patchTemplate(tpl.id, {
+                    status: e.target.value as TemplateRow["status"],
+                  })
+                }
+                className="rounded-lg border border-stone-300 bg-white px-2.5 py-1 text-xs font-medium"
+              >
+                <option value="ACTIVE">ACTIVE</option>
+                <option value="INACTIVE">INACTIVE</option>
+                <option value="DRAFT">DRAFT</option>
+              </select>
+            </div>
+
+            <div className="flex items-center gap-2 border-t border-stone-100 pt-3">
+              <button
+                type="button"
+                disabled={cloningId === tpl.id}
+                onClick={() => handleCloneTemplate(tpl.id)}
+                className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg border border-stone-300 bg-white px-3 py-2 text-xs font-semibold text-stone-700 hover:bg-stone-50 disabled:opacity-60"
+              >
+                {cloningId === tpl.id ? (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                ) : (
+                  <Copy className="h-3.5 w-3.5" />
+                )}
+                Duplikat
+              </button>
+              <Link
+                href={`/admin/templates/${tpl.id}`}
+                className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg bg-stone-900 px-3 py-2 text-xs font-semibold text-amber-100 hover:bg-stone-800"
+              >
+                <Wrench className="h-3.5 w-3.5" />
+                Buka Builder
+              </Link>
+            </div>
+          </div>
+        ))}
+      </div>
+
+      {/* Desktop Table */}
+      <div className="hidden overflow-hidden rounded-2xl border border-stone-200 bg-white md:block">
+        <div className="overflow-x-auto">
+          <table className="w-full text-left text-xs">
+            <thead className="border-b border-stone-200 bg-stone-50 text-stone-500">
+              <tr>
+                <th className="px-4 py-3 font-semibold">Template</th>
+                <th className="px-4 py-3 font-semibold">Kategori</th>
+                <th className="px-4 py-3 font-semibold">Harga</th>
+                <th className="px-4 py-3 font-semibold">Versi</th>
+                <th className="px-4 py-3 font-semibold">Unggulan</th>
+                <th className="px-4 py-3 font-semibold">Status</th>
+                <th className="px-4 py-3 text-right font-semibold">Builder</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-stone-200">
+              {templates.map((tpl) => (
+                <tr key={tpl.id} className="hover:bg-stone-50/70">
+                  <td className="px-4 py-3">
+                    <p className="font-semibold text-stone-900">{tpl.name}</p>
+                    <p className="font-mono text-[11px] text-stone-500">
+                      /{tpl.slug}
+                    </p>
+                  </td>
+                  <td className="px-4 py-3 text-stone-700">{tpl.categoryName}</td>
+                  <td className="px-4 py-3 text-stone-600">
+                    <Link
+                      href="/admin/packages"
+                      className="rounded-full bg-stone-100 px-2.5 py-1 text-[11px] font-medium text-stone-700 hover:bg-amber-50 hover:text-amber-900"
+                    >
+                      Sesuai Paket
+                    </Link>
+                  </td>
+                  <td className="px-4 py-3 font-mono text-stone-600">
+                    v{tpl.latestVersion}
+                  </td>
+                  <td className="px-4 py-3">
                     <button
                       type="button"
-                      disabled={cloningId === tpl.id}
-                      onClick={() => handleCloneTemplate(tpl.id)}
-                      title="Duplikat template ini menjadi varian baru"
-                      className="inline-flex items-center gap-1 rounded-lg border border-stone-300 bg-white px-2.5 py-1.5 text-[11px] font-semibold text-stone-700 hover:bg-stone-50 disabled:opacity-60"
+                      disabled={savingId === tpl.id}
+                      onClick={() =>
+                        patchTemplate(tpl.id, { isFeatured: !tpl.isFeatured })
+                      }
+                      className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-semibold ${
+                        tpl.isFeatured
+                          ? "bg-amber-100 text-amber-800"
+                          : "bg-stone-100 text-stone-500"
+                      }`}
                     >
-                      {cloningId === tpl.id ? (
-                        <Loader2 className="h-3 w-3 animate-spin" />
-                      ) : (
-                        <Copy className="h-3 w-3" />
-                      )}
-                      Duplikat
+                      <Sparkles className="h-3 w-3" />
+                      {tpl.isFeatured ? "Unggulan" : "Reguler"}
                     </button>
-                    <Link
-                      href={`/admin/templates/${tpl.id}`}
-                      className="inline-flex items-center gap-1.5 rounded-lg bg-stone-900 px-3 py-1.5 text-[11px] font-semibold text-amber-100 hover:bg-stone-800"
+                  </td>
+                  <td className="px-4 py-3">
+                    <select
+                      value={tpl.status}
+                      disabled={savingId === tpl.id}
+                      onChange={(e) =>
+                        patchTemplate(tpl.id, {
+                          status: e.target.value as TemplateRow["status"],
+                        })
+                      }
+                      className="rounded-lg border border-stone-300 bg-white px-2.5 py-1 text-xs font-medium"
                     >
-                      <Wrench className="h-3 w-3" />
-                      Buka Builder
-                    </Link>
-                  </div>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+                      <option value="ACTIVE">ACTIVE</option>
+                      <option value="INACTIVE">INACTIVE</option>
+                      <option value="DRAFT">DRAFT</option>
+                    </select>
+                  </td>
+                  <td className="px-4 py-3 text-right">
+                    <div className="inline-flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        disabled={cloningId === tpl.id}
+                        onClick={() => handleCloneTemplate(tpl.id)}
+                        title="Duplikat template ini menjadi varian baru"
+                        className="inline-flex items-center gap-1 rounded-lg border border-stone-300 bg-white px-2.5 py-1.5 text-[11px] font-semibold text-stone-700 hover:bg-stone-50 disabled:opacity-60"
+                      >
+                        {cloningId === tpl.id ? (
+                          <Loader2 className="h-3 w-3 animate-spin" />
+                        ) : (
+                          <Copy className="h-3 w-3" />
+                        )}
+                        Duplikat
+                      </button>
+                      <Link
+                        href={`/admin/templates/${tpl.id}`}
+                        className="inline-flex items-center gap-1.5 rounded-lg bg-stone-900 px-3 py-1.5 text-[11px] font-semibold text-amber-100 hover:bg-stone-800"
+                      >
+                        <Wrench className="h-3 w-3" />
+                        Buka Builder
+                      </Link>
+                    </div>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       </div>
     </div>
   );

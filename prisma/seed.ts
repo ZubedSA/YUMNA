@@ -189,9 +189,26 @@ async function main() {
 
     if (preset && preset.templateSlug === tpl.slug) {
       for (const section of preset.sections) {
-        const sectionConfig = section.styleConfig
-          ? ({ style: section.styleConfig } as unknown as object)
-          : ({} as unknown as object);
+        const fieldMeta: Record<
+          string,
+          { subFields?: unknown; isCustomerEditable?: boolean }
+        > = {};
+        for (const f of section.fields) {
+          if (
+            (f.subFields && f.subFields.length > 0) ||
+            f.isCustomerEditable === false
+          ) {
+            fieldMeta[f.fieldKey] = {
+              subFields: f.subFields,
+              isCustomerEditable: f.isCustomerEditable ?? true,
+            };
+          }
+        }
+        const sectionConfig = {
+          ...(section.styleConfig ? { style: section.styleConfig } : {}),
+          allowCustomerHide: section.allowCustomerHide ?? !section.isRequired,
+          ...(Object.keys(fieldMeta).length > 0 ? { fieldMeta } : {}),
+        } as unknown as object;
         const savedSection = await prisma.templateSection.upsert({
           where: {
             templateVersionId_sectionKey: {

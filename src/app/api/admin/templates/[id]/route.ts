@@ -164,6 +164,26 @@ export async function PUT(
   const payload = parsed.data;
   const latestVersion = existing.versions[0];
 
+  const existingDemo =
+    existing.demoConfig && typeof existing.demoConfig === "object"
+      ? (existing.demoConfig as Record<string, unknown>)
+      : null;
+
+  const syncedThumbnail = payload.thumbnailUrl?.trim() || null;
+
+  const syncedDemoConfig = existingDemo
+    ? {
+        ...existingDemo,
+        ...(syncedThumbnail ? { coverImageUrl: syncedThumbnail } : {}),
+        themeBg: payload.designConfig.backgroundColor,
+        themeSurface: payload.designConfig.surfaceColor,
+        themePrimary: payload.designConfig.primaryColor,
+        themeAccent: payload.designConfig.accentColor,
+        themeText: payload.designConfig.textColor,
+        stageDarkColor: payload.designConfig.stageDarkColor,
+      }
+    : undefined;
+
   const savedResult = await db.$transaction(async (tx) => {
     await tx.template.update({
       where: { id: existing.id },
@@ -172,9 +192,12 @@ export async function PUT(
         categoryId: payload.categoryId,
         basePrice: payload.basePrice,
         description: payload.description || null,
-        thumbnailUrl: payload.thumbnailUrl || null,
+        thumbnailUrl: syncedThumbnail,
         isFeatured: payload.isFeatured,
         status: payload.status,
+        ...(syncedDemoConfig
+          ? { demoConfig: syncedDemoConfig as unknown as object }
+          : {}),
       },
     });
 

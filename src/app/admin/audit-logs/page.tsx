@@ -28,48 +28,88 @@ export default async function AdminAuditLogsPage() {
         </p>
       </div>
 
-      <div className="overflow-hidden rounded-2xl border border-stone-200 bg-white">
-        <table className="w-full text-left text-xs">
-          <thead className="border-b border-stone-200 bg-stone-50 text-stone-500">
-            <tr>
-              <th className="px-4 py-3 font-semibold">Waktu</th>
-              <th className="px-4 py-3 font-semibold">Aktor</th>
-              <th className="px-4 py-3 font-semibold">Aksi</th>
-              <th className="px-4 py-3 font-semibold">Entitas</th>
-              <th className="px-4 py-3 font-semibold">Detail</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-stone-200">
-            {logs.length === 0 ? (
+      {/* Mobile Card List */}
+      <div className="space-y-2.5 md:hidden">
+        {logs.length === 0 ? (
+          <div className="rounded-2xl border border-stone-200 bg-white px-4 py-8 text-center text-xs text-stone-500">
+            Belum ada catatan audit log.
+          </div>
+        ) : (
+          logs.map((log) => (
+            <div
+              key={log.id}
+              className="space-y-1.5 rounded-2xl border border-stone-200 bg-white p-4 text-xs shadow-xs"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-1.5">
+                <span className="break-all font-mono font-bold text-amber-800">
+                  {log.action}
+                </span>
+                <span className="text-[10px] text-stone-500">
+                  {log.createdAt.toLocaleString("id-ID")}
+                </span>
+              </div>
+              <p className="break-all font-medium text-stone-900">
+                {log.actor?.email ?? "System"}
+              </p>
+              <p className="text-stone-600">
+                {log.entityType}
+                {log.entityId ? ` (${log.entityId.slice(0, 8)}...)` : ""}
+              </p>
+              {log.metadata && (
+                <pre className="overflow-x-auto rounded-lg bg-stone-50 p-2 font-mono text-[10px] text-stone-600">
+                  {JSON.stringify(log.metadata, null, 2)}
+                </pre>
+              )}
+            </div>
+          ))
+        )}
+      </div>
+
+      {/* Desktop Table */}
+      <div className="hidden overflow-hidden rounded-2xl border border-stone-200 bg-white md:block">
+        <div className="overflow-x-auto">
+          <table className="w-full text-left text-xs">
+            <thead className="border-b border-stone-200 bg-stone-50 text-stone-500">
               <tr>
-                <td colSpan={5} className="px-4 py-8 text-center text-stone-500">
-                  Belum ada catatan audit log.
-                </td>
+                <th className="px-4 py-3 font-semibold">Waktu</th>
+                <th className="px-4 py-3 font-semibold">Aktor</th>
+                <th className="px-4 py-3 font-semibold">Aksi</th>
+                <th className="px-4 py-3 font-semibold">Entitas</th>
+                <th className="px-4 py-3 font-semibold">Detail</th>
               </tr>
-            ) : (
-              logs.map((log) => (
-                <tr key={log.id}>
-                  <td className="px-4 py-3 text-stone-500">
-                    {log.createdAt.toLocaleString("id-ID")}
-                  </td>
-                  <td className="px-4 py-3 font-medium text-stone-900">
-                    {log.actor?.email ?? "System"}
-                  </td>
-                  <td className="px-4 py-3 font-mono font-semibold text-amber-800">
-                    {log.action}
-                  </td>
-                  <td className="px-4 py-3 text-stone-700">
-                    {log.entityType}
-                    {log.entityId ? ` (${log.entityId.slice(0, 8)}...)` : ""}
-                  </td>
-                  <td className="px-4 py-3 font-mono text-[11px] text-stone-500">
-                    {log.metadata ? JSON.stringify(log.metadata) : "-"}
+            </thead>
+            <tbody className="divide-y divide-stone-200">
+              {logs.length === 0 ? (
+                <tr>
+                  <td colSpan={5} className="px-4 py-8 text-center text-stone-500">
+                    Belum ada catatan audit log.
                   </td>
                 </tr>
-              ))
-            )}
-          </tbody>
-        </table>
+              ) : (
+                logs.map((log) => (
+                  <tr key={log.id}>
+                    <td className="px-4 py-3 text-stone-500">
+                      {log.createdAt.toLocaleString("id-ID")}
+                    </td>
+                    <td className="px-4 py-3 font-medium text-stone-900">
+                      {log.actor?.email ?? "System"}
+                    </td>
+                    <td className="px-4 py-3 font-mono font-semibold text-amber-800">
+                      {log.action}
+                    </td>
+                    <td className="px-4 py-3 text-stone-700">
+                      {log.entityType}
+                      {log.entityId ? ` (${log.entityId.slice(0, 8)}...)` : ""}
+                    </td>
+                    <td className="px-4 py-3 font-mono text-[11px] text-stone-500">
+                      {log.metadata ? JSON.stringify(log.metadata) : "-"}
+                    </td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
+        </div>
       </div>
     </AdminShell>
   );

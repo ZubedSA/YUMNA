@@ -4,6 +4,7 @@ import { requireAdmin } from "@/lib/auth-helpers";
 import { db } from "@/lib/db";
 import { AdminShell } from "@/components/admin/admin-shell";
 import { TemplateBuilderClient } from "@/components/admin/template-builder-client";
+import { TEMPLATE_VERSION_PRESETS } from "@/modules/templates/presets";
 import type {
   FieldOption,
   FieldValue,
@@ -52,6 +53,10 @@ export default async function AdminTemplateBuilderPage({
     notFound();
   }
 
+  const exactPreset = TEMPLATE_VERSION_PRESETS.find(
+    (t) => t.templateSlug === template.slug
+  );
+
   return (
     <AdminShell adminEmail={session.user.email}>
       <TemplateBuilderClient
@@ -77,6 +82,9 @@ export default async function AdminTemplateBuilderPage({
           changelog: v.changelog,
           designConfig: (v.designConfig ?? {}) as unknown as TemplateThemeConfig,
           sections: v.sections.map((s) => {
+            const presetSection = exactPreset?.sections.find(
+              (ps) => ps.sectionKey === s.sectionKey
+            );
             const rawCfg = (s.config ?? {}) as PersistedSectionConfig;
             return {
               sectionKey: s.sectionKey,
@@ -90,20 +98,29 @@ export default async function AdminTemplateBuilderPage({
               styleConfig: rawCfg.style,
               sortOrder: s.sortOrder,
               fields: s.fields.map((f) => {
+                const presetField = presetSection?.fields.find(
+                  (pf) => pf.fieldKey === f.fieldKey
+                );
                 const meta = rawCfg.fieldMeta?.[f.fieldKey];
                 return {
                   fieldKey: f.fieldKey,
                   label: f.label,
                   type: f.type,
-                  placeholder: f.placeholder ?? undefined,
-                  helpText: f.helpText ?? undefined,
+                  placeholder: f.placeholder ?? presetField?.placeholder,
+                  helpText: f.helpText ?? presetField?.helpText,
                   isRequired: f.isRequired,
-                  isCustomerEditable: meta?.isCustomerEditable ?? true,
+                  isCustomerEditable:
+                    meta?.isCustomerEditable ??
+                    presetField?.isCustomerEditable ??
+                    true,
                   defaultValue: (f.defaultValue ?? undefined) as FieldValue,
-                  options: (f.options ?? undefined) as unknown as
+                  options: (f.options ?? presetField?.options) as unknown as
                     | FieldOption[]
                     | undefined,
-                  subFields: meta?.subFields,
+                  subFields:
+                    meta?.subFields && meta.subFields.length > 0
+                      ? meta.subFields
+                      : presetField?.subFields,
                   validationRules: (f.validationRules ?? undefined) as
                     | {
                         minLength?: number;

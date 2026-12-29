@@ -279,9 +279,29 @@ export async function PATCH(request: Request) {
   }
 
   const { id, ...rest } = parsed.data;
+  let syncedDemoConfig: object | undefined;
+  if (typeof rest.thumbnailUrl === "string" && rest.thumbnailUrl.trim()) {
+    const existing = await db.template.findUnique({
+      where: { id },
+      select: { demoConfig: true },
+    });
+    if (existing?.demoConfig && typeof existing.demoConfig === "object") {
+      syncedDemoConfig = {
+        ...(existing.demoConfig as Record<string, unknown>),
+        coverImageUrl: rest.thumbnailUrl.trim(),
+      };
+    }
+  }
+
   const updated = await db.template.update({
     where: { id },
-    data: rest,
+    data: {
+      ...rest,
+      ...(rest.thumbnailUrl !== undefined
+        ? { thumbnailUrl: rest.thumbnailUrl?.trim() || null }
+        : {}),
+      ...(syncedDemoConfig ? { demoConfig: syncedDemoConfig } : {}),
+    },
   });
 
   await recordAuditLog({

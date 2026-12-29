@@ -23,7 +23,7 @@ export async function generateMetadata({
 
   const title = `Demo Sinematik ${template.name}`;
   const description = `Pratinjau interaktif sinematik template undangan digital ${template.name} dari YUMNA.`;
-  const rawCover = template.demoData.coverImageUrl || template.thumbnailUrl || "";
+  const rawCover = template.thumbnailUrl || template.demoData.coverImageUrl || "";
   const ogImage = rawCover
     ? withTemplateAssetVersion(rawCover)
     : "/images/brand/og-yumna.png";

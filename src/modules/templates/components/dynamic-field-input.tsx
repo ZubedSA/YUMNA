@@ -3,6 +3,7 @@
 import { useRef, useState } from "react";
 import Link from "next/link";
 import { ImagePlus, Link2, Loader2, Plus, Ruler, Trash2, X } from "lucide-react";
+import { withTemplateAssetVersion } from "../asset-version";
 import { isValidMediaSource } from "../schema";
 import { getPhotoGuideline } from "../photo-guidelines";
 import { uploadImageToNeon } from "../upload-client";
@@ -114,7 +115,7 @@ function ImageUploadControl({
             ) : (
               /* eslint-disable-next-line @next/next/no-img-element */
               <img
-                src={value.trim()}
+                src={withTemplateAssetVersion(value.trim())}
                 alt="Preview media"
                 onError={() => setPreviewFailed(true)}
                 className="h-full w-full object-cover object-top"
@@ -418,10 +419,30 @@ export function DynamicFieldInput({
         const rows = Array.isArray(value)
           ? (value as Array<Record<string, string>>)
           : [];
-        const subFields = field.subFields ?? [
-          { key: "label", label: "Label", placeholder: "Masukkan teks" },
-          { key: "value", label: "Keterangan", placeholder: "Detail tambahan" },
-        ];
+        const hasImageUrlRow = rows.some(
+          (row) => row && typeof row === "object" && "imageUrl" in row
+        );
+        const subFields =
+          field.subFields && field.subFields.length > 0
+            ? field.subFields
+            : field.fieldKey === "gallery_items" || hasImageUrlRow
+              ? [
+                  { key: "imageUrl", label: "Foto", type: "image" as const },
+                  {
+                    key: "caption",
+                    label: "Keterangan Foto",
+                    placeholder: "Momen berharga",
+                    type: "text" as const,
+                  },
+                ]
+              : [
+                  { key: "label", label: "Label", placeholder: "Masukkan teks" },
+                  {
+                    key: "value",
+                    label: "Keterangan",
+                    placeholder: "Detail tambahan",
+                  },
+                ];
 
         return (
           <div className="space-y-3">

@@ -16,7 +16,7 @@ export const FALLBACK_CATEGORIES: CatalogCategory[] = [
       "Koleksi sinematik untuk akad nikah, resepsi, dan intimate wedding dengan kaligrafi eksklusif, galeri editorial, kisah cinta, serta amplop digital.",
     imageUrl: "/images/templates/wedding-royal-cover.jpg",
     sortOrder: 1,
-    templateCount: 3,
+    templateCount: 4,
     accentColor: "#b8863b",
   },
   {
@@ -38,7 +38,7 @@ export const FALLBACK_CATEGORIES: CatalogCategory[] = [
       "Estetika arsitektur Islami yang teduh dan khidmat untuk kajian, tasyakuran rumah, serta majelis ilmu.",
     imageUrl: "/images/templates/pengajian-serenity-cover.jpg",
     sortOrder: 3,
-    templateCount: 1,
+    templateCount: 3,
     accentColor: "#14532d",
   },
   {
@@ -49,7 +49,7 @@ export const FALLBACK_CATEGORIES: CatalogCategory[] = [
       "Nuansa mutiara lembut dan hangat untuk menyambut kelahiran buah hati tercinta beserta doa dan silsilah keluarga.",
     imageUrl: "/images/templates/aqiqah-pearl-cover.jpg",
     sortOrder: 4,
-    templateCount: 1,
+    templateCount: 3,
     accentColor: "#0f766e",
   },
   {
@@ -60,7 +60,7 @@ export const FALLBACK_CATEGORIES: CatalogCategory[] = [
       "Desain royal navy & emas yang berwibawa untuk tasyakuran walimatul khitan putra kebanggaan.",
     imageUrl: "/images/templates/khitan-royal-cover.jpg",
     sortOrder: 5,
-    templateCount: 1,
+    templateCount: 3,
     accentColor: "#1e3a8a",
   },
   {

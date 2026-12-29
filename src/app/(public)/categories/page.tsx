@@ -2,6 +2,10 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { getActiveCategories } from "@/modules/catalog/repository";
+import {
+  getCategoryCardObjectPosition,
+  withTemplateAssetVersion,
+} from "@/modules/templates/asset-version";
 
 export const metadata: Metadata = {
   title: "Kategori Undangan",
@@ -46,9 +50,9 @@ export default async function CategoriesPage() {
                 {cat.imageUrl && (
                   /* eslint-disable-next-line @next/next/no-img-element */
                   <img
-                    src={cat.imageUrl}
+                    src={withTemplateAssetVersion(cat.imageUrl)}
                     alt={cat.name}
-                    className="h-full w-full object-cover object-top transition duration-700 group-hover:scale-105"
+                    className={`h-full w-full object-cover ${getCategoryCardObjectPosition(cat.slug)} transition duration-700 group-hover:scale-105`}
                   />
                 )}
                 <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/25 to-transparent" />

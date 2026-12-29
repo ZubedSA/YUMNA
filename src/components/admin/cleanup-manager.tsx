@@ -571,52 +571,90 @@ export function CleanupManager({
             Tidak ada undangan yang sedang berada di masa tenggang.
           </div>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
-              <thead className="border-b border-stone-200 bg-stone-50 text-[11px] uppercase tracking-wide text-stone-500">
-                <tr>
-                  <th className="px-6 py-3 font-semibold">Undangan</th>
-                  <th className="px-4 py-3 font-semibold">Pemilik</th>
-                  <th className="px-4 py-3 font-semibold">Kedaluwarsa</th>
-                  <th className="px-4 py-3 font-semibold">Jadwal Hapus</th>
-                  <th className="px-6 py-3 text-right font-semibold">Status</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-stone-100">
-                {preview.gracePeriodInvitations.map((item) => (
-                  <tr key={item.id} className="hover:bg-stone-50/70">
-                    <td className="px-6 py-3">
-                      <p className="font-semibold text-stone-900">
+          <>
+            {/* Mobile Cards */}
+            <div className="divide-y divide-stone-100 md:hidden">
+              {preview.gracePeriodInvitations.map((item) => (
+                <div key={item.id} className="space-y-2 p-4 text-xs">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <p className="truncate font-semibold text-stone-900">
                         {item.title}
                       </p>
-                      <p className="text-[11px] text-stone-500">/{item.slug}</p>
-                    </td>
-                    <td className="px-4 py-3 text-stone-600">
-                      {item.ownerEmail ?? "—"}
-                    </td>
-                    <td className="px-4 py-3 text-stone-600">
-                      {formatDate(item.expiresAt)}
-                    </td>
-                    <td className="px-4 py-3 text-stone-600">
-                      {formatDate(item.purgeAt)}
-                    </td>
-                    <td className="px-6 py-3 text-right">
-                      <span
-                        className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
-                          item.inWarningWindow
-                            ? "bg-amber-100 text-amber-800"
-                            : "bg-stone-100 text-stone-700"
-                        }`}
-                      >
-                        {item.inWarningWindow ? "Peringatan • " : ""}
-                        Sisa {item.daysRemaining} hari
-                      </span>
-                    </td>
+                      <p className="truncate text-[11px] text-stone-500">
+                        /{item.slug}
+                      </p>
+                    </div>
+                    <span
+                      className={`inline-flex shrink-0 items-center rounded-full px-2.5 py-0.5 text-[10px] font-semibold ${
+                        item.inWarningWindow
+                          ? "bg-amber-100 text-amber-800"
+                          : "bg-stone-100 text-stone-700"
+                      }`}
+                    >
+                      {item.inWarningWindow ? "Peringatan • " : ""}
+                      Sisa {item.daysRemaining}h
+                    </span>
+                  </div>
+                  <p className="break-all text-stone-600">
+                    {item.ownerEmail ?? "—"}
+                  </p>
+                  <div className="flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-stone-500">
+                    <span>Exp: {formatDate(item.expiresAt)}</span>
+                    <span>Hapus: {formatDate(item.purgeAt)}</span>
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            {/* Desktop Table */}
+            <div className="hidden overflow-x-auto md:block">
+              <table className="w-full text-left text-xs">
+                <thead className="border-b border-stone-200 bg-stone-50 text-[11px] uppercase tracking-wide text-stone-500">
+                  <tr>
+                    <th className="px-6 py-3 font-semibold">Undangan</th>
+                    <th className="px-4 py-3 font-semibold">Pemilik</th>
+                    <th className="px-4 py-3 font-semibold">Kedaluwarsa</th>
+                    <th className="px-4 py-3 font-semibold">Jadwal Hapus</th>
+                    <th className="px-6 py-3 text-right font-semibold">Status</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                </thead>
+                <tbody className="divide-y divide-stone-100">
+                  {preview.gracePeriodInvitations.map((item) => (
+                    <tr key={item.id} className="hover:bg-stone-50/70">
+                      <td className="px-6 py-3">
+                        <p className="font-semibold text-stone-900">
+                          {item.title}
+                        </p>
+                        <p className="text-[11px] text-stone-500">/{item.slug}</p>
+                      </td>
+                      <td className="px-4 py-3 text-stone-600">
+                        {item.ownerEmail ?? "—"}
+                      </td>
+                      <td className="px-4 py-3 text-stone-600">
+                        {formatDate(item.expiresAt)}
+                      </td>
+                      <td className="px-4 py-3 text-stone-600">
+                        {formatDate(item.purgeAt)}
+                      </td>
+                      <td className="px-6 py-3 text-right">
+                        <span
+                          className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
+                            item.inWarningWindow
+                              ? "bg-amber-100 text-amber-800"
+                              : "bg-stone-100 text-stone-700"
+                          }`}
+                        >
+                          {item.inWarningWindow ? "Peringatan • " : ""}
+                          Sisa {item.daysRemaining} hari
+                        </span>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </>
         )}
       </section>
 
@@ -651,89 +689,154 @@ export function CleanupManager({
             melewati batas retensi saat ini.
           </div>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
-              <thead className="border-b border-stone-200 bg-stone-50 text-[11px] uppercase tracking-wide text-stone-500">
-                <tr>
-                  <th className="w-10 px-6 py-3">
+          <>
+            {/* Mobile Select-All + Cards */}
+            <div className="divide-y divide-stone-100 md:hidden">
+              <label className="flex items-center gap-2.5 bg-stone-50 px-4 py-2.5 text-xs font-semibold text-stone-700">
+                <input
+                  type="checkbox"
+                  checked={allSelected}
+                  onChange={toggleAll}
+                  className="h-4 w-4 rounded border-stone-300 text-rose-600 focus:ring-rose-500"
+                />
+                Pilih semua kandidat ({preview.candidates.length})
+              </label>
+              {preview.candidates.map((c) => {
+                const checked = selectedIds.has(c.id);
+                return (
+                  <label
+                    key={c.id}
+                    className={`flex items-start gap-3 p-4 text-xs ${
+                      checked ? "bg-rose-50/40" : ""
+                    }`}
+                  >
                     <input
                       type="checkbox"
-                      checked={allSelected}
-                      onChange={toggleAll}
-                      className="h-4 w-4 rounded border-stone-300 text-rose-600 focus:ring-rose-500"
-                      aria-label="Pilih semua kandidat"
+                      checked={checked}
+                      onChange={() => toggleOne(c.id)}
+                      className="mt-0.5 h-4 w-4 shrink-0 rounded border-stone-300 text-rose-600 focus:ring-rose-500"
                     />
-                  </th>
-                  <th className="px-4 py-3 font-semibold">Undangan</th>
-                  <th className="px-4 py-3 font-semibold">Alasan</th>
-                  <th className="px-4 py-3 font-semibold">Pemilik</th>
-                  <th className="px-4 py-3 font-semibold">Lewat Batas</th>
-                  <th className="px-6 py-3 text-right font-semibold">
-                    Estimasi Foto
-                  </th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-stone-100">
-                {preview.candidates.map((c) => {
-                  const checked = selectedIds.has(c.id);
-                  return (
-                    <tr
-                      key={c.id}
-                      className={
-                        checked ? "bg-rose-50/40" : "hover:bg-stone-50/70"
-                      }
-                    >
-                      <td className="px-6 py-3">
-                        <input
-                          type="checkbox"
-                          checked={checked}
-                          onChange={() => toggleOne(c.id)}
-                          className="h-4 w-4 rounded border-stone-300 text-rose-600 focus:ring-rose-500"
-                          aria-label={`Pilih ${c.title}`}
-                        />
-                      </td>
-                      <td className="px-4 py-3">
-                        <p className="font-semibold text-stone-900">
-                          {c.title}
-                        </p>
-                        <p className="text-[11px] text-stone-500">/{c.slug}</p>
-                      </td>
-                      <td className="px-4 py-3">
+                    <div className="min-w-0 flex-1 space-y-1.5">
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0">
+                          <p className="truncate font-semibold text-stone-900">
+                            {c.title}
+                          </p>
+                          <p className="truncate text-[11px] text-stone-500">
+                            /{c.slug}
+                          </p>
+                        </div>
                         <span
-                          className={`inline-flex rounded-full px-2 py-0.5 text-[11px] font-semibold ${
+                          className={`inline-flex shrink-0 rounded-full px-2 py-0.5 text-[10px] font-semibold ${
                             c.reason === "EXPIRED"
                               ? "bg-rose-100 text-rose-800"
                               : "bg-amber-100 text-amber-800"
                           }`}
                         >
-                          {c.reason === "EXPIRED"
-                            ? "Kedaluwarsa"
-                            : "Draft Terbengkalai"}
+                          {c.reason === "EXPIRED" ? "Expired" : "Draft"}
                         </span>
-                      </td>
-                      <td className="px-4 py-3 text-stone-600">
+                      </div>
+                      <p className="break-all text-stone-600">
                         {c.ownerEmail ?? "—"}
-                      </td>
-                      <td className="px-4 py-3 text-stone-700">
-                        {c.daysOverdue} hari
-                        <div className="text-[11px] text-stone-400">
-                          {c.reason === "EXPIRED"
-                            ? `Exp: ${formatDate(c.expiresAt)}`
-                            : `Update: ${formatDate(c.updatedAt)}`}
-                        </div>
-                      </td>
-                      <td className="px-6 py-3 text-right font-medium text-stone-800">
-                        {c.estimatedMediaCount} file
-                        <div className="text-[11px] font-normal text-stone-500">
+                      </p>
+                      <div className="flex flex-wrap items-center justify-between gap-1 text-[11px] text-stone-500">
+                        <span>Lewat {c.daysOverdue} hari</span>
+                        <span className="font-medium text-stone-800">
+                          {c.estimatedMediaCount} file &middot;{" "}
                           {formatBytes(c.estimatedMediaBytes)}
-                        </div>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
+                        </span>
+                      </div>
+                    </div>
+                  </label>
+                );
+              })}
+            </div>
+
+            {/* Desktop Table */}
+            <div className="hidden overflow-x-auto md:block">
+              <table className="w-full text-left text-xs">
+                <thead className="border-b border-stone-200 bg-stone-50 text-[11px] uppercase tracking-wide text-stone-500">
+                  <tr>
+                    <th className="w-10 px-6 py-3">
+                      <input
+                        type="checkbox"
+                        checked={allSelected}
+                        onChange={toggleAll}
+                        className="h-4 w-4 rounded border-stone-300 text-rose-600 focus:ring-rose-500"
+                        aria-label="Pilih semua kandidat"
+                      />
+                    </th>
+                    <th className="px-4 py-3 font-semibold">Undangan</th>
+                    <th className="px-4 py-3 font-semibold">Alasan</th>
+                    <th className="px-4 py-3 font-semibold">Pemilik</th>
+                    <th className="px-4 py-3 font-semibold">Lewat Batas</th>
+                    <th className="px-6 py-3 text-right font-semibold">
+                      Estimasi Foto
+                    </th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-stone-100">
+                  {preview.candidates.map((c) => {
+                    const checked = selectedIds.has(c.id);
+                    return (
+                      <tr
+                        key={c.id}
+                        className={
+                          checked ? "bg-rose-50/40" : "hover:bg-stone-50/70"
+                        }
+                      >
+                        <td className="px-6 py-3">
+                          <input
+                            type="checkbox"
+                            checked={checked}
+                            onChange={() => toggleOne(c.id)}
+                            className="h-4 w-4 rounded border-stone-300 text-rose-600 focus:ring-rose-500"
+                            aria-label={`Pilih ${c.title}`}
+                          />
+                        </td>
+                        <td className="px-4 py-3">
+                          <p className="font-semibold text-stone-900">
+                            {c.title}
+                          </p>
+                          <p className="text-[11px] text-stone-500">/{c.slug}</p>
+                        </td>
+                        <td className="px-4 py-3">
+                          <span
+                            className={`inline-flex rounded-full px-2 py-0.5 text-[11px] font-semibold ${
+                              c.reason === "EXPIRED"
+                                ? "bg-rose-100 text-rose-800"
+                                : "bg-amber-100 text-amber-800"
+                            }`}
+                          >
+                            {c.reason === "EXPIRED"
+                              ? "Kedaluwarsa"
+                              : "Draft Terbengkalai"}
+                          </span>
+                        </td>
+                        <td className="px-4 py-3 text-stone-600">
+                          {c.ownerEmail ?? "—"}
+                        </td>
+                        <td className="px-4 py-3 text-stone-700">
+                          {c.daysOverdue} hari
+                          <div className="text-[11px] text-stone-400">
+                            {c.reason === "EXPIRED"
+                              ? `Exp: ${formatDate(c.expiresAt)}`
+                              : `Update: ${formatDate(c.updatedAt)}`}
+                          </div>
+                        </td>
+                        <td className="px-6 py-3 text-right font-medium text-stone-800">
+                          {c.estimatedMediaCount} file
+                          <div className="text-[11px] font-normal text-stone-500">
+                            {formatBytes(c.estimatedMediaBytes)}
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </>
         )}
       </section>
 

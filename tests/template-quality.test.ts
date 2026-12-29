@@ -3,7 +3,15 @@ import path from "node:path";
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { TEMPLATE_VERSION_PRESETS } from "../src/modules/templates/presets";
-import { FALLBACK_TEMPLATES } from "../src/modules/catalog/fallback-data";
+import {
+  FALLBACK_CATEGORIES,
+  FALLBACK_TEMPLATES,
+} from "../src/modules/catalog/fallback-data";
+import {
+  TEMPLATE_ASSET_VERSION,
+  getCategoryCardObjectPosition,
+  withTemplateAssetVersion,
+} from "../src/modules/templates/asset-version";
 import {
   MOTION_STYLE_LIST,
   resolveMotionProfile,
@@ -244,5 +252,77 @@ describe("All 27 Template Quality & Authenticity Standards", () => {
         }
       }
     }
+  });
+
+  it("keeps categories, template counts, presets, and asset version tokens synchronized", () => {
+    const publicDir = path.join(process.cwd(), "public");
+    const catSlugs = new Set(FALLBACK_CATEGORIES.map((c) => c.slug));
+    const tplSlugs = new Set(FALLBACK_TEMPLATES.map((t) => t.slug));
+
+    assert.equal(tplSlugs.size, FALLBACK_TEMPLATES.length);
+
+    for (const cat of FALLBACK_CATEGORIES) {
+      const actualCount = FALLBACK_TEMPLATES.filter(
+        (t) => t.categorySlug === cat.slug
+      ).length;
+      assert.equal(
+        cat.templateCount,
+        actualCount,
+        `Category ${cat.slug} templateCount (${cat.templateCount}) does not match actual templates (${actualCount})`
+      );
+      if (cat.imageUrl && cat.imageUrl.startsWith("/images/")) {
+        assert.ok(
+          fs.existsSync(path.join(publicDir, cat.imageUrl.split("?")[0])),
+          `Missing category cover image ${cat.imageUrl} for ${cat.slug}`
+        );
+      }
+      assert.ok(getCategoryCardObjectPosition(cat.slug).startsWith("object-"));
+    }
+
+    for (const tpl of FALLBACK_TEMPLATES) {
+      assert.ok(
+        catSlugs.has(tpl.categorySlug),
+        `Template ${tpl.slug} references unknown category ${tpl.categorySlug}`
+      );
+      const preset = TEMPLATE_VERSION_PRESETS.find(
+        (p) => p.templateSlug === tpl.slug
+      );
+      assert.ok(preset, `Template ${tpl.slug} is missing a matching preset schema`);
+      assert.equal(
+        preset.categorySlug,
+        tpl.categorySlug,
+        `Template ${tpl.slug} categorySlug differs from its preset`
+      );
+    }
+
+    for (const preset of TEMPLATE_VERSION_PRESETS) {
+      assert.ok(
+        tplSlugs.has(preset.templateSlug),
+        `Orphan preset ${preset.templateSlug} is missing from FALLBACK_TEMPLATES`
+      );
+    }
+
+    assert.equal(
+      withTemplateAssetVersion("/images/templates/wedding-royal-cover.jpg"),
+      `/images/templates/wedding-royal-cover.jpg?v=${TEMPLATE_ASSET_VERSION}`
+    );
+    assert.equal(
+      withTemplateAssetVersion("/images/templates/wedding-royal-cover.jpg?v=custom"),
+      "/images/templates/wedding-royal-cover.jpg?v=custom"
+    );
+    assert.equal(withTemplateAssetVersion("/api/media/abc123"), "/api/media/abc123");
+    assert.equal(
+      withTemplateAssetVersion("https://cdn.example.com/photo.jpg"),
+      "https://cdn.example.com/photo.jpg"
+    );
+
+    const nextConfigText = fs.readFileSync(
+      path.join(process.cwd(), "next.config.ts"),
+      "utf8"
+    );
+    assert.ok(
+      nextConfigText.includes(`?v=${TEMPLATE_ASSET_VERSION}`),
+      `next.config.ts localPatterns must include ?v=${TEMPLATE_ASSET_VERSION}`
+    );
   });
 });
