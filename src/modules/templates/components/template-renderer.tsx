@@ -37,6 +37,7 @@ import {
 } from "@/components/ornaments/luxury-ornaments";
 import { AmbientChimePlayer } from "@/components/invitation/ambient-audio";
 import { CountdownClock } from "@/components/invitation/countdown-clock";
+import { WhatsappFooterIcon } from "@/components/invitation/whatsapp-footer-icon";
 import { isValidMediaSource, sanitizeCustomCss } from "../schema";
 import { withTemplateAssetVersion } from "../asset-version";
 import { resolveMotionProfile } from "../motion-profiles";
@@ -83,6 +84,7 @@ export interface TemplateRendererProps {
     ragu: number;
   };
   entitlements?: TemplateEntitlementLimits;
+  adminWhatsappNumber?: string;
 }
 
 function asString(value: unknown, fallback = ""): string {
@@ -253,6 +255,7 @@ export const TemplateRenderer = memo(function TemplateRenderer({
   initialWishes,
   initialAttendanceCounts,
   entitlements,
+  adminWhatsappNumber,
 }: TemplateRendererProps) {
   const data = useMemo<InvitationDataMap>(() => {
     const next: InvitationDataMap = {};
@@ -2866,6 +2869,14 @@ export const TemplateRenderer = memo(function TemplateRenderer({
           );
         })}
       </div>
+
+      {/* Minimal Icon-Only Admin WhatsApp Link at the Bottom of Every Invitation */}
+      <WhatsappFooterIcon
+        whatsappNumber={adminWhatsappNumber}
+        accentColor={accent}
+        backgroundColor={stageDark}
+        className={mode === "full" ? "pt-6 pb-24" : "py-6"}
+      />
 
       {/* Floating Audio Vinyl Button */}
       {allowMusic && (

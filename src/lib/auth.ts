@@ -1,15 +1,8 @@
 import NextAuth from "next-auth";
-import Credentials from "next-auth/providers/credentials";
+import Google from "next-auth/providers/google";
 import { PrismaAdapter } from "@auth/prisma-adapter";
-import bcrypt from "bcryptjs";
-import { z } from "zod";
 import { db } from "@/lib/db";
 import type { UserRole } from "@prisma/client";
-
-const credentialsSchema = z.object({
-  email: z.string().email(),
-  password: z.string().min(6),
-});
 
 export const { handlers, auth, signIn, signOut } = NextAuth({
   adapter: PrismaAdapter(db) as never,
@@ -18,49 +11,79 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
   },
   pages: {
     signIn: "/login",
+    error: "/login",
   },
   providers: [
-    Credentials({
-      name: "Email & Password",
-      credentials: {
-        email: { label: "Email", type: "email" },
-        password: { label: "Password", type: "password" },
-      },
-      async authorize(credentials) {
-        const parsed = credentialsSchema.safeParse(credentials);
-        if (!parsed.success) return null;
-
-        const user = await db.user.findUnique({
-          where: { email: parsed.data.email.toLowerCase() },
-        });
-
-        if (!user || !user.passwordHash || user.status !== "ACTIVE") {
-          return null;
-        }
-
-        const isValid = await bcrypt.compare(
-          parsed.data.password,
-          user.passwordHash
-        );
-        if (!isValid) return null;
-
-        return {
-          id: user.id,
-          email: user.email,
-          name: user.name,
-          image: user.image,
-          role: user.role,
-        };
+    Google({
+      clientId: process.env.AUTH_GOOGLE_ID,
+      clientSecret: process.env.AUTH_GOOGLE_SECRET,
+      authorization: {
+        params: {
+          prompt: "select_account",
+        },
       },
     }),
   ],
   callbacks: {
+    async signIn({ account, profile, user }) {
+      if (account?.provider !== "google") {
+        return false;
+      }
+
+      const emailVerified = (profile as { email_verified?: boolean } | undefined)
+        ?.email_verified;
+      if (emailVerified === false) {
+        return false;
+      }
+
+      const normalizedEmail = (user.email ?? profile?.email ?? "")
+        .trim()
+        .toLowerCase();
+      if (!normalizedEmail) {
+        return false;
+      }
+
+      try {
+        const existingUser = await db.user.findUnique({
+          where: { email: normalizedEmail },
+          select: { status: true, deletedAt: true },
+        });
+        if (
+          existingUser &&
+          (existingUser.deletedAt || existingUser.status !== "ACTIVE")
+        ) {
+          return false;
+        }
+      } catch {
+        // Allow OAuth flow to proceed cleanly only if DB read hiccups transiently
+      }
+
+      return true;
+    },
     async jwt({ token, user }) {
       if (user) {
-        token.id = user.id as string;
+        const userId = user.id as string;
+        token.id = userId;
         token.role = ((user as { role?: UserRole }).role ?? "CUSTOMER") as UserRole;
         token.status = "ACTIVE";
         token.checkedAt = Date.now();
+
+        if (userId) {
+          try {
+            const dbUser = await db.user.findUnique({
+              where: { id: userId },
+              select: { role: true, status: true, deletedAt: true },
+            });
+            if (!dbUser || dbUser.deletedAt || dbUser.status !== "ACTIVE") {
+              token.status = "SUSPENDED";
+            } else {
+              token.role = dbUser.role;
+              token.status = "ACTIVE";
+            }
+          } catch {
+            // Keep default token values on transient DB hiccup
+          }
+        }
         return token;
       }
 

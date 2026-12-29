@@ -4,6 +4,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { db, withDbRetry } from "@/lib/db";
 import { getInvitationEntitlements } from "@/modules/commerce/entitlements";
+import { getWhatsappConciergeSettings } from "@/modules/commerce/whatsapp-concierge";
+import { WhatsappFooterIcon } from "@/components/invitation/whatsapp-footer-icon";
 import { buildInitialInvitationData, buildInitialSectionStates } from "@/modules/templates/mapper";
 import { getTemplateSchemaBySlug } from "@/modules/templates/repository";
 import { withTemplateAssetVersion } from "@/modules/templates/asset-version";
@@ -135,11 +137,16 @@ export default async function PublicInvitationPage({
             Kembali ke YUMNA
           </Link>
         </div>
+        <WhatsappFooterIcon
+          whatsappNumber={(await getWhatsappConciergeSettings()).whatsappNumber}
+          className="mt-10 bg-transparent"
+          backgroundColor="transparent"
+        />
       </main>
     );
   }
 
-  const [schema, packageInfo, rsvpGroups] = await Promise.all([
+  const [schema, packageInfo, rsvpGroups, whatsappSettings] = await Promise.all([
     getTemplateSchemaBySlug(invitation.template.slug),
     getInvitationEntitlements(invitation.id),
     withDbRetry(() =>
@@ -149,6 +156,7 @@ export default async function PublicInvitationPage({
         _count: { _all: true },
       })
     ).catch(() => []),
+    getWhatsappConciergeSettings(),
   ]);
   if (!schema) {
     notFound();
@@ -216,6 +224,7 @@ export default async function PublicInvitationPage({
           invitationSlug={invitation.slug}
           initialWishes={initialWishes}
           initialAttendanceCounts={initialAttendanceCounts}
+          adminWhatsappNumber={whatsappSettings.whatsappNumber}
           entitlements={
             packageInfo.entitlements
               ? {

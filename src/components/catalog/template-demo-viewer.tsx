@@ -163,6 +163,7 @@ export function TemplateDemoViewer({
             themeConfig={schema.designConfig}
             guestName={guestName || "Fulan"}
             mode="full"
+            adminWhatsappNumber={whatsappSettings?.whatsappNumber}
           />
         </div>
       </div>
