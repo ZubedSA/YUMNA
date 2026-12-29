@@ -12,6 +12,7 @@ import {
   getCategoryCardObjectPosition,
   withTemplateAssetVersion,
 } from "../src/modules/templates/asset-version";
+import { templateVersionZodSchema } from "../src/modules/templates/schema";
 import {
   MOTION_STYLE_LIST,
   resolveMotionProfile,
@@ -324,5 +325,19 @@ describe("All 27 Template Quality & Authenticity Standards", () => {
       nextConfigText.includes(`?v=${TEMPLATE_ASSET_VERSION}`),
       `next.config.ts localPatterns must include ?v=${TEMPLATE_ASSET_VERSION}`
     );
+
+    for (const preset of TEMPLATE_VERSION_PRESETS) {
+      const parsed = templateVersionZodSchema.safeParse(preset);
+      assert.ok(
+        parsed.success,
+        `Preset ${preset.templateSlug} failed templateVersionZodSchema validation: ${
+          parsed.success
+            ? ""
+            : parsed.error.issues
+                .map((i) => `${i.path.join(".")}: ${i.message}`)
+                .join("; ")
+        }`
+      );
+    }
   });
 });

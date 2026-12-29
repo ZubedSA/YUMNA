@@ -135,9 +135,13 @@ export async function PUT(
   const body = await request.json();
   const parsed = builderSaveSchema.safeParse(body);
   if (!parsed.success) {
+    const firstIssue = parsed.error.issues[0];
+    const issuePath = firstIssue?.path.length
+      ? firstIssue.path.join(".")
+      : "payload";
     return NextResponse.json(
       {
-        error: "Konfigurasi Template Builder tidak valid.",
+        error: `Konfigurasi Template Builder tidak valid (${issuePath}: ${firstIssue?.message ?? "periksa kembali isian"}).`,
         details: parsed.error.flatten(),
       },
       { status: 400 }
@@ -249,7 +253,12 @@ export async function PUT(
           f.isCustomerEditable === false
         ) {
           fieldMeta[f.fieldKey] = {
-            subFields: f.subFields ?? undefined,
+            subFields: f.subFields?.map((sf) => ({
+              key: sf.key,
+              label: sf.label,
+              placeholder: sf.placeholder ?? undefined,
+              type: sf.type,
+            })),
             isCustomerEditable: f.isCustomerEditable ?? true,
           };
         }

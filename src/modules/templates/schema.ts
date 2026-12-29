@@ -144,9 +144,15 @@ export const templateThemeConfigSchema = z.object({
 });
 
 export const templateSubFieldSchema = z.object({
-  key: z.string().min(1).regex(/^[a-z0-9_]+$/),
+  key: z
+    .string()
+    .min(1)
+    .regex(
+      /^[a-zA-Z][a-zA-Z0-9_]*$/,
+      "Key sub-field hanya boleh huruf, angka, dan underscore."
+    ),
   label: z.string().min(1),
-  placeholder: z.string().optional(),
+  placeholder: z.string().optional().nullable(),
   type: z.enum(["text", "textarea", "url", "time", "image"]).optional(),
 });
 
