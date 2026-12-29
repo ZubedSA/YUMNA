@@ -39,6 +39,7 @@ import {
   buildInitialSectionStates,
 } from "@/modules/templates/mapper";
 import { uploadImageToNeon } from "@/modules/templates/upload-client";
+import { resolveTemplateCoverPhotoUrl } from "@/modules/templates/section-backgrounds";
 import { TemplateRenderer } from "@/modules/templates/components/template-renderer";
 import { DynamicForm } from "@/modules/templates/components/dynamic-form";
 import { SectionStyleEditor } from "@/components/admin/section-style-editor";
@@ -233,6 +234,25 @@ export function TemplateBuilderClient({
     setSections(found.sections);
     setChangelog(found.changelog ?? "");
     setExpandedSectionKey(found.sections[0]?.sectionKey ?? null);
+  }
+
+  const detectedCoverPhotoUrl = useMemo(
+    () => resolveTemplateCoverPhotoUrl(sections),
+    [sections]
+  );
+
+  function handleSyncThumbnailFromCover() {
+    if (!detectedCoverPhotoUrl) {
+      setError(
+        "Belum ada Foto Sampul pada section template. Unggah foto sampul terlebih dahulu."
+      );
+      return;
+    }
+    setThumbnailUrl(detectedCoverPhotoUrl);
+    setError(null);
+    setFeedback(
+      "Thumbnail katalog disamakan dengan Foto Sampul. Klik Simpan untuk menerapkan ke web."
+    );
   }
 
   async function handleThumbUpload(event: React.ChangeEvent<HTMLInputElement>) {
@@ -674,6 +694,8 @@ export function TemplateBuilderClient({
               setDescription={setDescription}
               thumbnailUrl={thumbnailUrl}
               setThumbnailUrl={setThumbnailUrl}
+              coverPhotoUrl={detectedCoverPhotoUrl}
+              onSyncThumbnailFromCover={handleSyncThumbnailFromCover}
               isFeatured={isFeatured}
               setIsFeatured={setIsFeatured}
               status={status}
@@ -808,9 +830,18 @@ export function TemplateBuilderClient({
               </div>
 
               <div>
-                <label className="block font-semibold text-stone-700">
-                  Thumbnail Katalog (Neon)
-                </label>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <label className="block font-semibold text-stone-700">
+                    Thumbnail Katalog (Neon)
+                  </label>
+                  {detectedCoverPhotoUrl &&
+                    thumbnailUrl.trim() === detectedCoverPhotoUrl && (
+                      <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-700">
+                        <CheckCircle2 className="h-3 w-3" />
+                        Sama dengan Foto Sampul
+                      </span>
+                    )}
+                </div>
                 <input
                   ref={thumbRef}
                   type="file"
@@ -818,7 +849,14 @@ export function TemplateBuilderClient({
                   className="hidden"
                   onChange={handleThumbUpload}
                 />
-                <div className="mt-1.5 flex items-center gap-2">
+                <div className="mt-1.5 flex flex-wrap items-center gap-2">
+                  {thumbnailUrl.trim() && (
+                    <img
+                      src={thumbnailUrl.trim()}
+                      alt="Pratinjau thumbnail katalog"
+                      className="h-12 w-10 shrink-0 rounded-md border border-stone-200 object-cover"
+                    />
+                  )}
                   <button
                     type="button"
                     disabled={uploadingThumb}
@@ -832,12 +870,29 @@ export function TemplateBuilderClient({
                     )}
                     Upload Thumbnail
                   </button>
+                  <button
+                    type="button"
+                    disabled={
+                      !detectedCoverPhotoUrl ||
+                      thumbnailUrl.trim() === detectedCoverPhotoUrl
+                    }
+                    onClick={handleSyncThumbnailFromCover}
+                    title={
+                      detectedCoverPhotoUrl
+                        ? "Gunakan Foto Sampul template sebagai thumbnail katalog"
+                        : "Belum ada Foto Sampul yang terisi"
+                    }
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 font-semibold text-amber-900 transition hover:bg-amber-100 disabled:cursor-not-allowed disabled:opacity-50"
+                  >
+                    <Copy className="h-3.5 w-3.5" />
+                    Samakan dengan Foto Sampul
+                  </button>
                   <input
                     type="text"
                     value={thumbnailUrl}
                     onChange={(e) => setThumbnailUrl(e.target.value)}
                     placeholder="/images/templates/... atau /api/media/..."
-                    className="flex-1 rounded-lg border border-stone-300 px-3 py-2"
+                    className="min-w-[200px] flex-1 rounded-lg border border-stone-300 px-3 py-2"
                   />
                 </div>
               </div>

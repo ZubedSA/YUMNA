@@ -238,3 +238,54 @@ export function resolveSectionBackground(
     source: "none",
   };
 }
+
+/**
+ * Resolves the primary cover photo URL from a template's sections so admin UIs
+ * can sync the catalog thumbnail with the cover photo in one click.
+ */
+export function resolveTemplateCoverPhotoUrl(
+  sections: TemplateSectionDefinition[]
+): string {
+  const coverSection = sections.find((s) => s.componentKey === "cover");
+
+  const pickValidUrl = (val: unknown): string =>
+    typeof val === "string" && isValidMediaSource(val) ? val.trim() : "";
+
+  if (coverSection) {
+    const preferredCoverKeys = ["cover_photo_url", "hero_photo_url"];
+    for (const key of preferredCoverKeys) {
+      const field = coverSection.fields.find((f) => f.fieldKey === key);
+      const url = pickValidUrl(field?.defaultValue);
+      if (url) return url;
+    }
+
+    const coverBg = pickValidUrl(coverSection.styleConfig?.backgroundImageUrl);
+    if (coverBg) return coverBg;
+
+    for (const field of coverSection.fields) {
+      if (field.type === "IMAGE") {
+        const url = pickValidUrl(field.defaultValue);
+        if (url) return url;
+      }
+    }
+  }
+
+  for (const key of ["cover_photo_url", "hero_photo_url"]) {
+    for (const section of sections) {
+      const field = section.fields.find((f) => f.fieldKey === key);
+      const url = pickValidUrl(field?.defaultValue);
+      if (url) return url;
+    }
+  }
+
+  for (const section of sections) {
+    for (const field of section.fields) {
+      if (field.type === "IMAGE") {
+        const url = pickValidUrl(field.defaultValue);
+        if (url) return url;
+      }
+    }
+  }
+
+  return "";
+}

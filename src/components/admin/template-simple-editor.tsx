@@ -6,6 +6,7 @@ import {
   ArrowUp,
   Check,
   ChevronDown,
+  Copy,
   Eye,
   EyeOff,
   ImagePlus,
@@ -46,6 +47,8 @@ interface TemplateSimpleEditorProps {
   setDescription: (v: string) => void;
   thumbnailUrl: string;
   setThumbnailUrl: (v: string) => void;
+  coverPhotoUrl?: string;
+  onSyncThumbnailFromCover?: () => void;
   isFeatured: boolean;
   setIsFeatured: (v: boolean) => void;
   status: "DRAFT" | "ACTIVE" | "INACTIVE" | "ARCHIVED";
@@ -79,6 +82,8 @@ export function TemplateSimpleEditor({
   setDescription,
   thumbnailUrl,
   setThumbnailUrl,
+  coverPhotoUrl = "",
+  onSyncThumbnailFromCover,
   isFeatured,
   setIsFeatured,
   status,
@@ -673,10 +678,25 @@ export function TemplateSimpleEditor({
           </div>
 
           <div>
-            <label className="block font-semibold text-stone-700">
-              Foto Thumbnail Katalog
-            </label>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <label className="block font-semibold text-stone-700">
+                Foto Thumbnail Katalog
+              </label>
+              {coverPhotoUrl && thumbnailUrl.trim() === coverPhotoUrl && (
+                <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-700">
+                  <Check className="h-3 w-3" />
+                  Sama dengan Foto Sampul
+                </span>
+              )}
+            </div>
             <div className="mt-1.5 flex flex-wrap items-center gap-2">
+              {thumbnailUrl.trim() && (
+                <img
+                  src={thumbnailUrl.trim()}
+                  alt="Pratinjau thumbnail katalog"
+                  className="h-12 w-10 shrink-0 rounded-lg border border-stone-200 object-cover"
+                />
+              )}
               <input
                 type="text"
                 value={thumbnailUrl}
@@ -704,7 +724,28 @@ export function TemplateSimpleEditor({
                 )}
                 Upload Foto
               </button>
+              {onSyncThumbnailFromCover && (
+                <button
+                  type="button"
+                  disabled={
+                    !coverPhotoUrl || thumbnailUrl.trim() === coverPhotoUrl
+                  }
+                  onClick={onSyncThumbnailFromCover}
+                  title={
+                    coverPhotoUrl
+                      ? "Gunakan Foto Sampul template sebagai thumbnail katalog"
+                      : "Belum ada Foto Sampul yang terisi"
+                  }
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-amber-300 bg-amber-50 px-3.5 py-2 text-xs font-semibold text-amber-900 transition hover:bg-amber-100 disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  <Copy className="h-3.5 w-3.5" />
+                  Samakan dengan Foto Sampul
+                </button>
+              )}
             </div>
+            <p className="mt-1.5 text-[11px] text-stone-500">
+              Setelah disamakan atau diunggah, klik <strong>Simpan</strong> di kanan atas agar perubahan langsung tampil di katalog web.
+            </p>
           </div>
         </div>
       )}

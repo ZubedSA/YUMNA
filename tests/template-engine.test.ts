@@ -17,6 +17,7 @@ import {
   getSectionBgOpacityKey,
   getSectionBgUrlKey,
   resolveSectionBackground,
+  resolveTemplateCoverPhotoUrl,
 } from "../src/modules/templates/section-backgrounds";
 import { getPhotoGuideline } from "../src/modules/templates/photo-guidelines";
 import { mapInvitationDataToTemplate } from "../src/modules/templates/mapper";
@@ -282,5 +283,64 @@ describe("Template Engine Validation & Switching", () => {
 
     const closing = getPhotoGuideline("closing_photo_url");
     assert.ok(closing.orientation.includes("Vertikal"));
+  });
+
+  it("resolves template cover photo URL for 1-click thumbnail sync", () => {
+    const url = resolveTemplateCoverPhotoUrl([
+      {
+        sectionKey: "cover",
+        componentKey: "cover",
+        label: "Sampul",
+        isRequired: true,
+        isDefaultVisible: true,
+        isReorderable: false,
+        sortOrder: 0,
+        fields: [
+          {
+            fieldKey: "hero_photo_url",
+            label: "Foto Hero",
+            type: "IMAGE",
+            isRequired: false,
+            defaultValue: "/api/media/hero-1",
+            sortOrder: 1,
+          },
+          {
+            fieldKey: "cover_photo_url",
+            label: "Foto Sampul",
+            type: "IMAGE",
+            isRequired: false,
+            defaultValue: "/api/media/cover-1",
+            sortOrder: 2,
+          },
+        ],
+      },
+    ]);
+    assert.equal(url, "/api/media/cover-1");
+
+    const fallbackBgUrl = resolveTemplateCoverPhotoUrl([
+      {
+        sectionKey: "cover",
+        componentKey: "cover",
+        label: "Sampul",
+        isRequired: true,
+        isDefaultVisible: true,
+        isReorderable: false,
+        styleConfig: { backgroundImageUrl: "/api/media/cover-bg-2" },
+        sortOrder: 0,
+        fields: [
+          {
+            fieldKey: "cover_photo_url",
+            label: "Foto Sampul",
+            type: "IMAGE",
+            isRequired: false,
+            defaultValue: "",
+            sortOrder: 1,
+          },
+        ],
+      },
+    ]);
+    assert.equal(fallbackBgUrl, "/api/media/cover-bg-2");
+
+    assert.equal(resolveTemplateCoverPhotoUrl([]), "");
   });
 });
