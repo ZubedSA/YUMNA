@@ -18,6 +18,7 @@ import {
 } from "@/modules/catalog/repository";
 import { getStartingPackagePrice } from "@/modules/catalog/pricing-helper";
 import { getWhatsappConciergeSettings } from "@/modules/commerce/whatsapp-concierge";
+import { withTemplateAssetVersion } from "@/modules/templates/asset-version";
 
 interface TemplateDetailPageProps {
   params: Promise<{ slug: string }>;
@@ -58,7 +59,9 @@ export default async function TemplateDetailPage({
 
   const { demoData } = template;
   const startingPrice = getStartingPackagePrice(packages);
-  const coverSrc = demoData.coverImageUrl || template.thumbnailUrl;
+  const coverSrc = withTemplateAssetVersion(
+    demoData.coverImageUrl || template.thumbnailUrl || ""
+  );
   const stageDark = demoData.stageDarkColor || "#18120e";
 
   return (

@@ -3,6 +3,7 @@ import path from "node:path";
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { TEMPLATE_VERSION_PRESETS } from "../src/modules/templates/presets";
+import { FALLBACK_TEMPLATES } from "../src/modules/catalog/fallback-data";
 import {
   MOTION_STYLE_LIST,
   resolveMotionProfile,
@@ -190,6 +191,29 @@ describe("All 27 Template Quality & Authenticity Standards", () => {
     assert.equal(disabled.motionStyle, "none");
     assert.equal(disabled.durationMs, 0);
     assert.equal(disabled.ambientEffect, "none");
+  });
+
+  it("keeps catalog preview covers consistent with template preset covers", () => {
+    for (const tpl of FALLBACK_TEMPLATES) {
+      const preset = TEMPLATE_VERSION_PRESETS.find(
+        (p) => p.templateSlug === tpl.slug
+      );
+      if (!preset) continue;
+      const coverSec = preset.sections.find((s) => s.componentKey === "cover");
+      const presetCover = coverSec?.fields.find(
+        (f) => f.fieldKey === "cover_photo_url"
+      )?.defaultValue;
+      assert.equal(
+        tpl.thumbnailUrl,
+        presetCover,
+        `thumbnailUrl mismatch for ${tpl.slug}`
+      );
+      assert.equal(
+        tpl.demoData.coverImageUrl,
+        presetCover,
+        `demoData.coverImageUrl mismatch for ${tpl.slug}`
+      );
+    }
   });
 
   it("only references existing local template image assets", () => {

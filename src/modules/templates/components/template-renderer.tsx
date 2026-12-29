@@ -38,6 +38,7 @@ import {
 import { AmbientChimePlayer } from "@/components/invitation/ambient-audio";
 import { CountdownClock } from "@/components/invitation/countdown-clock";
 import { isValidMediaSource, sanitizeCustomCss } from "../schema";
+import { withTemplateAssetVersion } from "../asset-version";
 import { resolveMotionProfile } from "../motion-profiles";
 import { resolveSectionBackground } from "../section-backgrounds";
 import type {
@@ -163,12 +164,13 @@ function SectionBackgroundLayer({
   opacity?: number;
 }) {
   if (!imageUrl || !isValidMediaSource(imageUrl)) return null;
+  const versionedUrl = withTemplateAssetVersion(imageUrl);
 
   return (
     <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
       {imageUrl.startsWith("/images/") ? (
         <Image
-          src={imageUrl}
+          src={versionedUrl}
           alt=""
           fill
           loading="lazy"
@@ -178,7 +180,7 @@ function SectionBackgroundLayer({
       ) : (
         /* eslint-disable-next-line @next/next/no-img-element */
         <img
-          src={imageUrl}
+          src={versionedUrl}
           alt=""
           loading="lazy"
           decoding="async"
@@ -241,7 +243,7 @@ const INITIAL_SAMPLE_WISHES: WishEntry[] = [
 
 export const TemplateRenderer = memo(function TemplateRenderer({
   schema,
-  data,
+  data: rawData,
   sectionStates,
   themeConfig,
   guestName = "Bapak/Ibu Tamu Undangan",
@@ -252,6 +254,30 @@ export const TemplateRenderer = memo(function TemplateRenderer({
   initialAttendanceCounts,
   entitlements,
 }: TemplateRendererProps) {
+  const data = useMemo<InvitationDataMap>(() => {
+    const next: InvitationDataMap = {};
+    for (const [k, v] of Object.entries(rawData)) {
+      if (typeof v === "string") {
+        next[k] = withTemplateAssetVersion(v);
+      } else if (Array.isArray(v)) {
+        next[k] = v.map((item) => {
+          if (typeof item === "string") return withTemplateAssetVersion(item);
+          if (item && typeof item === "object") {
+            const copy: Record<string, string> = {};
+            for (const [rk, rv] of Object.entries(item)) {
+              copy[rk] =
+                typeof rv === "string" ? withTemplateAssetVersion(rv) : rv;
+            }
+            return copy;
+          }
+          return item;
+        }) as InvitationDataMap[string];
+      } else {
+        next[k] = v;
+      }
+    }
+    return next;
+  }, [rawData]);
   const allowMusic = entitlements?.allowMusic !== false;
   const allowDigitalGift = entitlements?.allowDigitalGift !== false;
   const allowVideo = entitlements?.allowVideo !== false;

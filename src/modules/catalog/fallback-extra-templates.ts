@@ -179,7 +179,7 @@ export const EXTRA_FALLBACK_TEMPLATES: CatalogTemplate[] = [
     slug: "khitan-heritage-velvet",
     description:
       "Desain walimatul khitan bernuansa espresso velvet, filigri Nusantara, dan sampanye emas yang berwibawa untuk acara keluarga besar.",
-    thumbnailUrl: "/images/templates/wedding-royal-cover.jpg",
+    thumbnailUrl: "/images/templates/khitan-royal-cover.jpg",
     basePrice: 79000,
     isFeatured: false,
     viewCount: 1290,
@@ -194,7 +194,7 @@ export const EXTRA_FALLBACK_TEMPLATES: CatalogTemplate[] = [
     ],
     demoData: {
       styleLabel: "Nusantara Heritage Velvet",
-      coverImageUrl: "/images/templates/wedding-royal-cover.jpg",
+      coverImageUrl: "/images/templates/khitan-royal-cover.jpg",
       stageDarkColor: "#1b130f",
       eyebrow: "Tasyakuran Khitanan",
       title: "Raffa Al-Kautsar",

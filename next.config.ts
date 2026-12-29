@@ -28,6 +28,10 @@ const nextConfig: NextConfig = {
   images: {
     unoptimized: false,
     formats: ["image/avif", "image/webp"],
+    localPatterns: [
+      { pathname: "/images/**", search: "?v=20261229" },
+      { pathname: "/images/**", search: "" },
+    ],
   },
   async headers() {
     return [
@@ -36,7 +40,7 @@ const nextConfig: NextConfig = {
         headers: [
           {
             key: "Cache-Control",
-            value: "public, max-age=31536000, immutable",
+            value: "public, max-age=86400, must-revalidate",
           },
         ],
       },

@@ -20,6 +20,7 @@ import { TemplateCard } from "@/components/catalog/template-card";
 import { PricingCards } from "@/components/public/pricing-cards";
 import { FaqAccordion } from "@/components/public/faq-accordion";
 import { MonogramCrest } from "@/components/ornaments/luxury-ornaments";
+import { withTemplateAssetVersion } from "@/modules/templates/asset-version";
 import {
   getActiveCategories,
   getActiveFaqs,
@@ -181,7 +182,9 @@ export default async function HomePage() {
                 <div className="relative flex aspect-[9/16] flex-col justify-between overflow-hidden rounded-[32px] bg-[#1b130f] text-center text-white">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
-                    src="/images/templates/wedding-royal-cover.jpg"
+                    src={withTemplateAssetVersion(
+                      "/images/templates/wedding-royal-cover.jpg"
+                    )}
                     alt="Preview Sakinah Royal Heritage"
                     decoding="async"
                     fetchPriority="high"

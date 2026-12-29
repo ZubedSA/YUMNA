@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Eye, Music, Sparkles } from "lucide-react";
 import { formatRupiah } from "@/lib/utils";
 import type { CatalogTemplate } from "@/modules/catalog/types";
+import { withTemplateAssetVersion } from "@/modules/templates/asset-version";
 
 interface TemplateCardProps {
   template: CatalogTemplate;
@@ -11,7 +12,9 @@ interface TemplateCardProps {
 
 export function TemplateCard({ template, startingPrice }: TemplateCardProps) {
   const { demoData } = template;
-  const coverSrc = demoData.coverImageUrl || template.thumbnailUrl;
+  const coverSrc = withTemplateAssetVersion(
+    demoData.coverImageUrl || template.thumbnailUrl || ""
+  );
   const darkStage = demoData.stageDarkColor || "#18120e";
 
   return (
