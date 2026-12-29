@@ -1,5 +1,8 @@
+import { randomUUID } from "node:crypto";
 import { NextResponse } from "next/server";
 import { z } from "zod";
+
+export const maxDuration = 30;
 import { auth } from "@/lib/auth";
 import { CACHE_TAGS, invalidateCacheTags } from "@/lib/cache";
 import { db } from "@/lib/db";
@@ -166,6 +169,29 @@ export async function PUT(
   }
 
   const payload = parsed.data;
+
+  // Reject duplicate sectionKey or fieldKey cleanly before hitting DB unique constraints
+  const seenSectionKeys = new Set<string>();
+  for (const sec of payload.sections) {
+    if (seenSectionKeys.has(sec.sectionKey)) {
+      return NextResponse.json(
+        { error: `Key bagian duplikat: "${sec.sectionKey}". Setiap bagian harus memiliki key unik.` },
+        { status: 400 }
+      );
+    }
+    seenSectionKeys.add(sec.sectionKey);
+    const seenFieldKeys = new Set<string>();
+    for (const f of sec.fields) {
+      if (seenFieldKeys.has(f.fieldKey)) {
+        return NextResponse.json(
+          { error: `Key field duplikat "${f.fieldKey}" pada bagian "${sec.label}".` },
+          { status: 400 }
+        );
+      }
+      seenFieldKeys.add(f.fieldKey);
+    }
+  }
+
   const latestVersion = existing.versions[0];
 
   const existingDemo =
@@ -188,132 +214,191 @@ export async function PUT(
       }
     : undefined;
 
-  const savedResult = await db.$transaction(async (tx) => {
-    await tx.template.update({
-      where: { id: existing.id },
-      data: {
-        name: payload.name,
-        categoryId: payload.categoryId,
-        basePrice: payload.basePrice,
-        description: payload.description || null,
-        thumbnailUrl: syncedThumbnail,
-        isFeatured: payload.isFeatured,
-        status: payload.status,
-        ...(syncedDemoConfig
-          ? { demoConfig: syncedDemoConfig as unknown as object }
-          : {}),
-      },
-    });
-
-    let targetVersionId: string;
-    let targetVersionLabel: string;
-
-    if (payload.createNewVersion || !latestVersion) {
-      const nextNum = (latestVersion?.versionNumber ?? 0) + 1;
-      targetVersionLabel = `${nextNum}.0.0`;
-
-      const createdVersion = await tx.templateVersion.create({
-        data: {
-          templateId: existing.id,
-          version: targetVersionLabel,
-          versionNumber: nextNum,
-          changelog:
-            payload.changelog || `Pembaruan versi ${targetVersionLabel}`,
-          designConfig: payload.designConfig as unknown as object,
-          status: "PUBLISHED",
-          publishedAt: new Date(),
-        },
-      });
-      targetVersionId = createdVersion.id;
-    } else {
-      targetVersionId = payload.versionId || latestVersion.id;
-      const updatedVersion = await tx.templateVersion.update({
-        where: { id: targetVersionId },
-        data: {
-          designConfig: payload.designConfig as unknown as object,
-          changelog: payload.changelog || latestVersion.changelog,
-          status: "PUBLISHED",
-          publishedAt: latestVersion.publishedAt ?? new Date(),
-        },
-      });
-      targetVersionLabel = updatedVersion.version;
-
-      // Replace sections & fields cleanly for this version
-      await tx.templateSection.deleteMany({
-        where: { templateVersionId: targetVersionId },
-      });
-    }
-
-    for (let sIdx = 0; sIdx < payload.sections.length; sIdx++) {
-      const sec = payload.sections[sIdx];
-      const fieldMeta: PersistedSectionConfig["fieldMeta"] = {};
-      for (const f of sec.fields) {
-        if (
-          (f.subFields && f.subFields.length > 0) ||
-          f.isCustomerEditable === false
-        ) {
-          fieldMeta[f.fieldKey] = {
-            subFields: f.subFields?.map((sf) => ({
-              key: sf.key,
-              label: sf.label,
-              placeholder: sf.placeholder ?? undefined,
-              type: sf.type,
-            })),
-            isCustomerEditable: f.isCustomerEditable ?? true,
-          };
-        }
-      }
-      const sectionConfig: PersistedSectionConfig = {
-        style: sec.styleConfig ?? undefined,
-        allowCustomerHide: sec.allowCustomerHide ?? !sec.isRequired,
-        fieldMeta: Object.keys(fieldMeta).length > 0 ? fieldMeta : undefined,
-      };
-
-      const savedSec = await tx.templateSection.create({
-        data: {
-          templateVersionId: targetVersionId,
-          sectionKey: sec.sectionKey,
-          componentKey: sec.componentKey,
-          label: sec.label,
-          description: sec.description || null,
-          isRequired: sec.isRequired,
-          isDefaultVisible: sec.isDefaultVisible,
-          isReorderable: sec.isReorderable,
-          sortOrder: sIdx * 10,
-          config: sectionConfig as unknown as object,
-        },
-      });
-
-      if (sec.fields.length > 0) {
-        await tx.templateField.createMany({
-          data: sec.fields.map((f, fIdx) => ({
-            templateSectionId: savedSec.id,
-            fieldKey: f.fieldKey,
-            label: f.label,
-            type: f.type,
-            placeholder: f.placeholder || null,
-            helpText: f.helpText || null,
-            isRequired: f.isRequired,
-            defaultValue: (f.defaultValue ?? undefined) as object | undefined,
-            options:
-              f.options && f.options.length > 0
-                ? (f.options as unknown as object)
-                : undefined,
-            validationRules: f.validationRules
-              ? (f.validationRules as unknown as object)
-              : undefined,
-            displayCondition: f.displayCondition
-              ? (f.displayCondition as unknown as object)
-              : undefined,
-            fieldGroup: f.fieldGroup || null,
-            sortOrder: fIdx + 1,
-          })),
+  let savedResult: { targetVersionId: string; targetVersionLabel: string };
+  try {
+    savedResult = await db.$transaction(
+      async (tx) => {
+        await tx.template.update({
+          where: { id: existing.id },
+          data: {
+            name: payload.name,
+            categoryId: payload.categoryId,
+            basePrice: payload.basePrice,
+            description: payload.description || null,
+            thumbnailUrl: syncedThumbnail,
+            isFeatured: payload.isFeatured,
+            status: payload.status,
+            ...(syncedDemoConfig
+              ? { demoConfig: syncedDemoConfig as unknown as object }
+              : {}),
+          },
         });
-      }
-    }
 
-    return { targetVersionId, targetVersionLabel };
-  });
+        let targetVersionId: string;
+        let targetVersionLabel: string;
+
+        if (payload.createNewVersion || !latestVersion) {
+          const nextNum = (latestVersion?.versionNumber ?? 0) + 1;
+          targetVersionLabel = `${nextNum}.0.0`;
+
+          const createdVersion = await tx.templateVersion.create({
+            data: {
+              templateId: existing.id,
+              version: targetVersionLabel,
+              versionNumber: nextNum,
+              changelog:
+                payload.changelog || `Pembaruan versi ${targetVersionLabel}`,
+              designConfig: payload.designConfig as unknown as object,
+              status: "PUBLISHED",
+              publishedAt: new Date(),
+            },
+          });
+          targetVersionId = createdVersion.id;
+        } else {
+          targetVersionId = payload.versionId || latestVersion.id;
+          const updatedVersion = await tx.templateVersion.update({
+            where: { id: targetVersionId },
+            data: {
+              designConfig: payload.designConfig as unknown as object,
+              changelog: payload.changelog || latestVersion.changelog,
+              status: "PUBLISHED",
+              publishedAt: latestVersion.publishedAt ?? new Date(),
+            },
+          });
+          targetVersionLabel = updatedVersion.version;
+
+          // Replace sections & fields cleanly for this version (cascades TemplateField)
+          await tx.templateSection.deleteMany({
+            where: { templateVersionId: targetVersionId },
+          });
+        }
+
+        // Batch-insert all sections in 1 query and all fields in 1 query
+        // (avoids 30+ sequential round-trips and Prisma 5s transaction timeouts on Neon)
+        const sectionRows: Array<{
+          id: string;
+          templateVersionId: string;
+          sectionKey: string;
+          componentKey: string;
+          label: string;
+          description: string | null;
+          isRequired: boolean;
+          isDefaultVisible: boolean;
+          isReorderable: boolean;
+          sortOrder: number;
+          config: object;
+        }> = [];
+        const fieldRows: Array<{
+          templateSectionId: string;
+          fieldKey: string;
+          label: string;
+          type: (typeof payload.sections)[number]["fields"][number]["type"];
+          placeholder: string | null;
+          helpText: string | null;
+          isRequired: boolean;
+          defaultValue: object | undefined;
+          options: object | undefined;
+          validationRules: object | undefined;
+          displayCondition: object | undefined;
+          fieldGroup: string | null;
+          sortOrder: number;
+        }> = [];
+
+        for (let sIdx = 0; sIdx < payload.sections.length; sIdx++) {
+          const sec = payload.sections[sIdx];
+          const sectionId = `sec_${randomUUID().replace(/-/g, "")}`;
+          const fieldMeta: PersistedSectionConfig["fieldMeta"] = {};
+
+          for (let fIdx = 0; fIdx < sec.fields.length; fIdx++) {
+            const f = sec.fields[fIdx];
+            if (
+              (f.subFields && f.subFields.length > 0) ||
+              f.isCustomerEditable === false
+            ) {
+              fieldMeta[f.fieldKey] = {
+                subFields: f.subFields?.map((sf) => ({
+                  key: sf.key,
+                  label: sf.label,
+                  placeholder: sf.placeholder ?? undefined,
+                  type: sf.type,
+                })),
+                isCustomerEditable: f.isCustomerEditable ?? true,
+              };
+            }
+
+            fieldRows.push({
+              templateSectionId: sectionId,
+              fieldKey: f.fieldKey,
+              label: f.label,
+              type: f.type,
+              placeholder: f.placeholder || null,
+              helpText: f.helpText || null,
+              isRequired: f.isRequired,
+              defaultValue: (f.defaultValue ?? undefined) as object | undefined,
+              options:
+                f.options && f.options.length > 0
+                  ? (f.options as unknown as object)
+                  : undefined,
+              validationRules: f.validationRules
+                ? (f.validationRules as unknown as object)
+                : undefined,
+              displayCondition: f.displayCondition
+                ? (f.displayCondition as unknown as object)
+                : undefined,
+              fieldGroup: f.fieldGroup || null,
+              sortOrder: fIdx + 1,
+            });
+          }
+
+          const sectionConfig: PersistedSectionConfig = {
+            style: sec.styleConfig ?? undefined,
+            allowCustomerHide: sec.allowCustomerHide ?? !sec.isRequired,
+            fieldMeta: Object.keys(fieldMeta).length > 0 ? fieldMeta : undefined,
+          };
+
+          sectionRows.push({
+            id: sectionId,
+            templateVersionId: targetVersionId,
+            sectionKey: sec.sectionKey,
+            componentKey: sec.componentKey,
+            label: sec.label,
+            description: sec.description || null,
+            isRequired: sec.isRequired,
+            isDefaultVisible: sec.isDefaultVisible,
+            isReorderable: sec.isReorderable,
+            sortOrder: sIdx * 10,
+            config: sectionConfig as unknown as object,
+          });
+        }
+
+        if (sectionRows.length > 0) {
+          await tx.templateSection.createMany({ data: sectionRows });
+        }
+        if (fieldRows.length > 0) {
+          await tx.templateField.createMany({ data: fieldRows });
+        }
+
+        return { targetVersionId, targetVersionLabel };
+      },
+      { maxWait: 10000, timeout: 25000 }
+    );
+  } catch (err) {
+    console.error("[TEMPLATE_BUILDER_SAVE]", err);
+    const code =
+      err && typeof err === "object" && "code" in err
+        ? String((err as { code?: unknown }).code ?? "")
+        : "";
+    const detail =
+      code === "P2002"
+        ? "Terdapat key bagian atau field yang duplikat."
+        : code === "P2028"
+          ? "Waktu simpan ke database habis (timeout). Silakan coba simpan lagi."
+          : "Gagal menyimpan template ke database. Silakan coba lagi.";
+    return NextResponse.json(
+      { error: code ? `${detail} (${code})` : detail },
+      { status: 500 }
+    );
+  }
 
   await recordAuditLog({
     actorId: session.user.id,

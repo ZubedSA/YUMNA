@@ -567,18 +567,26 @@ export function TemplateBuilderClient({
         }),
       });
 
-      const payload = (await res.json()) as {
-        error?: string;
-        message?: string;
-      };
+      const rawText = await res.text();
+      let payload: { error?: string; message?: string } = {};
+      if (rawText) {
+        try {
+          payload = JSON.parse(rawText) as { error?: string; message?: string };
+        } catch {
+          payload = {};
+        }
+      }
       if (!res.ok) {
-        setError(payload.error ?? "Gagal menyimpan konfigurasi template.");
+        setError(
+          payload.error ??
+            `Gagal menyimpan konfigurasi template (HTTP ${res.status}).`
+        );
       } else {
         setFeedback(payload.message ?? "Template berhasil disimpan.");
         router.refresh();
       }
     } catch {
-      setError("Koneksi gagal saat menyimpan template.");
+      setError("Koneksi internet terputus saat menyimpan template. Coba lagi.");
     } finally {
       setSaving(false);
     }

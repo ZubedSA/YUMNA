@@ -1,4 +1,7 @@
+import { randomUUID } from "node:crypto";
 import { NextResponse } from "next/server";
+
+export const maxDuration = 30;
 import { auth } from "@/lib/auth";
 import { CACHE_TAGS, invalidateCacheTags } from "@/lib/cache";
 import { db } from "@/lib/db";
@@ -45,77 +48,94 @@ export async function POST(
   const candidateSlug = `${slugify(source.slug)}-copy-${uniqueSuffix}`;
   const sourceVersion = source.versions[0];
 
-  const cloned = await db.$transaction(async (tx) => {
-    const newTemplate = await tx.template.create({
-      data: {
-        categoryId: source.categoryId,
-        name: baseName,
-        slug: candidateSlug,
-        description: source.description,
-        thumbnailUrl: source.thumbnailUrl,
-        basePrice: source.basePrice,
-        isFeatured: false,
-        status: "DRAFT",
-      },
-    });
-
-    const newVersion = await tx.templateVersion.create({
-      data: {
-        templateId: newTemplate.id,
-        version: "1.0.0",
-        versionNumber: 1,
-        changelog: `Diduplikasi dari ${source.name}`,
-        designConfig: (sourceVersion?.designConfig ?? {}) as object,
-        status: "PUBLISHED",
-        publishedAt: new Date(),
-      },
-    });
-
-    if (sourceVersion) {
-      for (const sec of sourceVersion.sections) {
-        const createdSec = await tx.templateSection.create({
+  let cloned: { id: string; name: string; slug: string };
+  try {
+    cloned = await db.$transaction(
+      async (tx) => {
+        const newTemplate = await tx.template.create({
           data: {
-            templateVersionId: newVersion.id,
-            sectionKey: sec.sectionKey,
-            componentKey: sec.componentKey,
-            label: sec.label,
-            description: sec.description,
-            isRequired: sec.isRequired,
-            isDefaultVisible: sec.isDefaultVisible,
-            isReorderable: sec.isReorderable,
-            sortOrder: sec.sortOrder,
-            config: (sec.config ?? undefined) as object | undefined,
+            categoryId: source.categoryId,
+            name: baseName,
+            slug: candidateSlug,
+            description: source.description,
+            thumbnailUrl: source.thumbnailUrl,
+            demoConfig: (source.demoConfig ?? undefined) as object | undefined,
+            basePrice: source.basePrice,
+            isFeatured: false,
+            status: "DRAFT",
           },
         });
 
-        if (sec.fields.length > 0) {
-          await tx.templateField.createMany({
-            data: sec.fields.map((f) => ({
-              templateSectionId: createdSec.id,
-              fieldKey: f.fieldKey,
-              label: f.label,
-              type: f.type,
-              placeholder: f.placeholder,
-              helpText: f.helpText,
-              isRequired: f.isRequired,
-              defaultValue: (f.defaultValue ?? undefined) as object | undefined,
-              validationRules: (f.validationRules ?? undefined) as
-                | object
-                | undefined,
-              options: (f.options ?? undefined) as object | undefined,
-              displayCondition: (f.displayCondition ?? undefined) as
-                | object
-                | undefined,
-              fieldGroup: f.fieldGroup,
-              sortOrder: f.sortOrder,
-            })),
-          });
-        }
-      }
-    }
+        const newVersion = await tx.templateVersion.create({
+          data: {
+            templateId: newTemplate.id,
+            version: "1.0.0",
+            versionNumber: 1,
+            changelog: `Diduplikasi dari ${source.name}`,
+            designConfig: (sourceVersion?.designConfig ?? {}) as object,
+            status: "PUBLISHED",
+            publishedAt: new Date(),
+          },
+        });
 
-    return newTemplate;
-  });
+        if (sourceVersion && sourceVersion.sections.length > 0) {
+          const sectionRows = [];
+          const fieldRows = [];
+          for (const sec of sourceVersion.sections) {
+            const sectionId = `sec_${randomUUID().replace(/-/g, "")}`;
+            sectionRows.push({
+              id: sectionId,
+              templateVersionId: newVersion.id,
+              sectionKey: sec.sectionKey,
+              componentKey: sec.componentKey,
+              label: sec.label,
+              description: sec.description,
+              isRequired: sec.isRequired,
+              isDefaultVisible: sec.isDefaultVisible,
+              isReorderable: sec.isReorderable,
+              sortOrder: sec.sortOrder,
+              config: (sec.config ?? undefined) as object | undefined,
+            });
+            for (const f of sec.fields) {
+              fieldRows.push({
+                templateSectionId: sectionId,
+                fieldKey: f.fieldKey,
+                label: f.label,
+                type: f.type,
+                placeholder: f.placeholder,
+                helpText: f.helpText,
+                isRequired: f.isRequired,
+                defaultValue: (f.defaultValue ?? undefined) as object | undefined,
+                validationRules: (f.validationRules ?? undefined) as
+                  | object
+                  | undefined,
+                options: (f.options ?? undefined) as object | undefined,
+                displayCondition: (f.displayCondition ?? undefined) as
+                  | object
+                  | undefined,
+                fieldGroup: f.fieldGroup,
+                sortOrder: f.sortOrder,
+              });
+            }
+          }
+
+          await tx.templateSection.createMany({ data: sectionRows });
+          if (fieldRows.length > 0) {
+            await tx.templateField.createMany({ data: fieldRows });
+          }
+        }
+
+        return newTemplate;
+      },
+      { maxWait: 10000, timeout: 25000 }
+    );
+  } catch (err) {
+    console.error("[TEMPLATE_CLONE]", err);
+    return NextResponse.json(
+      { error: "Gagal menduplikasi template ke database. Silakan coba lagi." },
+      { status: 500 }
+    );
+  }
 
   await recordAuditLog({
     actorId: session.user.id,
