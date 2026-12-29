@@ -6,7 +6,7 @@ import { ProfileForm } from "@/components/dashboard/profile-form";
 
 export const metadata: Metadata = {
   title: "Profil Akun",
-  description: "Kelola informasi profil dan password akun YUMNA Anda.",
+  description: "Kelola nama tampilan dan nomor WhatsApp akun YUMNA Anda.",
 };
 
 export default async function DashboardProfilePage() {
@@ -24,8 +24,7 @@ export default async function DashboardProfilePage() {
           Profil Saya
         </h1>
         <p className="mt-1 text-sm text-stone-600">
-          Perbarui nama tampilan, nomor WhatsApp, dan keamanan password akun
-          Anda.
+          Perbarui nama tampilan dan nomor WhatsApp akun Google Anda.
         </p>
       </div>
 

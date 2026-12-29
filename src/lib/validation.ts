@@ -138,37 +138,19 @@ export const updateInvitationSchema = z.object({
   expectedUpdatedAt: z.string().optional(),
 });
 
-export const updateProfileSchema = z
-  .object({
-    name: z
-      .string()
-      .trim()
-      .min(2, "Nama lengkap minimal 2 karakter.")
-      .max(80, "Nama lengkap maksimal 80 karakter."),
-    phone: z
-      .string()
-      .trim()
-      .max(20, "Nomor telepon terlalu panjang.")
-      .optional()
-      .or(z.literal("")),
-    currentPassword: z.string().optional().or(z.literal("")),
-    newPassword: z
-      .string()
-      .min(8, "Password baru minimal 8 karakter.")
-      .max(100, "Password baru maksimal 100 karakter.")
-      .optional()
-      .or(z.literal("")),
-  })
-  .refine(
-    (data) => {
-      if (data.newPassword && !data.currentPassword) return false;
-      return true;
-    },
-    {
-      message: "Masukkan password saat ini untuk mengganti password baru.",
-      path: ["currentPassword"],
-    }
-  );
+export const updateProfileSchema = z.object({
+  name: z
+    .string()
+    .trim()
+    .min(2, "Nama lengkap minimal 2 karakter.")
+    .max(80, "Nama lengkap maksimal 80 karakter."),
+  phone: z
+    .string()
+    .trim()
+    .max(20, "Nomor telepon terlalu panjang.")
+    .optional()
+    .or(z.literal("")),
+});
 
 export type LoginInput = z.infer<typeof loginSchema>;
 export type RegisterInput = z.infer<typeof registerSchema>;

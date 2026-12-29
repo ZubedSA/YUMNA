@@ -1,5 +1,4 @@
 import { NextResponse } from "next/server";
-import bcrypt from "bcryptjs";
 import { auth } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { updateProfileSchema } from "@/lib/validation";
@@ -61,7 +60,7 @@ export async function PATCH(request: Request) {
 
     const existing = await db.user.findUnique({
       where: { id: session.user.id },
-      select: { id: true, passwordHash: true },
+      select: { id: true },
     });
 
     if (!existing) {
@@ -71,33 +70,11 @@ export async function PATCH(request: Request) {
       );
     }
 
-    let nextPasswordHash: string | undefined;
-    if (parsed.data.newPassword) {
-      if (!existing.passwordHash) {
-        return NextResponse.json(
-          { error: "Akun ini belum memiliki password lokal." },
-          { status: 400 }
-        );
-      }
-      const match = await bcrypt.compare(
-        parsed.data.currentPassword || "",
-        existing.passwordHash
-      );
-      if (!match) {
-        return NextResponse.json(
-          { error: "Password saat ini tidak cocok." },
-          { status: 400 }
-        );
-      }
-      nextPasswordHash = await bcrypt.hash(parsed.data.newPassword, 12);
-    }
-
     const updated = await db.user.update({
       where: { id: existing.id },
       data: {
         name: parsed.data.name,
         phone: parsed.data.phone || null,
-        ...(nextPasswordHash ? { passwordHash: nextPasswordHash } : {}),
       },
       select: {
         id: true,
